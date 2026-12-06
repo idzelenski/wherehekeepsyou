@@ -25,6 +25,13 @@ jobs:
           mkdir -p assets/models assets/textures /tmp/ambientcg
           curl -L --fail --retry 3 https://vinish-models.pages.dev/monsters/blind-stalker.glb -o assets/models/blind_stalker.glb
           test -s assets/models/blind_stalker.glb
+          curl -L --fail --retry 3 https://www.innerscene.com/api/library/bed-single-7169beb8/download -o assets/models/prison_bed.glb
+          curl -L --fail --retry 3 https://www.innerscene.com/api/library/toilet-3f1ac211/download -o assets/models/prison_toilet.glb
+          curl -L --fail --retry 3 https://www.innerscene.com/api/library/bathroom-sink-fd93773e/download -o assets/models/prison_sink.glb
+          for model in assets/models/prison_bed.glb assets/models/prison_toilet.glb assets/models/prison_sink.glb; do
+            test -s "$model"
+            test "$(head -c 4 "$model")" = "glTF"
+          done
           download_material() {
             local asset_id="$1"
             local target_prefix="$2"
@@ -46,17 +53,19 @@ jobs:
             fi
           }
           download_material Plaster007 plaster
+          download_material Concrete021 cell_floor
           download_material WoodFloor003 wood_floor
           download_material Concrete036 concrete
           download_material Fabric022 carpet
           test -s assets/textures/plaster_color.jpg
+          test -s assets/textures/cell_floor_color.jpg
           test -s assets/textures/wood_floor_color.jpg
           test -s assets/textures/concrete_color.jpg
           test -s assets/textures/carpet_color.jpg
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
-            git add assets/models/blind_stalker.glb assets/textures
+            git add assets/models/blind_stalker.glb assets/models/prison_bed.glb assets/models/prison_toilet.glb assets/models/prison_sink.glb assets/textures
             if ! git diff --cached --quiet; then
               git commit -m "Add licensed Stalker and CC0 horror-house textures"
               git push origin HEAD:main
@@ -97,7 +106,7 @@ jobs:
       - name: Upload complete project ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Where-He-Keeps-You-Godot-0.1.20
+          name: Where-He-Keeps-You-Godot-0.1.21
           path: /tmp/package/Where_He_Keeps_You/
           if-no-files-found: error
           retention-days: 7
