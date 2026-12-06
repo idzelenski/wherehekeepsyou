@@ -148,23 +148,42 @@ func _build_prison_cell() -> void:
 	_create_imported_cell_walls()
 	_create_cell_lockpick_door()
 
-	# Kenney bed is already modelled near real-world scale. The collision follows its actual bounds.
+	# Kenney bed is already near real-world scale. Derive the collider from every actual mesh,
+	# including the mattress and pillow, so the shape cannot drift away from the visible model.
 	var bed := _add_visual_model(self, MODEL_BED, Vector3(-2.8, 0.0, -1.6), 1.0, Vector3.ZERO, PI * 0.5)
 	if bed != null:
-		_add_collision_only("BedCollision", Vector3(-2.8, 0.265, -1.6), Vector3(1.18, 0.53, 1.68))
+		var bed_bounds := _combined_mesh_bounds(bed, self)
+		var bed_body := _add_collision_only("BedCollision", bed_bounds.get_center(), bed_bounds.size + Vector3(0.025, 0.025, 0.025))
+		bed_body.set_meta("source_model", MODEL_BED)
+		bed_body.set_meta("model_bounds_size", bed_bounds.size)
 
-	# The combined steel basin/toilet model is turned toward the cell and kept clear of the wall.
-	var sanitary := _add_visual_model(self, MODEL_TOILET_SINK, Vector3(4.39, 0.0, -2.72), 1.0, Vector3.ZERO, -PI * 0.5)
-	if sanitary != null:
-		var sanitary_body := StaticBody3D.new()
-		sanitary_body.name = "ToiletSinkCollisionBody"
-		sanitary_body.position = Vector3(4.39, 0.0, -2.72)
-		sanitary_body.rotation.y = -PI * 0.5
-		sanitary_body.collision_layer = 1
-		sanitary_body.collision_mask = 1
-		sanitary_body.add_to_group("world_solid")
-		add_child(sanitary_body)
-		_add_collision_shape(sanitary_body, Vector3(0.0, 0.53, 0.0), Vector3(0.6, 1.06, 0.82))
+	# Toilet and sink are separate imported Kenney models. They are placed on different
+	# sections of the east wall, with a visible gap and independent fitted colliders.
+	var toilet_center := Vector3(4.51, 0.475, -3.2)
+	var toilet := _add_visual_model(self, MODEL_TOILET, toilet_center, 1.0, Vector3(0.5023, 0.4747, -0.329), PI * 0.5)
+	if toilet != null:
+		var toilet_body := StaticBody3D.new()
+		toilet_body.name = "ToiletCollisionBody"
+		toilet_body.position = toilet_center
+		toilet_body.rotation.y = PI * 0.5
+		toilet_body.collision_layer = 1
+		toilet_body.collision_mask = 1
+		toilet_body.add_to_group("world_solid")
+		add_child(toilet_body)
+		_add_collision_shape(toilet_body, Vector3.ZERO, Vector3(0.69, 0.98, 1.02))
+
+	var sink_center := Vector3(4.66, 0.28, -2.0)
+	var sink := _add_visual_model(self, MODEL_SINK, sink_center, 1.0, Vector3(0.17, -0.12, -0.145), PI * 0.5)
+	if sink != null:
+		var sink_body := StaticBody3D.new()
+		sink_body.name = "SinkCollisionBody"
+		sink_body.position = sink_center
+		sink_body.rotation.y = PI * 0.5
+		sink_body.collision_layer = 1
+		sink_body.collision_mask = 1
+		sink_body.add_to_group("world_solid")
+		add_child(sink_body)
+		_add_collision_shape(sink_body, Vector3.ZERO, Vector3(0.34, 0.58, 0.31))
 
 	_create_prison_wardrobe(Vector3(4.42, 0.0, 0.45))
 	_create_prison_drawers(Vector3(-4.62, 0.0, 2.72))
@@ -715,6 +734,23 @@ func _add_model_box(box_name: String, position: Vector3, size: Vector3, model_pa
 	else:
 		push_warning("Could not load furniture model: " + model_path)
 	return body
+
+func _combined_mesh_bounds(model_root: Node3D, relative_to: Node3D) -> AABB:
+	var combined := AABB()
+	var has_bounds := false
+	var relative_inverse := relative_to.global_transform.affine_inverse()
+	for mesh_node in model_root.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		var mesh_transform := relative_inverse * mesh_instance.global_transform
+		var transformed_bounds: AABB = mesh_transform * mesh_instance.get_aabb()
+		if not has_bounds:
+			combined = transformed_bounds
+			has_bounds = true
+		else:
+			combined = combined.merge(transformed_bounds)
+	return combined
 
 func _add_visual_model(parent: Node3D, model_path: String, position: Vector3, model_scale: float, model_center: Vector3, rotation_y: float = 0.0) -> Node3D:
 	var packed_scene := load(model_path) as PackedScene
