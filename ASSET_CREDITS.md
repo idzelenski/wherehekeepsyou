@@ -33,3 +33,24 @@ Blind Stalker license: https://creativecommons.org/licenses/by/4.0/
 - `assets/models/prison_bed.glb`
 - `assets/models/prison_toilet.glb`
 - `assets/models/prison_sink.glb`
+
+- **Vinish.dev Prison Kit** — imported cell-block wall, steel cell door and combined steel toilet/sink unit. CC BY 4.0; attribution: “Prison Cell” by vinish.dev.
+  - Source: https://vinish.dev/free-3d-models/
+  - License: https://creativecommons.org/licenses/by/4.0/
+- **Vinish.dev Horror Props** — Haunted Portrait model used on the cell wall. CC BY 4.0.
+  - Source: https://vinish.dev/free-3d-models/
+  - License: https://creativecommons.org/licenses/by/4.0/
+- **InnerScene — Three door wardrobe and TIER 65 tall drawer chest** — imported furniture models with separate wardrobe doors and five separately modelled drawer assemblies. CC0 1.0.
+  - Sources: https://www.innerscene.com/tools/library/3d-parts/three-door-wardrobe-original-interior-furnishing-4bc43436 and https://www.innerscene.com/tools/library/3d-parts/tier-65-tall-drawer-chest-8db735a7
+- **Free Game 3D Assets** — “Small Blood Pool with Drying Skin” decal and “Matte Gray HVAC Louver Vent” PBR base-color map. CC0 1.0.
+  - Sources: https://3d.freegameui.net/en/decals/blood-pool-small-skin-forming-pigment-night-20261011 and https://3d.freegameui.net/en/materials/metal-hvac-louver-vent-matte-gray
+  - License: https://creativecommons.org/publicdomain/zero/1.0/
+
+- `assets/models/prison_cell_wall.glb` (Vinish.dev Prison Kit, CC BY 4.0)
+- `assets/models/prison_cell_door.glb` (Vinish.dev Prison Kit, CC BY 4.0)
+- `assets/models/prison_toilet_sink.glb` (Vinish.dev Prison Kit, CC BY 4.0)
+- `assets/models/prison_wardrobe.glb` (InnerScene wardrobe, CC0 1.0)
+- `assets/models/prison_drawer_chest.glb` (InnerScene drawer chest, CC0 1.0)
+- `assets/models/haunted_portrait.glb` (Vinish.dev Horror Props, CC BY 4.0)
+- `assets/textures/blood_pool_decal.png` (Free Game 3D Assets, CC0 1.0)
+- `assets/textures/wardrobe_louver_basecolor.png` (Free Game 3D Assets, CC0 1.0)
