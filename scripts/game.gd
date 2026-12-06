@@ -44,6 +44,11 @@ var mat_wood: StandardMaterial3D
 var mat_metal: StandardMaterial3D
 var mat_item: StandardMaterial3D
 var mat_dark: StandardMaterial3D
+var mat_carpet: StandardMaterial3D
+var mat_carpet_trim: StandardMaterial3D
+var mat_blood: StandardMaterial3D
+var mat_blood_dark: StandardMaterial3D
+var mat_picture: StandardMaterial3D
 
 func _ready() -> void:
 	add_to_group("game_manager")
@@ -69,6 +74,11 @@ func _create_materials() -> void:
 	mat_metal = _material(Color("#4a5550"), 0.68)
 	mat_item = _material(Color("#bd9b55"), 0.48)
 	mat_dark = _material(Color("#101512"), 0.95)
+	mat_carpet = _material(Color("#29201b"), 1.0)
+	mat_carpet_trim = _material(Color("#57402e"), 1.0)
+	mat_blood = _material(Color("#260b0c"), 0.98)
+	mat_blood_dark = _material(Color("#100607"), 0.98)
+	mat_picture = _material(Color("#171311"), 1.0)
 
 func _material(color: Color, roughness: float) -> StandardMaterial3D:
 	var result := StandardMaterial3D.new()
@@ -173,26 +183,189 @@ func _build_level() -> void:
 	# Keep the original route lit first, then illuminate the new wing.
 	_build_isolation_wing()
 	_build_entrance_hall()
+	_build_study()
 
 func _build_entrance_hall() -> void:
-	# A compact entrance vestibule extends south from the original lobby.
-	# Its own shell and floor keep the existing playable rooms unchanged.
+	# The hall is laid out as a real foyer: a runner defines the walking line,
+	# a bench sits against one wall, and a console and portrait balance it opposite.
 	_add_static_box("EntranceHallFloor", Vector3(0.0, -0.18, 15.0), Vector3(10.4, 0.36, 8.2), mat_floor)
 	_add_static_box("EntranceHallCeiling", Vector3(0.0, 3.2, 15.0), Vector3(10.4, 0.25, 8.2), mat_ceiling)
 	_add_static_box("EntranceHallWestWall", Vector3(-5.2, 1.5, 15.0), Vector3(0.25, 3.0, 8.2), mat_wall)
-	_add_static_box("EntranceHallEastWall", Vector3(5.2, 1.5, 15.0), Vector3(0.25, 3.0, 8.2), mat_wall)
+	# The east wall has a real opening into the new study.
+	_add_static_box("EntranceHallEastWallNorth", Vector3(5.2, 1.5, 12.45), Vector3(0.25, 3.0, 3.1), mat_wall)
+	_add_static_box("EntranceHallEastWallSouth", Vector3(5.2, 1.5, 17.55), Vector3(0.25, 3.0, 3.1), mat_wall)
 	_add_static_box("EntranceHallSouthWallLeft", Vector3(-3.15, 1.5, 19.1), Vector3(4.1, 3.0, 0.25), mat_wall)
 	_add_static_box("EntranceHallSouthWallRight", Vector3(3.15, 1.5, 19.1), Vector3(4.1, 3.0, 0.25), mat_wall)
 
 	_create_door(Vector3(0.0, 1.1, 10.9), Vector3(2.5, 2.2, 0.18), "door", "", "Вестибюль")
 	_create_door(Vector3(0.0, 1.1, 19.1), Vector3(2.5, 2.2, 0.18), "door", "", "Парадный вход")
+	_create_door(Vector3(5.2, 1.1, 15.0), Vector3(0.18, 2.2, 1.7), "door", "", "Кабинет")
 
-	# Furnish the vestibule with existing lightweight imported props.
-	_add_model_box("EntranceHallBench", Vector3(-3.75, 0.0, 15.2), Vector3(1.35, 0.82, 0.62), MODEL_DESK, 1.25, Vector3(0.355, 0.0, -0.185), PI * 0.5)
-	_add_model_box("EntranceHallCabinet", Vector3(3.85, 0.0, 16.0), Vector3(0.62, 1.9, 0.85), MODEL_BOOKCASE, 2.0, Vector3(0.2, 0.0, -0.125), -PI * 0.5)
-	_add_model_box("EntranceHallChair", Vector3(2.85, 0.0, 13.3), Vector3(0.52, 0.95, 0.52), MODEL_CHAIR, 1.8, Vector3(0.1, 0.0, -0.1))
+	_add_model_box("EntranceHallBench", Vector3(-4.35, 0.0, 15.1), Vector3(0.72, 0.82, 1.8), MODEL_DESK, 1.25, Vector3(0.355, 0.0, -0.185), PI * 0.5)
+	_add_model_box("EntranceHallBookcase", Vector3(4.45, 0.0, 12.45), Vector3(0.72, 1.9, 0.92), MODEL_BOOKCASE, 2.0, Vector3(0.2, 0.0, -0.125), -PI * 0.5)
+	_add_model_box("EntranceHallConsole", Vector3(4.35, 0.0, 16.95), Vector3(1.05, 0.95, 1.55), MODEL_DESK, 1.55, Vector3(0.355, 0.0, -0.185), PI * 0.5)
+	_add_model_box("EntranceHallChair", Vector3(2.95, 0.0, 16.95), Vector3(0.58, 0.95, 0.58), MODEL_CHAIR, 1.8, Vector3(0.1, 0.0, -0.1), -PI * 0.5)
+	_add_area_rug("EntranceRunner", Vector3(0.0, 0.0, 15.0), Vector2(2.8, 5.7))
+	_add_area_rug("FrontDoorMat", Vector3(0.0, 0.0, 18.15), Vector2(1.65, 1.05))
+	_add_horror_painting("FoyerPortrait", Vector3(-5.02, 2.0, 14.0), PI * 0.5, Vector2(0.95, 1.15))
+	_add_horror_painting("FoyerPortraitSmall", Vector3(5.02, 1.95, 13.0), -PI * 0.5, Vector2(0.72, 0.92))
+	_add_blood_pool("FoyerBloodStain", Vector3(1.0, 0.0, 17.85), Vector2(0.72, 0.52))
+	_add_blood_pool("FoyerBloodDrops", Vector3(1.75, 0.0, 18.35), Vector2(0.22, 0.18))
+
 	_add_wall_light(Vector3(-4.95, 2.55, 13.0), 0.28)
 	_add_wall_light(Vector3(4.95, 2.55, 17.0), 0.28)
+	_build_front_approach()
+
+func _build_front_approach() -> void:
+	# The outer door now opens onto a complete porch and a fenced approach,
+	# rather than empty space beyond the back wall.
+	var porch_material := _material(Color("#29241e"), 0.96)
+	var path_material := _material(Color("#151b18"), 1.0)
+	_add_static_box("FrontYardGround", Vector3(0.0, -0.32, 25.5), Vector3(18.0, 0.64, 17.0), path_material)
+	_add_static_box("FrontPorchFloor", Vector3(0.0, 0.02, 21.1), Vector3(6.6, 0.2, 4.0), porch_material)
+	_add_static_box("FrontPorchStep", Vector3(0.0, -0.035, 23.0), Vector3(5.0, 0.07, 0.55), porch_material)
+	_add_static_box("FrontWalkway", Vector3(0.0, -0.22, 26.2), Vector3(3.4, 0.44, 6.8), mat_floor)
+	_add_static_box("PorchRailWest", Vector3(-3.15, 0.62, 21.2), Vector3(0.12, 1.2, 3.55), mat_wood)
+	_add_static_box("PorchRailEast", Vector3(3.15, 0.62, 21.2), Vector3(0.12, 1.2, 3.55), mat_wood)
+	_add_static_box("FrontFenceWest", Vector3(-7.1, 0.85, 25.2), Vector3(0.18, 1.7, 8.0), mat_wall)
+	_add_static_box("FrontFenceEast", Vector3(7.1, 0.85, 25.2), Vector3(0.18, 1.7, 8.0), mat_wall)
+	# Faint porch lighting keeps the silhouette readable without making the exterior safe.
+	_add_wall_light(Vector3(-2.8, 2.65, 20.0), 0.16)
+
+func _build_study() -> void:
+	# A connected private study: the desk faces the room, the chair belongs to it,
+	# storage is against the far wall, and a worn rug anchors the seating area.
+	_add_static_box("StudyFloor", Vector3(10.35, -0.18, 15.0), Vector3(10.3, 0.36, 8.2), mat_floor)
+	_add_static_box("StudyCeiling", Vector3(10.35, 3.2, 15.0), Vector3(10.3, 0.25, 8.2), mat_ceiling)
+	_add_static_box("StudyNorthWall", Vector3(13.05, 1.5, 10.9), Vector3(4.9, 3.0, 0.25), mat_wall)
+	_add_static_box("StudyEastWall", Vector3(15.5, 1.5, 15.0), Vector3(0.25, 3.0, 8.2), mat_wall)
+	_add_static_box("StudySouthWall", Vector3(10.35, 1.5, 19.1), Vector3(10.3, 3.0, 0.25), mat_wall)
+
+	_add_model_box("StudyWritingDesk", Vector3(10.0, 0.0, 12.2), Vector3(2.1, 1.08, 1.05), MODEL_DESK, 2.55, Vector3(0.355, 0.0, -0.185))
+	_add_model_box("StudyWritingChair", Vector3(10.0, 0.0, 13.55), Vector3(0.62, 0.95, 0.62), MODEL_CHAIR, 1.85, Vector3(0.1, 0.0, -0.1), PI)
+	_add_model_box("StudyBookcase", Vector3(14.75, 0.0, 13.1), Vector3(0.78, 1.95, 0.95), MODEL_BOOKCASE, 2.05, Vector3(0.2, 0.0, -0.125), PI * 0.5)
+	_add_model_box("StudyVisitorChair", Vector3(12.5, 0.0, 16.0), Vector3(0.62, 0.95, 0.62), MODEL_CHAIR, 1.85, Vector3(0.1, 0.0, -0.1), PI * 0.5)
+	_add_area_rug("StudyWornRug", Vector3(10.25, 0.0, 15.75), Vector2(4.9, 4.0))
+	_add_horror_painting("StudyPortrait", Vector3(13.0, 2.0, 11.04), 0.0, Vector2(1.05, 1.3))
+	_add_horror_painting("StudySidePortrait", Vector3(15.32, 1.95, 16.0), -PI * 0.5, Vector2(0.72, 0.95))
+	_add_blood_pool("StudyDriedBlood", Vector3(12.9, 0.0, 17.0), Vector2(0.9, 0.58))
+	_add_visual_model(self, MODEL_BOOKS, Vector3(10.65, 1.22, 12.05), 1.25, Vector3(0.075, 0.052, -0.04725))
+	_add_wall_light(Vector3(7.5, 2.55, 11.15), 0.28)
+	_add_wall_light(Vector3(15.25, 2.55, 14.0), 0.24)
+
+func _add_area_rug(rug_name: String, center: Vector3, rug_size: Vector2) -> void:
+	var rug_root := Node3D.new()
+	rug_root.name = rug_name
+	rug_root.position = Vector3(center.x, 0.0, center.z)
+	add_child(rug_root)
+	var base := MeshInstance3D.new()
+	var base_mesh := BoxMesh.new()
+	base_mesh.size = Vector3(rug_size.x, 0.025, rug_size.y)
+	base.mesh = base_mesh
+	base.position.y = 0.018
+	base.material_override = mat_carpet
+	rug_root.add_child(base)
+	for edge in range(2):
+		var long_trim := MeshInstance3D.new()
+		var trim_mesh := BoxMesh.new()
+		trim_mesh.size = Vector3(rug_size.x - 0.12, 0.012, 0.055)
+		long_trim.mesh = trim_mesh
+		long_trim.position = Vector3(0.0, 0.034, (-1.0 if edge == 0 else 1.0) * (rug_size.y * 0.5 - 0.08))
+		long_trim.material_override = mat_carpet_trim
+		rug_root.add_child(long_trim)
+	for stripe in range(5):
+		var pattern := MeshInstance3D.new()
+		var pattern_mesh := BoxMesh.new()
+		pattern_mesh.size = Vector3(rug_size.x * 0.58, 0.008, 0.025)
+		pattern.mesh = pattern_mesh
+		pattern.position = Vector3(0.0, 0.035, -rug_size.y * 0.32 + float(stripe) * rug_size.y * 0.16)
+		pattern.material_override = mat_carpet_trim
+		rug_root.add_child(pattern)
+
+func _add_blood_pool(pool_name: String, center: Vector3, pool_size: Vector2) -> void:
+	var pool_root := Node3D.new()
+	pool_root.name = pool_name
+	pool_root.position = Vector3(center.x, 0.0, center.z)
+	add_child(pool_root)
+	var patches: Array[Vector3] = [
+		Vector3(0.0, 0.0, 0.0),
+		Vector3(-0.22, 0.0, 0.12),
+		Vector3(0.2, 0.0, -0.1),
+		Vector3(0.34, 0.0, 0.1)
+	]
+	for i in range(patches.size()):
+		var stain := MeshInstance3D.new()
+		var stain_mesh := SphereMesh.new()
+		stain_mesh.radius = 1.0
+		stain_mesh.height = 2.0
+		stain.mesh = stain_mesh
+		stain.scale = Vector3(pool_size.x * (0.46 if i == 0 else 0.22), 0.008, pool_size.y * (0.42 if i == 0 else 0.18))
+		stain.position = Vector3(patches[i].x * pool_size.x, 0.012 + float(i) * 0.0005, patches[i].z * pool_size.y)
+		stain.material_override = mat_blood if i % 2 == 0 else mat_blood_dark
+		pool_root.add_child(stain)
+
+func _add_horror_painting(painting_name: String, wall_position: Vector3, facing_rotation: float, frame_size: Vector2) -> void:
+	var painting_root := Node3D.new()
+	painting_root.name = painting_name
+	painting_root.position = wall_position
+	painting_root.rotation.y = facing_rotation
+	add_child(painting_root)
+
+	var frame := MeshInstance3D.new()
+	var frame_mesh := BoxMesh.new()
+	frame_mesh.size = Vector3(frame_size.x, frame_size.y, 0.11)
+	frame.mesh = frame_mesh
+	frame.material_override = mat_wood
+	painting_root.add_child(frame)
+
+	var canvas := MeshInstance3D.new()
+	var canvas_mesh := BoxMesh.new()
+	canvas_mesh.size = Vector3(frame_size.x - 0.13, frame_size.y - 0.13, 0.025)
+	canvas.mesh = canvas_mesh
+	canvas.position.z = 0.068
+	canvas.material_override = mat_picture
+	painting_root.add_child(canvas)
+
+	var portrait_head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 1.0
+	head_mesh.height = 2.0
+	portrait_head.mesh = head_mesh
+	portrait_head.scale = Vector3(frame_size.x * 0.16, frame_size.y * 0.23, 0.045)
+	portrait_head.position = Vector3(-frame_size.x * 0.04, frame_size.y * 0.09, 0.094)
+	portrait_head.material_override = mat_dark
+	painting_root.add_child(portrait_head)
+
+	var shoulders := MeshInstance3D.new()
+	var shoulders_mesh := BoxMesh.new()
+	shoulders_mesh.size = Vector3(frame_size.x * 0.62, frame_size.y * 0.27, 0.035)
+	shoulders.mesh = shoulders_mesh
+	shoulders.position = Vector3(0.0, -frame_size.y * 0.29, 0.092)
+	shoulders.material_override = mat_dark
+	painting_root.add_child(shoulders)
+
+	var eye_material := mat_blood_dark
+	for eye_side in [-1.0, 1.0]:
+		var eye := MeshInstance3D.new()
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 1.0
+		eye_mesh.height = 2.0
+		eye.mesh = eye_mesh
+		eye.scale = Vector3(frame_size.x * 0.025, frame_size.y * 0.018, 0.012)
+		eye.position = Vector3(eye_side * frame_size.x * 0.055, frame_size.y * 0.12, 0.138)
+		eye.material_override = eye_material
+		painting_root.add_child(eye)
+
+	var crack := MeshInstance3D.new()
+	var crack_mesh := BoxMesh.new()
+	crack_mesh.size = Vector3(0.018, frame_size.y * 0.65, 0.018)
+	crack.mesh = crack_mesh
+	crack.position = Vector3(frame_size.x * 0.25, 0.0, 0.105)
+	crack.rotation.z = -0.24
+	crack.material_override = mat_metal
+	painting_root.add_child(crack)
+
+
 
 func _build_isolation_wing() -> void:
 	_add_static_box("IsolationBlockFloor", Vector3(16.4, -0.18, 0.2), Vector3(11.6, 0.36, 14.2), mat_floor)
@@ -310,7 +483,7 @@ func _create_door(position: Vector3, size: Vector3, kind: String, required_item:
 		hinge_position.z -= size.z * 0.5
 		body_offset.z = size.z * 0.5
 		open_angle = 90.0 if position.x < 0.0 else -90.0
-		if door_title == "Изолятор" or door_title.begins_with("Камера"):
+		if door_title == "Изолятор" or door_title.begins_with("Камера") or door_title == "Кабинет":
 			open_angle = 90.0
 	else:
 		hinge_position.x -= size.x * 0.5
@@ -591,7 +764,7 @@ func _create_interactable(kind: String, position: Vector3, size: Vector3, title:
 
 func _add_wall_light(position: Vector3, energy: float) -> void:
 	var quality := str(GameState.graphics.get("quality", "low"))
-	var light_limit := 4 if quality == "low" else (6 if quality == "medium" else 8)
+	var light_limit := 8 if quality == "low" else (11 if quality == "medium" else 14)
 	if world_lights.size() >= light_limit:
 		return
 	var fixture := _add_visual_model(self, MODEL_WALL_LAMP, position, 1.35, Vector3(0.0, 0.0, 0.13), PI)
