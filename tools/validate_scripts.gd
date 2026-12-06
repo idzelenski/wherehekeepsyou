@@ -110,6 +110,14 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 
+	var entrance_door := _find_door_area("Вестибюль")
+	var exterior_door := _find_door_area("Парадный вход")
+	if entrance_door == null or exterior_door == null:
+		push_error("Entrance hall connection or exterior entrance door is missing.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+
 	var live_player := game_instance.get("player") as CharacterBody3D
 	if live_player == null:
 		push_error("Gameplay scene did not create its player before first-person item testing.")
