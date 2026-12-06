@@ -34,6 +34,49 @@ jobs:
             fi
           fi
 
+      - name: Download CC0 horror-house PBR textures
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/textures /tmp/ambientcg
+          download_material() {
+            local asset_id="$1"
+            local target_prefix="$2"
+            local archive="/tmp/ambientcg/${asset_id}.zip"
+            local folder="/tmp/ambientcg/${asset_id}"
+            mkdir -p "$folder"
+            curl -L --fail --retry 3 "https://ambientcg.com/get?file=${asset_id}_1K-JPG.zip" -o "$archive"
+            unzip -q -o "$archive" -d "$folder"
+            local color normal
+            color="$(find "$folder" -type f -iname '*Color.jpg' -print -quit)"
+            normal="$(find "$folder" -type f -iname '*NormalGL.jpg' -print -quit)"
+            if [ -z "$color" ]; then
+              echo "Missing Color map for ${asset_id}" >&2
+              exit 1
+            fi
+            cp "$color" "assets/textures/${target_prefix}_color.jpg"
+            if [ -n "$normal" ]; then
+              cp "$normal" "assets/textures/${target_prefix}_normal.jpg"
+            fi
+          }
+          download_material Plaster007 plaster
+          download_material WoodFloor003 wood_floor
+          download_material Concrete036 concrete
+          download_material Fabric022 carpet
+          test -s assets/textures/plaster_color.jpg
+          test -s assets/textures/wood_floor_color.jpg
+          test -s assets/textures/concrete_color.jpg
+          test -s assets/textures/carpet_color.jpg
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+            git add assets/textures
+            if ! git diff --cached --quiet; then
+              git commit -m "Add CC0 PBR textures for the rebuilt house"
+              git push origin HEAD:main
+            fi
+          fi
+
       - name: Download Godot 4.7.2
         shell: bash
         run: |
@@ -68,7 +111,7 @@ jobs:
       - name: Upload complete project ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Where-He-Keeps-You-Godot-0.1.18
+          name: Where-He-Keeps-You-Godot-0.1.19
           path: /tmp/package/Where_He_Keeps_You/
           if-no-files-found: error
           retention-days: 7
