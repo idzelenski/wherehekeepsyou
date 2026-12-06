@@ -136,8 +136,8 @@ func _world_to_navigation_cell(world_position: Vector3) -> Vector2i:
 func _nearest_walkable_cell(requested_cell: Vector2i) -> Vector2i:
 	if not navigation_grid.region.has_point(requested_cell):
 		requested_cell = Vector2i(
-			clampi(requested_cell.x, 0, NAV_CELLS - 1),
-			clampi(requested_cell.y, 0, NAV_CELLS - 1)
+			clampi(requested_cell.x, 0, NAV_CELLS_X - 1),
+			clampi(requested_cell.y, 0, NAV_CELLS_Z - 1)
 		)
 	if not navigation_grid.is_point_solid(requested_cell):
 		return requested_cell
