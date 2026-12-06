@@ -110,6 +110,13 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 
+	var porch_drop: Vector3 = game_instance.call("spawn_dropped_item", "fuse", "Test porch fuse", Vector3(0.0, 1.5, 21.1))
+	if porch_drop.y < 0.26 or porch_drop.y > 0.30:
+		push_error("Front porch has no valid walkable floor under the exterior door: %.3f" % porch_drop.y)
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+
 	var entrance_door := _find_door_area("Вестибюль")
 	var exterior_door := _find_door_area("Парадный вход")
 	if entrance_door == null or exterior_door == null:
@@ -121,6 +128,23 @@ func _run_scene_collision_tests() -> void:
 	var live_player := game_instance.get("player") as CharacterBody3D
 	if live_player == null:
 		push_error("Gameplay scene did not create its player before first-person item testing.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	if live_player.global_position.distance_to(Vector3(0.0, 0.03, 15.8)) > 0.2:
+		push_error("Player did not start in the entrance hall.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var live_stalker := game_instance.get("stalker") as CharacterBody3D
+	if live_stalker == null:
+		push_error("The Stalker is missing in the expanded house scene.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var house_nav_cell: Vector2i = live_stalker.call("_world_to_navigation_cell", Vector3(0.0, 0.0, 19.0))
+	if house_nav_cell.y <= 32 or house_nav_cell.y >= 65:
+		push_error("Stalker navigation grid does not cover the new entrance hall.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -155,7 +179,9 @@ func _run_scene_collision_tests() -> void:
 		{"title": "Техническая дверь", "start": Vector3(3.65, 0.02, -6.6), "motion": Vector3(-1.25, 0.0, 0.0)},
 		{"title": "Главный выход", "start": Vector3(0.0, 0.02, -10.15), "motion": Vector3(0.0, 0.0, -1.25)},
 		{"title": "Архив", "start": Vector3(-2.3, 0.02, 4.8), "motion": Vector3(-1.25, 0.0, 0.0)},
-		{"title": "Хранилище архива", "start": Vector3(-6.8, 0.02, 5.65), "motion": Vector3(0.0, 0.0, 1.25)}
+		{"title": "Хранилище архива", "start": Vector3(-6.8, 0.02, 5.65), "motion": Vector3(0.0, 0.0, 1.25)},
+		{"title": "Парадный вход", "start": Vector3(0.0, 0.02, 18.35), "motion": Vector3(0.0, 0.0, 1.25)},
+		{"title": "Кабинет", "start": Vector3(4.4, 0.02, 15.0), "motion": Vector3(1.25, 0.0, 0.0)}
 	]
 	for test_case in cases:
 		var door_area := _find_door_area(str(test_case["title"]))
