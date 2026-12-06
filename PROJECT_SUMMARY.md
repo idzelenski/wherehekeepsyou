@@ -12,6 +12,9 @@
 Single-player survival horror от первого лица. Игрок исследует заброшенный загородный комплекс, решает цепочки предметных головоломок и скрывается от Смотрителя. Позднее планируется кооператив на двух игроков, дополнительные зоны, второй антагонист в отдельной зоне и несколько концовок.
 
 ## Current implementation
+- The playable map now includes a connected isolation block east of the original corridor, with three cell rooms, working cell doors, imported furniture and expanded Stalker navigation coverage.
+- The Stalker uses the ready-made Blind Stalker model (vinish.dev, CC BY 4.0) with its supplied Idle, Walk, Run, Attack, Roar and Die animations; attribution is listed in `ASSET_CREDITS.md`.
+- Dropped and replaced held items are visibly thrown from hand height in an arc with a short spin before landing. The one-item hand slot remains in place, and the same behavior applies to keys and all other item IDs.
 - Doors use offset hinge pivots and AnimatableBody3D bodies synchronized with physics; their visible mesh and physical blocker rotate together around the side edge. Door swings are eased over 0.72 seconds; interaction is locked while a door is moving.
 - Door blockers are padded across the full wall thickness and opening width; static wall collision is slightly larger than the render mesh, and the player capsule uses a larger safe margin to avoid clipping.
 - Opening a door no longer disables its collider: the AnimatableBody3D leaf swings out of the doorway but remains a solid obstacle at its new position.
@@ -50,7 +53,8 @@ Single-player survival horror от первого лица. Игрок иссл�
 - Automated headless validation on Godot 4.7.2 passed: all six GDScript files loaded, the main menu started, and the gameplay scene started. The project still needs visual/input testing on the user's Windows PC.
 - No multiplayer/networking yet.
 - Items snap to a detected floor or tabletop when spawned or dropped; physical throwing/rolling is not implemented yet.
-- The current greybox uses CC0 Kenney furniture props and a custom procedural low-poly Caretaker. The full facility still needs a consistent art pass and additional environmental props.
+- The environment still uses a greybox structure with imported furniture props; the new isolation block is an early playable expansion, not the finished facility.
+- The Blind Stalker is a detailed pre-made imported character, but its proportions, facing and perceived scariness still need final visual tuning in the actual game.
 - Voice acting, music and a full set of environmental/interaction sound effects are not yet integrated.
 - Stalker navigation uses a coarse grid; tight corners and door transitions still need hands-on playtesting.
 - The current main and archive item chains use 81 curated, dependency-validated layouts; any future zones will need their own spawn catalogue and access validation.
