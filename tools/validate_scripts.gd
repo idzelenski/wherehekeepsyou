@@ -560,7 +560,6 @@ func _run_scene_collision_tests() -> void:
 	game_instance.call("_process", 0.0)
 	var progress_ring := game_instance.get("lockpick_ring") as Control
 	var ring_progress := float(progress_ring.get("progress")) if progress_ring != null else -1.0
-	print("LOCKPICK_RING_DEBUG target=", live_player.get("lockpick_target"), " hidden=", live_player.get("is_hidden"), " ring=", progress_ring, " visible=", progress_ring.visible if progress_ring != null else false, " progress=", ring_progress, " manager_player=", game_instance.get("player"))
 	if progress_ring == null or not progress_ring.visible or absf(ring_progress - 0.5) > 0.01:
 		push_error("Lockpick circular progress ring did not reflect the held-button progress.")
 		await _cleanup_collision_test(null, game_instance)
@@ -661,27 +660,7 @@ func _test_imported_models() -> bool:
 		if packed_scene == null:
 			push_error("Imported GLB could not be loaded: " + asset_path)
 			return false
-		if asset_path in [
-			"res://assets/models/prison_cell_wall.glb",
-			"res://assets/models/prison_cell_door.glb",
-			"res://assets/models/prison_toilet_sink.glb",
-			"res://assets/models/prison_wardrobe.glb",
-			"res://assets/models/prison_drawer_chest.glb",
-			"res://assets/models/haunted_portrait.glb",
-			"res://assets/models/louvered_utility_door.glb",
-			"res://assets/models/old_wardrobe.glb",
-			"res://assets/models/prison_bed.glb",
-			"res://assets/models/prison_toilet.glb",
-			"res://assets/models/prison_sink.glb"
-		]:
-			var inspect_model := packed_scene.instantiate()
-			print("=== IMPORTED MODEL TREE: ", asset_path, " ===")
-			inspect_model.print_tree_pretty()
-			for mesh_node in inspect_model.find_children("*", "MeshInstance3D", true, false):
-				var mesh_instance := mesh_node as MeshInstance3D
-				if mesh_instance.mesh != null:
-					print("MODEL_MESH ", asset_path, " | ", mesh_instance.name, " | pos=", mesh_instance.position, " | aabb=", mesh_instance.mesh.get_aabb())
-			inspect_model.free()
+
 
 	var stalker_scene := load("res://assets/models/blind_stalker.glb") as PackedScene
 	var stalker_model := stalker_scene.instantiate() as Node3D
