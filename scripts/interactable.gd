@@ -18,6 +18,9 @@ var drawer_contains_lockpick := false
 var drawer_reward_revealed := false
 var door_interaction: Area3D
 var wardrobe_door: Node3D
+var wardrobe_doors: Array[Node3D] = []
+var wardrobe_open_angles: Array[float] = []
+var wardrobe_closed_angles: Array[float] = []
 var wardrobe_body: Node3D
 var hidden_position := Vector3.ZERO
 var exit_position := Vector3.ZERO
@@ -112,48 +115,55 @@ func _open_drawer(player) -> void:
 	else:
 		player.show_hint("Ящик закрыт.")
 
+func _animate_wardrobe_doors(open: bool, duration: float = 0.34) -> void:
+	var doors_to_animate: Array[Node3D] = wardrobe_doors.duplicate()
+	if doors_to_animate.is_empty() and is_instance_valid(wardrobe_door):
+		doors_to_animate.append(wardrobe_door)
+	for index in range(doors_to_animate.size()):
+		var door := doors_to_animate[index]
+		if not is_instance_valid(door):
+			continue
+		var closed_angle := wardrobe_closed_angles[index] if index < wardrobe_closed_angles.size() else 0.0
+		var open_angle := wardrobe_open_angles[index] if index < wardrobe_open_angles.size() else deg_to_rad(-82.0)
+		var tween := create_tween()
+		tween.set_trans(Tween.TRANS_CUBIC)
+		tween.set_ease(Tween.EASE_IN_OUT)
+		tween.tween_property(door, "rotation:y", open_angle if open else closed_angle, duration)
+
 func open_wardrobe_for_stalker() -> void:
 	wardrobe_open = true
-	if wardrobe_door != null:
-		var stalker_tween := create_tween()
-		stalker_tween.set_trans(Tween.TRANS_CUBIC)
-		stalker_tween.tween_property(wardrobe_door, "rotation:y", deg_to_rad(-92.0), 0.24)
+	_animate_wardrobe_doors(true, 0.24)
 	if wardrobe_body != null:
 		wardrobe_body.set_meta("door_forced_open", true)
 
 func _toggle_wardrobe(player) -> void:
 	if player.is_hidden:
+		# E while aiming at the real wardrobe door only opens it. No teleport or impulse.
 		wardrobe_open = true
-		if wardrobe_door != null:
-			var exit_tween := create_tween()
-			exit_tween.tween_property(wardrobe_door, "rotation:y", deg_to_rad(-82.0), 0.22)
+		_animate_wardrobe_doors(true, 0.24)
 		player.leave_hiding_spot()
 		set_meta("entry_was_seen", false)
-		player.show_hint("Ты открыл дверцу и выбрался из шкафа.")
+		player.show_hint("Дверцы открылись. Теперь самостоятельно выйди из шкафа.")
 		return
+
 	if not wardrobe_open:
 		wardrobe_open = true
-		if wardrobe_door != null:
-			var open_tween := create_tween()
-			open_tween.set_trans(Tween.TRANS_CUBIC)
-			open_tween.tween_property(wardrobe_door, "rotation:y", deg_to_rad(-82.0), 0.32)
-		player.show_hint("Дверца открыта. Зайди внутрь шкафа и нажми E на дверце, чтобы закрыться.")
+		_animate_wardrobe_doors(true)
+		player.show_hint("Дверцы шкафа открыты. Зайди внутрь и наведи на дверцу, чтобы закрыться.")
 		return
+
 	if not is_instance_valid(wardrobe_body):
 		player.show_hint("Шкаф недоступен.")
 		return
 	var local_player_position: Vector3 = wardrobe_body.to_local(player.global_position)
-	# The capsule must fit fully behind the front plane and in front of the back panel.
-	if local_player_position.z < -0.12 or local_player_position.z > 0.16 or absf(local_player_position.x) > 0.92:
-		player.show_hint("Сначала самостоятельно зайди внутрь шкафа.")
+	# The body center must be behind the door plane and inside the cabinet footprint.
+	if local_player_position.z < -0.22 or local_player_position.z > 0.20 or absf(local_player_position.x) > 0.43:
+		player.show_hint("Сначала полностью зайди внутрь шкафа.")
 		return
 	player.toggle_hiding_spot(self, true)
 	wardrobe_open = false
-	if wardrobe_door != null:
-		var close_tween := create_tween()
-		close_tween.set_trans(Tween.TRANS_CUBIC)
-		close_tween.tween_property(wardrobe_door, "rotation:y", 0.0, 0.34)
-	player.show_hint("Ты внутри. Смотри через прорези на уровне глаз.")
+	_animate_wardrobe_doors(false)
+	player.show_hint("Ты внутри. Двигайся осторожно и смотри через щель между дверцами.")
 
 func complete_lockpick(player) -> void:
 	if already_used:
