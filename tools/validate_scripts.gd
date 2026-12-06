@@ -470,6 +470,24 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 
+	# The player must remain free to move while hidden behind the closed wardrobe doors.
+	var hidden_move_start: Vector3 = live_player.global_position
+	Input.action_press("move_right")
+	for hidden_frame in range(5):
+		await physics_frame
+	Input.action_release("move_right")
+	if live_player.global_position.distance_to(hidden_move_start) < 0.06:
+		push_error("Player movement freezes after hiding inside the wardrobe.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var hidden_local_after_move: Vector3 = wardrobe_body.to_local(live_player.global_position)
+	if absf(hidden_local_after_move.x) > 0.35 or hidden_local_after_move.z < -0.13 or hidden_local_after_move.z > 0.11:
+		push_error("Player movement inside the closed wardrobe escapes its interior bounds.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+
 	# Raycast each closed leaf from outside to inside. The right leaf must not be a pass-through.
 	var ward_space: PhysicsDirectSpaceState3D = game_instance.get_world_3d().direct_space_state
 	for leaf_index in range(2):
