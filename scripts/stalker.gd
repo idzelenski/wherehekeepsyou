@@ -20,10 +20,12 @@ var current_visual_animation := ""
 var navigation_grid: AStarGrid2D = AStarGrid2D.new()
 var navigation_ready: bool = false
 var navigation_refresh_timer: float = 0.0
-const NAV_CELLS_X: int = 53
+const NAV_CELLS_X: int = 80
 const NAV_CELLS_Z: int = 65
 const NAV_CELL_SIZE: float = 0.625
-const NAV_OFFSET: float = -10.0
+const NAV_OFFSET_X: float = -27.5
+const NAV_OFFSET_Z: float = -10.0
+var door_pause_timer: float = 0.0
 
 func set_visual_model(model: Node3D) -> void:
 	visual_model = model
@@ -98,7 +100,7 @@ func _build_navigation_grid() -> void:
 
 	navigation_grid.region = Rect2i(0, 0, NAV_CELLS_X, NAV_CELLS_Z)
 	navigation_grid.cell_size = Vector2(NAV_CELL_SIZE, NAV_CELL_SIZE)
-	navigation_grid.offset = Vector2(NAV_OFFSET, NAV_OFFSET)
+	navigation_grid.offset = Vector2(NAV_OFFSET_X, NAV_OFFSET_Z)
 	navigation_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
 	navigation_grid.update()
 
@@ -115,8 +117,8 @@ func _build_navigation_grid() -> void:
 	for x in range(NAV_CELLS_X):
 		for z in range(NAV_CELLS_Z):
 			var cell := Vector2i(x, z)
-			var world_x := NAV_OFFSET + (float(x) + 0.5) * NAV_CELL_SIZE
-			var world_z := NAV_OFFSET + (float(z) + 0.5) * NAV_CELL_SIZE
+			var world_x := NAV_OFFSET_X + (float(x) + 0.5) * NAV_CELL_SIZE
+			var world_z := NAV_OFFSET_Z + (float(z) + 0.5) * NAV_CELL_SIZE
 			query.transform = Transform3D(Basis(), Vector3(world_x, 1.05, world_z))
 			var overlaps := space_state.intersect_shape(query, 1)
 			navigation_grid.set_point_solid(cell, not overlaps.is_empty())
@@ -128,8 +130,8 @@ func refresh_navigation() -> void:
 	call_deferred("_build_navigation_grid")
 
 func _world_to_navigation_cell(world_position: Vector3) -> Vector2i:
-	var cell_x := floori((world_position.x - NAV_OFFSET) / NAV_CELL_SIZE)
-	var cell_z := floori((world_position.z - NAV_OFFSET) / NAV_CELL_SIZE)
+	var cell_x := floori((world_position.x - NAV_OFFSET_X) / NAV_CELL_SIZE)
+	var cell_z := floori((world_position.z - NAV_OFFSET_Z) / NAV_CELL_SIZE)
 	return Vector2i(
 		clampi(cell_x, 0, NAV_CELLS_X - 1),
 		clampi(cell_z, 0, NAV_CELLS_Z - 1)
@@ -173,9 +175,43 @@ func _navigation_destination(goal: Vector3) -> Vector3:
 			return Vector3(path_point.x, goal.y, path_point.y)
 	return goal
 
+func _try_open_nearby_door() -> bool:
+	if door_pause_timer > 0.0:
+		return true
+	for door in get_tree().get_nodes_in_group("stalker_door"):
+		if not is_instance_valid(door) or not door.has_method("can_stalker_open"):
+			continue
+		if not bool(door.call("can_stalker_open")):
+			continue
+		var door_position: Vector3 = door.global_position
+		var distance := global_position.distance_to(door_position)
+		if distance > 1.55:
+			continue
+		# Do not open doors behind the Stalker; it must be moving toward the panel.
+		var to_door := door_position - global_position
+		to_door.y = 0.0
+		var forward := -global_transform.basis.z
+		if to_door.length_squared() > 0.01 and forward.dot(to_door.normalized()) < -0.15:
+			continue
+		if bool(door.call("open_for_stalker")):
+			door_pause_timer = 0.88
+			velocity.x = 0.0
+			velocity.z = 0.0
+			_update_visual_animation("idle")
+			return true
+	return false
+
 func _physics_process(delta: float) -> void:
 	if target == null or base_speed <= 0.0:
 		velocity = Vector3.ZERO
+		return
+	if door_pause_timer > 0.0:
+		door_pause_timer = maxf(door_pause_timer - delta, 0.0)
+		velocity = Vector3.ZERO
+		if not is_on_floor():
+			velocity.y -= gravity * delta
+		move_and_slide()
+		_update_visual_animation("idle")
 		return
 	var sees_player: bool = not target.is_hidden and _can_see_target()
 	if sees_player:
@@ -201,6 +237,13 @@ func _physics_process(delta: float) -> void:
 	elif state == "patrol" and global_position.distance_to(destination) < 0.7:
 		patrol_index = (patrol_index + 1) % patrol_points.size()
 		destination = patrol_points[patrol_index]
+
+	if _try_open_nearby_door():
+		if door_pause_timer > 0.0:
+			if not is_on_floor():
+				velocity.y -= gravity * delta
+			move_and_slide()
+			return
 
 	navigation_refresh_timer -= delta
 	if navigation_refresh_timer <= 0.0:
