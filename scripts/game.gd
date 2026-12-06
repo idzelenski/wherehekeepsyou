@@ -158,6 +158,11 @@ func _build_level() -> void:
 	_add_model_box("UtilityCabinet", Vector3(9.7, 0.0, -6.5), Vector3(0.62, 1.9, 0.85), MODEL_BOOKCASE, 2.1, Vector3(0.2, 0.0, -0.125), PI * 0.5)
 	_add_model_box("CorridorCabinet", Vector3(-2.25, 0.0, 0.5), Vector3(0.78, 1.35, 0.52), MODEL_BOOKCASE, 1.55, Vector3(0.2, 0.0, -0.125))
 	_add_visual_model(self, MODEL_RADIO, Vector3(1.4, 1.08, 5.85), 1.3, Vector3(0.1575, 0.0, -0.04875))
+	# Deliberate environmental storytelling: furniture is grouped into a reception
+	# area and a records room; stains are concentrated where the story suggests.
+	_add_area_rug("LobbyWornCarpet", Vector3(0.0, 0.0, 5.0), Vector2(4.0, 4.4))
+	_add_horror_painting("LobbyCorridorPortrait", Vector3(2.72, 2.05, 1.25), -PI * 0.5, Vector2(0.82, 1.1))
+	_add_blood_pool("LobbyDriedBlood", Vector3(-1.45, 0.0, 8.1), Vector2(0.52, 0.34))
 
 	# Archive wing furniture and storage props.
 	_add_model_box("ArchiveShelfNorth", Vector3(-9.8, 0.0, 2.55), Vector3(0.62, 1.9, 0.85), MODEL_BOOKCASE, 2.1, Vector3(0.2, 0.0, -0.125), PI * 0.5)
@@ -166,24 +171,28 @@ func _build_level() -> void:
 	_add_model_box("ArchiveChair", Vector3(-4.1, 0.0, 3.4), Vector3(0.52, 0.95, 0.52), MODEL_CHAIR, 2.0, Vector3(0.1, 0.0, -0.1))
 	_add_model_box("ArchiveVaultCabinet", Vector3(-9.8, 0.0, 8.25), Vector3(0.62, 1.9, 0.85), MODEL_BOOKCASE, 2.1, Vector3(0.2, 0.0, -0.125), PI * 0.5)
 	_add_model_box("ArchiveVaultCrates", Vector3(-4.15, 0.0, 8.5), Vector3(0.85, 0.95, 0.85), MODEL_BOX, 3.2, Vector3(0.10625, 0.0, -0.10625))
+	_add_area_rug("ArchiveWornCarpet", Vector3(-6.8, 0.0, 4.15), Vector2(3.7, 4.6))
+	_add_horror_painting("ArchiveRecordPortrait", Vector3(-6.8, 1.95, 0.24), 0.0, Vector2(0.86, 1.12))
+	_add_blood_pool("ArchiveVaultBlood", Vector3(-8.35, 0.0, 8.8), Vector2(0.62, 0.4))
 
 	# Static furniture must enter the physics world before item placement rays run.
 	call_deferred("_spawn_collectibles_after_physics")
 	_create_fusebox(Vector3(4.0, 1.25, -6.55))
 	_create_hide_spot(Vector3(8.7, 0.0, -6.55))
 
+	# Lighting priority follows the playable route: lobby, foyer and study first.
 	_add_wall_light(Vector3(0, 2.65, 5.0), 0.55)
 	_add_wall_light(Vector3(0, 2.65, -1.5), 0.42)
 	_add_wall_light(Vector3(0, 2.65, -7.4), 0.38)
+	_build_entrance_hall()
+	_build_study()
+	_build_isolation_wing()
+
+	# Secondary rooms receive the remaining lights on higher graphics budgets.
 	_add_wall_light(Vector3(-6.5, 2.55, -4.2), 0.32)
 	_add_wall_light(Vector3(6.5, 2.55, -6.5), 0.32)
 	_add_wall_light(Vector3(-6.8, 2.65, 2.8), 0.3)
 	_add_wall_light(Vector3(-6.8, 2.65, 8.4), 0.28)
-
-	# Keep the original route lit first, then illuminate the new wing.
-	_build_isolation_wing()
-	_build_entrance_hall()
-	_build_study()
 
 func _build_entrance_hall() -> void:
 	# The hall is laid out as a real foyer: a runner defines the walking line,
@@ -229,8 +238,6 @@ func _build_front_approach() -> void:
 	_add_static_box("PorchRailEast", Vector3(3.15, 0.62, 21.2), Vector3(0.12, 1.2, 3.55), mat_wood)
 	_add_static_box("FrontFenceWest", Vector3(-7.1, 0.85, 25.2), Vector3(0.18, 1.7, 8.0), mat_wall)
 	_add_static_box("FrontFenceEast", Vector3(7.1, 0.85, 25.2), Vector3(0.18, 1.7, 8.0), mat_wall)
-	# Faint porch lighting keeps the silhouette readable without making the exterior safe.
-	_add_wall_light(Vector3(-2.8, 2.65, 20.0), 0.16)
 
 func _build_study() -> void:
 	# A connected private study: the desk faces the room, the chair belongs to it,
@@ -395,6 +402,8 @@ func _build_isolation_wing() -> void:
 	_add_model_box("IsolationCellCabinet2", Vector3(21.0, 0.0, 0.2), Vector3(0.62, 1.9, 0.85), MODEL_BOOKCASE, 2.1, Vector3(0.2, 0.0, -0.125))
 	_add_model_box("IsolationCellDesk3", Vector3(18.1, 0.0, 5.0), Vector3(1.35, 0.9, 0.72), MODEL_DESK, 1.8, Vector3(0.355, 0.0, -0.185))
 	_add_model_box("IsolationCellCabinet3", Vector3(21.0, 0.0, 5.0), Vector3(0.62, 1.9, 0.85), MODEL_BOOKCASE, 2.1, Vector3(0.2, 0.0, -0.125))
+	_add_horror_painting("IsolationCellPortrait", Vector3(18.4, 1.9, -6.74), 0.0, Vector2(0.72, 0.96))
+	_add_blood_pool("IsolationCellBlood", Vector3(19.8, 0.0, 0.8), Vector2(0.72, 0.48))
 
 	_add_wall_light(Vector3(18.4, 2.65, -6.65), 0.32)
 	_add_wall_light(Vector3(18.4, 2.65, 0.2), 0.3)
@@ -764,7 +773,7 @@ func _create_interactable(kind: String, position: Vector3, size: Vector3, title:
 
 func _add_wall_light(position: Vector3, energy: float) -> void:
 	var quality := str(GameState.graphics.get("quality", "low"))
-	var light_limit := 8 if quality == "low" else (11 if quality == "medium" else 14)
+	var light_limit := 10 if quality == "low" else (12 if quality == "medium" else 14)
 	if world_lights.size() >= light_limit:
 		return
 	var fixture := _add_visual_model(self, MODEL_WALL_LAMP, position, 1.35, Vector3(0.0, 0.0, 0.13), PI)
