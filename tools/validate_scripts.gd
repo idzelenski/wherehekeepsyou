@@ -80,7 +80,7 @@ func _run_scene_collision_tests() -> void:
 	await physics_frame
 
 	# Only the prison cell is allowed in this phase.
-	var required_nodes := ["CellFloor", "CellCeiling", "CellWestWall", "CellEastWall", "CellSouthWall", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "TornMattress", "ToiletPartition"]
+	var required_nodes := ["CellFloor", "CellCeiling", "CellWestWall", "CellEastWall", "CellSouthWall", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletSinkCollision", "WardrobeShellCollision", "WardrobeHingedDoor", "WardrobeDoorInteraction", "PrisonDoorInteraction", "CellDoorJambLeft", "CellDoorJambRight"]
 	for required_node in required_nodes:
 		if game_instance.get_node_or_null(required_node) == null:
 			push_error("Prison room is missing required object: " + required_node)
@@ -94,14 +94,14 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 
-	for texture_path in ["res://assets/textures/plaster_color.jpg", "res://assets/textures/cell_floor_color.jpg", "res://assets/textures/wood_floor_color.jpg"]:
+	for texture_path in ["res://assets/textures/plaster_color.jpg", "res://assets/textures/cell_floor_color.jpg", "res://assets/textures/wood_floor_color.jpg", "res://assets/textures/wardrobe_louver_basecolor.png", "res://assets/textures/blood_pool_decal.png"]:
 		if not ResourceLoader.exists(texture_path):
 			push_error("Prison room texture is missing: " + texture_path)
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
 			return
 
-	for model_path in ["res://assets/models/prison_bed.glb", "res://assets/models/prison_toilet.glb", "res://assets/models/prison_sink.glb"]:
+	for model_path in ["res://assets/models/prison_bed.glb", "res://assets/models/prison_cell_wall.glb", "res://assets/models/prison_cell_door.glb", "res://assets/models/prison_toilet_sink.glb", "res://assets/models/prison_wardrobe.glb", "res://assets/models/prison_drawer_chest.glb", "res://assets/models/haunted_portrait.glb"]:
 		if not ResourceLoader.exists(model_path) or load(model_path) == null:
 			push_error("Imported prison prop is missing or invalid: " + model_path)
 			await _cleanup_collision_test(null, game_instance)
@@ -127,6 +127,32 @@ func _run_scene_collision_tests() -> void:
 	var keyhole := game_instance.get_meta("cell_door_area", null) as Area3D
 	if keyhole == null or str(keyhole.get("kind")) != "lockpick":
 		push_error("The door does not expose a dedicated keyhole interaction target.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+
+
+	var door_interaction := game_instance.get_meta("cell_door_interaction", null) as Area3D
+	if door_interaction == null or str(door_interaction.get("kind")) != "door":
+		push_error("The door panel does not expose a normal E interaction target.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var door_shape := door_interaction.get("blocking_shape") as CollisionShape3D
+	if door_shape == null or door_shape.disabled:
+		push_error("The locked door must keep its physical collision enabled.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var wardrobe_interaction := game_instance.get_node_or_null("WardrobeDoorInteraction") as Area3D
+	if wardrobe_interaction == null or wardrobe_interaction.get("wardrobe_door") == null:
+		push_error("Imported wardrobe door interaction is missing.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var chest_model := game_instance.get_node_or_null("FourRandomizedDrawers") as StaticBody3D
+	if chest_model == null or chest_model.get_node_or_null("CollisionShape3D") == null:
+		push_error("Imported drawer chest has no physical body collision.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
