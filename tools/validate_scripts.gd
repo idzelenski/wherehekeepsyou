@@ -80,7 +80,7 @@ func _run_scene_collision_tests() -> void:
 	await physics_frame
 
 	# Only the prison cell is allowed in this phase.
-	var required_nodes := ["CellFloor", "CellCeiling", "CellWestWall", "CellEastWall", "CellSouthWall", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletSinkCollisionBody", "PrisonWardrobe/WardrobeShellCollision", "WardrobeDoorInteraction", "PrisonCellDoor/PrisonDoorInteraction", "CellDoorJambLeft", "CellDoorJambRight", "CellNorthPlasterLeft", "CellNorthPlasterRight", "CellWestPlaster", "CellEastPlaster"]
+	var required_nodes := ["CellFloor", "CellCeiling", "CellWestWall", "CellEastWall", "CellSouthWall", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletCollisionBody", "SinkCollisionBody", "PrisonWardrobe/WardrobeShellCollision", "WardrobeDoorInteraction", "PrisonCellDoor/PrisonDoorInteraction", "CellDoorJambLeft", "CellDoorJambRight", "CellNorthPlasterLeft", "CellNorthPlasterRight", "CellWestPlaster", "CellEastPlaster"]
 	for required_node in required_nodes:
 		if game_instance.get_node_or_null(required_node) == null:
 			push_error("Prison room is missing required object: " + required_node)
@@ -221,23 +221,51 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 
-	# Bed collider dimensions must follow the actual imported bed after its 90-degree rotation.
-	var bed_collision := game_instance.get_node_or_null("BedCollision/CollisionShape3D") as CollisionShape3D
-	if bed_collision == null:
-		var bed_body := game_instance.get_node_or_null("BedCollision") as StaticBody3D
-		bed_collision = bed_body.find_children("*", "CollisionShape3D", true, false)[0] as CollisionShape3D if bed_body != null and not bed_body.find_children("*", "CollisionShape3D", true, false).is_empty() else null if bed_body != null else null
-	if bed_collision == null or not (bed_collision.shape is BoxShape3D):
-		push_error("Bed collision shape is missing.")
+	# Compare the bed collider against the AABB of every mesh in the imported bed model.
+	var bed_visual := game_instance.get_node_or_null("ImportedCellBed") as Node3D
+	var bed_body := game_instance.get_node_or_null("BedCollision") as StaticBody3D
+	var bed_shapes: Array = bed_body.find_children("*", "CollisionShape3D", true, false) if bed_body != null else []
+	if bed_visual == null or bed_body == null or bed_shapes.is_empty():
+		push_error("Imported bed visual or fitted collision is missing.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	var bed_collision := bed_shapes[0] as CollisionShape3D
+	var bed_bounds: AABB = game_instance.call("_combined_mesh_bounds", bed_visual, game_instance)
 	var bed_box := bed_collision.shape as BoxShape3D
-	if bed_box.size.distance_to(Vector3(1.18, 0.53, 1.68)) > 0.04:
-		push_error("Bed collider does not match the real imported bed bounds.")
+	if bed_box == null or bed_box.size.distance_to(bed_bounds.size + Vector3(0.025, 0.025, 0.025)) > 0.02:
+		push_error("Bed collision does not match the actual imported model bounds.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	if bed_body.global_position.distance_to(bed_bounds.get_center()) > 0.02:
+		push_error("Bed collision center is offset from the imported bed mesh.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 
+	# The toilet and sink are separate imported models and have a deliberate physical gap.
+	var toilet_visual := game_instance.get_node_or_null("ToiletVisual") as Node3D
+	var sink_visual := game_instance.get_node_or_null("SinkVisual") as Node3D
+	var toilet_body := game_instance.get_node_or_null("ToiletCollisionBody") as StaticBody3D
+	var sink_body := game_instance.get_node_or_null("SinkCollisionBody") as StaticBody3D
+	if toilet_visual == null or sink_visual == null or toilet_body == null or sink_body == null:
+		push_error("Separate imported toilet and sink models/collisions are missing.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	if absf(toilet_visual.global_position.z - sink_visual.global_position.z) < 0.70:
+		push_error("Toilet and sink are placed too close together.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var toilet_shapes: Array = toilet_body.find_children("*", "CollisionShape3D", true, false)
+	var sink_shapes: Array = sink_body.find_children("*", "CollisionShape3D", true, false)
+	if toilet_shapes.is_empty() or sink_shapes.is_empty():
+		push_error("Separate sanitary fixture collision shapes are missing.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 	var live_player := game_instance.get("player") as CharacterBody3D
 	var live_stalker := game_instance.get("stalker") as CharacterBody3D
 	if live_player == null or live_stalker == null:
