@@ -232,10 +232,27 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	# The antique cabinet and drawer chest sit very close to the inner wall face but never intersect it.
+	var wardrobe_bounds: AABB = game_instance.call("_combined_mesh_bounds", wardrobe_model, game_instance)
+	var wardrobe_wall_gap := 4.875 - (wardrobe_bounds.position.x + wardrobe_bounds.size.x)
+	if wardrobe_wall_gap < 0.015 or wardrobe_wall_gap > 0.08:
+		push_error("Antique wardrobe is either embedded in the east wall or too far away from it.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 
 	var chest_model := game_instance.get_node_or_null("FourRandomizedDrawers") as StaticBody3D
 	if chest_model == null or chest_model.find_children("*", "CollisionShape3D", true, false).is_empty():
 		push_error("Imported drawer chest has no physical body collision.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var chest_body_shape := chest_model.find_children("*", "CollisionShape3D", true, false)[0] as CollisionShape3D
+	var chest_box := chest_body_shape.shape as BoxShape3D
+	var chest_bounds: AABB = chest_body_shape.global_transform * AABB(-chest_box.size * 0.5, chest_box.size)
+	var cabinet_wall_gap := chest_bounds.position.x - (-4.875)
+	if cabinet_wall_gap < 0.015 or cabinet_wall_gap > 0.06:
+		push_error("Drawer cabinet is embedded in the west wall or not pushed close enough to it.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -327,8 +344,10 @@ func _run_scene_collision_tests() -> void:
 		return
 	var toilet_collision_shape := toilet_shapes[0] as CollisionShape3D
 	var sink_collision_shape := sink_shapes[0] as CollisionShape3D
-	var toilet_aabb: AABB = toilet_collision_shape.global_transform * (toilet_collision_shape.shape as BoxShape3D).get_debug_mesh().get_aabb()
-	var sink_aabb: AABB = sink_collision_shape.global_transform * (sink_collision_shape.shape as BoxShape3D).get_debug_mesh().get_aabb()
+	var toilet_box := toilet_collision_shape.shape as BoxShape3D
+	var sink_box := sink_collision_shape.shape as BoxShape3D
+	var toilet_aabb: AABB = toilet_collision_shape.global_transform * AABB(-toilet_box.size * 0.5, toilet_box.size)
+	var sink_aabb: AABB = sink_collision_shape.global_transform * AABB(-sink_box.size * 0.5, sink_box.size)
 	if toilet_aabb.intersects(sink_aabb):
 		push_error("The toilet and sink collision bounds overlap.")
 		await _cleanup_collision_test(null, game_instance)
