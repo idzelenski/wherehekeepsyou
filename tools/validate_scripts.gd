@@ -198,9 +198,9 @@ func _run_scene_collision_tests() -> void:
 
 
 	# Only one wall may use the barred-window module; all other walls are textured plaster.
-	var windowed_walls := game_instance.find_children("*", "Node3D", true, false).filter(func(node): return str(node.name).begins_with("CellWindowWall"))
-	if windowed_walls.size() > 1:
-		push_error("Barred window modules exist on more than one wall.")
+	var windowed_walls := get_tree().get_nodes_in_group("single_barred_window_wall")
+	if windowed_walls.size() != 1 or str(windowed_walls[0].name) != "CellWindowWallOppositeDoor":
+		push_error("There must be exactly one barred window, on the wall opposite the entrance.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -339,7 +339,7 @@ func _run_scene_collision_tests() -> void:
 	await create_timer(0.38).timeout
 	for leaf in wardrobe_doors:
 		var leaf_body := leaf as AnimatableBody3D
-		if leaf_body.rotation.y == 0.0:
+		if absf(leaf_body.rotation.y) < deg_to_rad(20.0):
 			push_error("Wardrobe door did not reopen after aimed E.")
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
@@ -462,7 +462,9 @@ func _test_imported_models() -> bool:
 			"res://assets/models/haunted_portrait.glb",
 			"res://assets/models/louvered_utility_door.glb",
 			"res://assets/models/old_wardrobe.glb",
-			"res://assets/models/prison_bed.glb"
+			"res://assets/models/prison_bed.glb",
+			"res://assets/models/prison_toilet.glb",
+			"res://assets/models/prison_sink.glb"
 		]:
 			var inspect_model := packed_scene.instantiate()
 			print("=== IMPORTED MODEL TREE: ", asset_path, " ===")
