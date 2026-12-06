@@ -140,6 +140,8 @@ func _build_prison_cell() -> void:
 	_add_collision_only("CellNorthWallLeft", Vector3(-3.0, 1.5, -4.5), Vector3(4.0, 3.0, 0.25))
 	_add_collision_only("CellNorthWallRight", Vector3(3.0, 1.5, -4.5), Vector3(4.0, 3.0, 0.25))
 	_add_collision_only("CellDoorLintel", Vector3(0.0, 2.8, -4.5), Vector3(2.0, 0.4, 0.25))
+	_add_collision_only("CellDoorJambLeft", Vector3(-0.88, 1.4, -4.5), Vector3(0.24, 2.8, 0.25))
+	_add_collision_only("CellDoorJambRight", Vector3(0.88, 1.4, -4.5), Vector3(0.24, 2.8, 0.25))
 	_create_imported_cell_walls()
 	_create_cell_lockpick_door()
 
@@ -308,7 +310,6 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 		var louver_material := StandardMaterial3D.new()
 		louver_material.albedo_texture = louver_texture
 		louver_material.roughness = 0.82
-		louver_material.uv1_rotation = PI * 0.25
 		var grille := MeshInstance3D.new()
 		grille.name = "ImportedEyeLevelLouverGrille"
 		var grille_mesh := QuadMesh.new()
