@@ -50,11 +50,13 @@ func _update_visual_animation(animation_name: String) -> void:
 		"die", "death":
 			candidates = ["Die", "die", "Death", "death"]
 	for candidate in candidates:
-		if visual_animation_player.has_animation(candidate):
-			if current_visual_animation != candidate:
-				visual_animation_player.play(candidate, 0.18)
-				current_visual_animation = candidate
-			return
+		for imported_name in visual_animation_player.get_animation_list():
+			var imported_key := str(imported_name)
+			if imported_key.to_lower() == candidate.to_lower() or imported_key.to_lower().ends_with("|" + candidate.to_lower()):
+				if current_visual_animation != imported_key:
+					visual_animation_player.play(imported_key, 0.18)
+					current_visual_animation = imported_key
+				return
 
 func _ready() -> void:
 	match GameState.difficulty:
