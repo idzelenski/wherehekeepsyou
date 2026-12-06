@@ -36,8 +36,7 @@ jobs:
           curl -L --fail --retry 3 https://www.innerscene.com/api/library/louver-louvered-utility-door-7d8616c6/download -o assets/models/louvered_utility_door.glb
           curl -L --fail --retry 3 https://www.innerscene.com/api/library/tier-65-tall-drawer-chest-8db735a7/download -o assets/models/prison_drawer_chest.glb
           curl -L --fail --retry 3 https://grab3d.com/dl/old-wardrobe/old-wardrobe.glb -o assets/models/old_wardrobe.glb
-          curl -L --fail --retry 3 https://cdn.3dassets.dev/assets/25597/v1/model.glb -o assets/models/prison_toilet_sink_cc0.glb
-          for model in assets/models/prison_bed.glb assets/models/prison_toilet.glb assets/models/prison_sink.glb assets/models/prison_cell_wall.glb assets/models/prison_cell_door.glb assets/models/prison_toilet_sink.glb assets/models/haunted_portrait.glb assets/models/prison_wardrobe.glb assets/models/prison_drawer_chest.glb assets/models/louvered_utility_door.glb assets/models/old_wardrobe.glb assets/models/prison_toilet_sink_cc0.glb; do
+          for model in assets/models/prison_bed.glb assets/models/prison_toilet.glb assets/models/prison_sink.glb assets/models/prison_cell_wall.glb assets/models/prison_cell_door.glb assets/models/prison_toilet_sink.glb assets/models/haunted_portrait.glb assets/models/prison_wardrobe.glb assets/models/prison_drawer_chest.glb assets/models/louvered_utility_door.glb assets/models/old_wardrobe.glb; do
             test -s "$model"
             test "$(head -c 4 "$model")" = "glTF"
           done
