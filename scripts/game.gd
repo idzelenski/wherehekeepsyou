@@ -180,7 +180,10 @@ func _build_prison_cell() -> void:
 
 func _create_imported_cell_walls() -> void:
 	# Exactly one barred window: the imported prison wall segment is used only opposite the entrance.
-	_add_visual_model(self, MODEL_CELL_WALL, Vector3(0.0, 0.0, 4.36), 1.0, Vector3.ZERO, PI)
+	var barred_window_wall := _add_visual_model(self, MODEL_CELL_WALL, Vector3(0.0, 0.0, 4.36), 1.0, Vector3.ZERO, PI)
+	if barred_window_wall != null:
+		barred_window_wall.name = "CellWindowWallOppositeDoor"
+		barred_window_wall.add_to_group("single_barred_window_wall")
 
 	# The other visible wall sections use externally sourced ambientCG plaster/concrete maps.
 	for wall_name in ["CellWestPlaster", "CellEastPlaster"]:
@@ -191,8 +194,8 @@ func _create_imported_cell_walls() -> void:
 	_add_textured_wall_panel("CellSouthPlasterRight", Vector3(3.25, 1.5, 4.36), Vector3(3.5, 3.0, 0.25), "plaster_color.jpg")
 
 	# Both panels meet the imported door-frame outer edges; there is no visible slit around the frame.
-	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.86, 1.5, -4.36), Vector3(4.28, 3.0, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellNorthPlasterRight", Vector3(2.86, 1.5, -4.36), Vector3(4.28, 3.0, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.83, 1.5, -4.36), Vector3(4.34, 3.0, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthPlasterRight", Vector3(2.83, 1.5, -4.36), Vector3(4.34, 3.0, 0.25), "plaster_color.jpg")
 	_add_textured_wall_panel("CellNorthDoorLintelVisual", Vector3(0.0, 2.66, -4.36), Vector3(1.44, 0.68, 0.25), "concrete_color.jpg")
 
 func _add_textured_wall_panel(panel_name: String, panel_position: Vector3, panel_size: Vector3, texture_name: String) -> void:
