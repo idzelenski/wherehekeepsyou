@@ -99,6 +99,30 @@ func _finish_door_swing() -> void:
 	if game_manager != null and game_manager.has_method("on_door_state_changed"):
 		game_manager.on_door_state_changed(title, door_open)
 
+
+func can_stalker_open() -> bool:
+	if kind != "door" or door_open or door_animating:
+		return false
+	return required_item == "" or already_used
+
+func open_for_stalker() -> bool:
+	if not can_stalker_open():
+		return false
+	door_open = true
+	door_animating = true
+	if blocking_shape != null:
+		blocking_shape.set_deferred("disabled", false)
+	if door_visual != null:
+		var target_rotation := Vector3(0.0, deg_to_rad(door_open_angle), 0.0)
+		var swing := create_tween()
+		swing.set_trans(Tween.TRANS_CUBIC)
+		swing.set_ease(Tween.EASE_IN_OUT)
+		swing.tween_property(door_visual, "rotation", target_rotation, 0.72)
+		swing.finished.connect(_finish_door_swing)
+	else:
+		_finish_door_swing()
+	return true
+
 func _required_item_label() -> String:
 	match required_item:
 		"key":
