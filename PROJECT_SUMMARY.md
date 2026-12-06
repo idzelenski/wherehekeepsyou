@@ -24,7 +24,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 - Пауза, перезапуск, возврат в меню, экран победы/поражения.
 
 ## Known limitations / not yet implemented
-- Godot executable was not available in the creation environment; the project has not yet been launched in the editor or engine.
+- Automated headless validation on Godot 4.7.2 passed: all six GDScript files loaded, the main menu started, and the gameplay scene started. The project still needs visual/input testing on the user's Windows PC.
 - No multiplayer/networking yet.
 - No final character/environment assets, animations, voice, music, or sound effects.
 - Enemy pathing is currently simple corridor movement, not full navigation around arbitrary obstacles.
@@ -33,7 +33,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 - No save/load, full campaign, or final endings yet.
 
 ## Next priorities
-1. User opens project in Godot 4.7 and reports parser/runtime errors; fix those first.
+1. User tests the verified project on their Windows PC; capture the full Output error text if any issue remains.
 2. Improve level geometry, enemy navigation, audio cues, animation and interaction feedback.
 3. Build a dependency-validated item placement system with multiple guaranteed-solvable presets.
 4. Expand the facility and puzzle chain; implement full difficulty/modifier effects.
@@ -43,5 +43,5 @@ Single-player survival horror от первого лица. Игрок иссл�
 ## Working constraints
 - Keep the project inside free/open-source tooling; avoid paid dependencies/assets.
 - Preserve working systems when adding new features.
-- Verify syntax and execution before claiming a successful test; do not claim a Godot launch test until it has actually been run.
+- Verify syntax and execution before claiming a successful test. Godot 4.7.2 headless checks are automated in GitHub Actions; visual performance on the target laptop is not yet measured.
 - At the end of each development update, keep `CHANGELOG.md` and this file current and provide a complete ZIP matching the latest GitHub commit.

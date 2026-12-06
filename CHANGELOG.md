@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 0.1.1 — Godot validation
+- Added a Godot 4.7.2 headless check that loads all six GDScript files.
+- Added startup smoke tests for the main menu and the gameplay scene.
+- Confirmed all scripts parse and both scenes start successfully in the automated Godot 4.7.2 run.
+- Added a CI-generated complete project ZIP so the distributable archive is built from the same commit as GitHub.
+
 ## 0.1.0 — Initial vertical slice
 - Created the Godot 4.7 project and Russian setup guide.
 - Added the main menu, difficulty selection, challenge modifiers and basic graphics settings.
@@ -10,4 +16,3 @@
 - Added stamina use/recovery, actual crouch camera/collider adjustment, and effects for several challenge modifiers.
 - Added graphics-quality-dependent light budgets for lower-end GPUs.
 - Added project summary and documented what is still not implemented.
-- Engine launch test was not performed because the Godot executable was unavailable in the build environment.
