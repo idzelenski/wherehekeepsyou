@@ -23,6 +23,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 - Small centered aiming dot; turns mint when the camera ray targets an interactable and is hidden while the player is inside a hiding spot.
 - Contextual on-screen E prompts for items, locked/open doors, the fuse box, hiding spots and the exit.
 - The E key and the prompt use the same camera ray result so the indicator matches the object that will receive the interaction.
+- Item placement now selects among nine curated layouts (three starting-area key locations x three locked-storage fuse locations); all layouts are validated against the key-door dependency before use.
 - Stalker now investigates player movement noises: sprinting has the largest hearing radius, walking is moderate and crouch-walking is quiet.
 - Stalker visibility-check locals are explicitly typed (`Vector3` / `float`) to avoid Godot 4.7 parser inference errors when the target is dynamically typed.
 - Главное меню с выбором сложности и дополнительными усложнениями.
@@ -46,17 +47,16 @@ Single-player survival horror от первого лица. Игрок иссл�
 - No multiplayer/networking yet.
 - No final character/environment assets, animations, voice, music, or sound effects.
 - Stalker navigation uses a coarse grid; tight corners and door transitions still need hands-on playtesting.
-- Item placements are fixed in this vertical slice. Randomized, solvability-checked presets are planned.
+- The item layout system covers the current two-item puzzle chain; later rooms and puzzle chains still need their own validated placement rules.
 - Of the optional modifiers, dark night, faster Stalker, no-hints display, locked hiding and one-life retry lock currently have effects; fewer items, random traps and time limit are menu placeholders for a later pass.
 - No save/load, full campaign, or final endings yet.
 
 ## Next priorities
-1. User tests the widened corridors, leaf-accurate door targeting and smoother Stalker behavior on Windows.
-2. Build a dependency-validated item placement system with multiple guaranteed-solvable presets.
-3. Expand the facility with a second connected area and a new puzzle chain.
-4. Implement remaining difficulty/modifier effects and improve Stalker search behavior.
-5. Add co-op for two players, capture/rescue flow and cooperative interactions.
-6. Add several endings and campaign progression.
+1. User tests the widened corridors, door targeting, Stalker behavior and randomized item placements on Windows.
+2. Expand the facility with a second connected area and a new puzzle chain.
+3. Implement remaining difficulty/modifier effects and improve Stalker search behavior.
+4. Add co-op for two players, capture/rescue flow and cooperative interactions.
+5. Add several endings and campaign progression.
 
 ## Working constraints
 - Keep the project inside free/open-source tooling; avoid paid dependencies/assets.

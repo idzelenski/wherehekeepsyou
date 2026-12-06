@@ -3,9 +3,11 @@ extends Node3D
 const PLAYER_SCRIPT := preload("res://scripts/player_controller.gd")
 const INTERACTABLE_SCRIPT := preload("res://scripts/interactable.gd")
 const STALKER_SCRIPT := preload("res://scripts/stalker.gd")
+const ITEM_LAYOUTS_SCRIPT := preload("res://scripts/item_layouts.gd")
 
 var player
 var stalker
+var active_item_layout: Dictionary = {}
 var exit_powered := false
 var objective_label: Label
 var inventory_label: Label
@@ -34,6 +36,10 @@ var mat_dark: StandardMaterial3D
 
 func _ready() -> void:
 	add_to_group("game_manager")
+	active_item_layout = ITEM_LAYOUTS_SCRIPT.choose_random_layout()
+	if active_item_layout.is_empty() or not ITEM_LAYOUTS_SCRIPT.is_solvable(active_item_layout):
+		push_error("Не удалось выбрать проверенную схему размещения предметов.")
+		return
 	_create_materials()
 	_build_environment()
 	_build_level()
@@ -116,8 +122,8 @@ func _build_level() -> void:
 	_add_static_box("UtilityCabinet", Vector3(8.7, 1.1, -6.5), Vector3(0.55, 2.2, 1.8), mat_metal)
 	_add_static_box("CorridorCabinet", Vector3(-2.25, 0.75, 0.5), Vector3(0.45, 1.5, 0.65), mat_metal)
 
-	_create_item(Vector3(1.0, 1.35, 6.0), "key", "Старый ключ", Color("#d8ae5b"))
-	_create_item(Vector3(-6.4, 1.0, -4.2), "fuse", "Предохранитель", Color("#9dbb9a"))
+	_create_item(active_item_layout["key_position"], "key", "Старый ключ", Color("#d8ae5b"))
+	_create_item(active_item_layout["fuse_position"], "fuse", "Предохранитель", Color("#9dbb9a"))
 	_create_fusebox(Vector3(4.0, 1.25, -6.55))
 	_create_hide_spot(Vector3(8.7, 0.0, -6.55))
 
@@ -532,7 +538,7 @@ func _update_objective() -> void:
 	elif player.has_item("key"):
 		objective_label.text = "ЦЕЛЬ: Открой кладовую слева и найди предохранитель."
 	else:
-		objective_label.text = "ЦЕЛЬ: Найди старый ключ в вестибюле."
+		objective_label.text = "ЦЕЛЬ: Найди старый ключ в начальной зоне комплекса."
 
 func _on_item_collected(_item_id: String, item_title: String) -> void:
 	_update_objective()

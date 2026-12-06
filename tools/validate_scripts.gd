@@ -1,5 +1,7 @@
 extends SceneTree
 
+const ITEM_LAYOUTS_SCRIPT := preload("res://scripts/item_layouts.gd")
+
 class PromptTestPlayer:
 	extends RefCounted
 	var items: Dictionary = {}
@@ -15,6 +17,7 @@ const SCRIPT_PATHS := [
 	"res://scripts/game_state.gd",
 	"res://scripts/main_menu.gd",
 	"res://scripts/game.gd",
+	"res://scripts/item_layouts.gd",
 	"res://scripts/player_controller.gd",
 	"res://scripts/interactable.gd",
 	"res://scripts/stalker.gd"
@@ -31,11 +34,14 @@ func _initialize() -> void:
 	if not _test_interaction_prompts():
 		quit(1)
 		return
+	if not _test_item_layouts():
+		quit(1)
+		return
 	if not _test_stalker_hearing():
 		quit(1)
 		return
 
-	print("All GDScript files loaded; interaction prompts and Stalker hearing tests passed.")
+	print("All GDScript files loaded; interaction, nine solvable item layouts and Stalker hearing tests passed.")
 	quit(0)
 
 func _test_interaction_prompts() -> bool:
@@ -111,6 +117,40 @@ func _test_interaction_prompts() -> bool:
 	if str(exit_area.call("get_prompt", test_player)) != "E — покинуть комплекс":
 		push_error("Powered exit prompt test failed.")
 		return false
+
+	return true
+
+func _test_item_layouts() -> bool:
+	var layouts: Array[Dictionary] = ITEM_LAYOUTS_SCRIPT.get_layouts()
+	if layouts.size() != 9:
+		push_error("Expected nine curated item layouts (3 key spots x 3 fuse spots).")
+		return false
+
+	var layout_ids: Dictionary = {}
+	var key_spawn_ids: Dictionary = {}
+	var fuse_spawn_ids: Dictionary = {}
+	for layout in layouts:
+		var layout_id := str(layout.get("id", ""))
+		if layout_id.is_empty() or layout_ids.has(layout_id):
+			push_error("Item layout ID is empty or duplicated: " + layout_id)
+			return false
+		layout_ids[layout_id] = true
+		if not ITEM_LAYOUTS_SCRIPT.is_solvable(layout):
+			push_error("Item layout failed dependency/zone validation: " + layout_id)
+			return false
+		key_spawn_ids[str(layout.get("key_spawn_id", ""))] = true
+		fuse_spawn_ids[str(layout.get("fuse_spawn_id", ""))] = true
+
+	if key_spawn_ids.size() != 3 or fuse_spawn_ids.size() != 3:
+		push_error("Item layout catalogue does not expose three distinct key and fuse locations.")
+		return false
+
+	for attempt in range(40):
+		var selected: Dictionary = ITEM_LAYOUTS_SCRIPT.choose_random_layout()
+		var selected_id := str(selected.get("id", ""))
+		if selected.is_empty() or not layout_ids.has(selected_id) or not ITEM_LAYOUTS_SCRIPT.is_solvable(selected):
+			push_error("Random item layout selection returned an invalid layout.")
+			return false
 
 	return true
 

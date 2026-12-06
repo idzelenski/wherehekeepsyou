@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 0.1.6 — Solvability-checked randomized item layouts
+- Added a curated catalogue of nine layouts from three safe key locations and three fuse locations inside the key-locked storage room.
+- The key can only spawn in the starting area; the fuse can only spawn behind the storage door that consumes that key.
+- Each new game selects a random layout from the catalogue after validating its locations and dependency chain; restarting a run selects again.
+- Updated the objective text so it remains accurate when the key is not on the lobby desk.
+- Added Godot regression tests for all nine combinations, unique layout IDs, all three spawn points per item and repeated random selections.
+- The CI package now carries the exact 0.1.6 version in its ZIP and artifact name.
+
 ## 0.1.5 — Wider corridors, precise door targeting and smoother Stalker
 - Widened the central corridor by moving both corridor walls outward and realigning the adjoining room walls and doors.
 - Moved the corridor cabinet against the wall to clear the player's route.
