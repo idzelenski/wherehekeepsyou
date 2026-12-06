@@ -126,21 +126,12 @@ func _physics_process(delta: float) -> void:
 				lockpick_hold_time = 0.0
 				lockpick_progress = 0.0
 
-	if is_hidden:
-		velocity = Vector3.ZERO
-		if Input.is_action_just_pressed("interact"):
-			# While hidden, only the targeted wardrobe door can release the player.
-			_try_interact()
-			return
-		move_and_slide()
-		_update_held_item_bob(delta)
-		return
-
-	if Input.is_action_just_pressed("drop_item"):
+	if Input.is_action_just_pressed("drop_item") and not is_hidden:
 		_drop_held_item()
-	if Input.is_action_just_pressed("flashlight"):
+	if Input.is_action_just_pressed("flashlight") and not is_hidden:
 		flashlight.visible = not flashlight.visible
 	if Input.is_action_just_pressed("interact"):
+		# The same raycast is used while hidden, so E only works when aiming at the actual door.
 		_try_interact()
 
 	if not is_on_floor():
@@ -156,9 +147,11 @@ func _physics_process(delta: float) -> void:
 		var capsule_shape := body_collision.shape as CapsuleShape3D
 		capsule_shape.height = move_toward(capsule_shape.height, 1.25 if wants_crouch else 1.85, 2.5 * delta)
 		body_collision.position.y = capsule_shape.height * 0.5
-	is_sprinting = Input.is_action_pressed("sprint") and not wants_crouch and stamina > 1.0 and input_vector.length() > 0.1
+	is_sprinting = not is_hidden and Input.is_action_pressed("sprint") and not wants_crouch and stamina > 1.0 and input_vector.length() > 0.1
 	var speed := WALK_SPEED
-	if wants_crouch:
+	if is_hidden:
+		speed = CROUCH_SPEED
+	elif wants_crouch:
 		speed = CROUCH_SPEED
 	elif is_sprinting:
 		speed = SPRINT_SPEED
@@ -472,11 +465,11 @@ func toggle_hiding_spot(spot: Node3D, preserve_position: bool = false) -> void:
 	show_hint("Ты спрятался. Не выходи, пока Смотритель рядом.")
 
 func leave_hiding_spot() -> void:
-	if is_instance_valid(hidden_from) and hidden_from.get("exit_position") is Vector3:
-		global_position = hidden_from.get("exit_position")
+	# Opening the wardrobe door only releases the hiding state. The player remains
+	# exactly where they are and must physically walk out through the opening.
 	is_hidden = false
 	hidden_from = null
 	camera.position = Vector3.ZERO
 	if held_item_id != "" and is_instance_valid(held_item_anchor):
 		held_item_anchor.visible = true
-	show_hint("Ты выбрался из укрытия.")
+	show_hint("Дверца открыта. Теперь можешь самостоятельно выйти.")
