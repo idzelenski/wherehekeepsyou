@@ -535,6 +535,10 @@ func _show_hint(message: String, duration: float) -> void:
 		hint_label.text = message
 		hint_time_left = duration
 
+func refresh_stalker_navigation() -> void:
+	if stalker != null and stalker.has_method("refresh_navigation"):
+		stalker.refresh_navigation()
+
 func restore_power() -> void:
 	exit_powered = true
 	_update_objective()
