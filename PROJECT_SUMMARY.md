@@ -14,7 +14,7 @@ The cell now uses imported, licensed assets for visible walls, the steel door, f
 - Imported Vinish.dev cell-block wall sections with separate wall collision volumes.
 - Imported Kenney single bed (only one bed in the scene) with a fitted floor-standing collision volume.
 - One imported steel toilet/sink combination, placed clear of the walls and with a fitted collision volume.
-- Imported CC0 three-door wardrobe. The center door is hinged on an AnimatableBody3D and remains physically solid while it swings. The player opens the door, walks inside, then aims at the door and presses E to close it and hide. To leave, aim at the same leaf and press E to open it. An imported CC0 louver texture marks the viewing grille at the player's eye height.
+- Imported CC0 three-door wardrobe. The center door is hinged on an AnimatableBody3D and remains physically solid while it swings. The player opens the door, walks inside, then aims at the door and presses E to close it and hide. To leave, aim at the same leaf and press E to open it. The center panel is replaced with an imported CC0 louvered utility-door leaf. Its angled blades form a real 12 cm through-opening centered at 1.62 m, aligned with the player camera; the collision volume continues to block the door leaf itself.
 - Imported CC0 TIER 65 drawer chest. Four of its five imported drawer assemblies are active; each group of component meshes moves together as one drawer. E toggles each drawer open/closed. Exactly one of the four active drawers randomly contains the lockpick each run.
 - Imported Vinish.dev steel cell door with solid moving-door collision and collision-only door jambs. A broad E target prompts on the door; pressing E while locked only rattles it. The exact keyhole target is separate.
 - Holding right mouse while precisely aiming at the keyhole with the lockpick draws a circular progress arc around the reticle. Completing the hold unlocks the door but does not open it or disable its collision. E then opens and closes the door without needing another lockpick.
@@ -47,9 +47,9 @@ The cell now uses imported, licensed assets for visible walls, the steel door, f
 
 ## Asset licensing
 - Kenney Furniture Kit bed and lamps: CC0 1.0.
-- InnerScene wardrobe and TIER 65 chest: CC0 1.0.
+- InnerScene wardrobe, TIER 65 chest and louvered utility door: CC0 1.0.
 - Vinish.dev prison kit walls, cell door, toilet/sink and haunted portrait: CC BY 4.0; attribution recorded in ASSET_CREDITS.md.
-- Free Game 3D Assets blood decal and louver texture: CC0 1.0.
+- Free Game 3D Assets blood decal: CC0 1.0.
 - ambientCG Plaster007, Concrete021, WoodFloor003, Concrete036 and Fabric022: CC0 1.0.
 - Blind Stalker by vinish.dev: CC BY 4.0.
 - Quaternius and earlier models remain in the repository but are not used in the active one-room cell.
