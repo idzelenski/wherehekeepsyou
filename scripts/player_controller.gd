@@ -28,6 +28,8 @@ var pitch := 0.0
 var stamina := 100.0
 var gravity := 9.8
 var noise_cooldown := 0.0
+var spectator_mode := false
+const SPECTATOR_SPEED := 8.0
 
 func _ready() -> void:
 	_build_player_body()
@@ -78,13 +80,18 @@ func _build_player_body() -> void:
 	camera.add_child(interaction_ray)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not is_hidden:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and (not is_hidden or spectator_mode):
 		rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
 		pitch = clampf(pitch - event.relative.y * MOUSE_SENSITIVITY, deg_to_rad(-83), deg_to_rad(83))
 		camera.rotation.x = pitch
 
 func _physics_process(delta: float) -> void:
 	noise_cooldown = maxf(noise_cooldown - delta, 0.0)
+	if Input.is_action_just_pressed("spectator"):
+		_toggle_spectator_mode()
+	if spectator_mode:
+		_process_spectator(delta)
+		return
 
 	if is_hidden:
 		velocity = Vector3.ZERO
@@ -132,6 +139,31 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_update_movement_noise(input_vector, wants_crouch)
 	_update_held_item_bob(delta)
+
+func _toggle_spectator_mode() -> void:
+	spectator_mode = not spectator_mode
+	is_hidden = false
+	velocity = Vector3.ZERO
+	body_collision.set_deferred("disabled", spectator_mode)
+	if is_instance_valid(held_item_anchor):
+		held_item_anchor.visible = not spectator_mode and held_item_id != ""
+	if spectator_mode:
+		show_hint("РЕЖИМ СПЕКТАТОРА: WASD + мышь, Space/Ctrl — вверх/вниз. F — выйти.", 4.0)
+	else:
+		show_hint("Режим спектатора выключен.", 2.0)
+
+func _process_spectator(delta: float) -> void:
+	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
+	var local_direction := Vector3(input_vector.x, 0.0, input_vector.y)
+	var direction := (global_transform.basis * local_direction).normalized()
+	if Input.is_key_pressed(KEY_SPACE):
+		direction.y += 1.0
+	if Input.is_key_pressed(KEY_CTRL):
+		direction.y -= 1.0
+	if direction.length_squared() > 1.0:
+		direction = direction.normalized()
+	global_position += direction * SPECTATOR_SPEED * delta
+	velocity = Vector3.ZERO
 
 func _update_movement_noise(input_vector: Vector2, wants_crouch: bool) -> void:
 	if input_vector.length() < 0.1 or noise_cooldown > 0.0:
