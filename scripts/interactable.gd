@@ -139,7 +139,12 @@ func _toggle_wardrobe(player) -> void:
 			open_tween.tween_property(wardrobe_door, "rotation:y", deg_to_rad(-82.0), 0.32)
 		player.show_hint("Дверца открыта. Зайди внутрь шкафа и нажми E на дверце, чтобы закрыться.")
 		return
-	if player.global_position.distance_to(hidden_position) > 1.15:
+	if not is_instance_valid(wardrobe_body):
+		player.show_hint("Шкаф недоступен.")
+		return
+	var local_player_position: Vector3 = wardrobe_body.to_local(player.global_position)
+	# The capsule must fit fully behind the front plane and in front of the back panel.
+	if local_player_position.z < -0.12 or local_player_position.z > 0.16 or absf(local_player_position.x) > 0.92:
 		player.show_hint("Сначала самостоятельно зайди внутрь шкафа.")
 		return
 	player.toggle_hiding_spot(self, true)
