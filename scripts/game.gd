@@ -245,7 +245,7 @@ func _build_dining_room() -> void:
 	_add_model_box("DiningChairSouth", Vector3(-10.35, 0.0, 16.45), Vector3(0.58, 0.95, 0.58), MODEL_CHAIR, 1.85, Vector3(0.1, 0.0, -0.1), PI)
 	_add_model_box("DiningChairWest", Vector3(-12.0, 0.0, 15.0), Vector3(0.58, 0.95, 0.58), MODEL_CHAIR, 1.85, Vector3(0.1, 0.0, -0.1), PI * 0.5)
 	_add_model_box("DiningChairEast", Vector3(-8.7, 0.0, 15.0), Vector3(0.58, 0.95, 0.58), MODEL_CHAIR, 1.85, Vector3(0.1, 0.0, -0.1), -PI * 0.5)
-	_add_model_box("DiningSideboard", Vector3(-14.65, 0.0, 15.0), Vector3(0.72, 1.65, 1.25), MODEL_BOOKCASE, 1.85, Vector3(0.2, 0.0, -0.125), PI * 0.5)
+	_add_model_box("DiningSideboard", Vector3(-14.35, 0.0, 17.95), Vector3(0.72, 1.65, 1.25), MODEL_BOOKCASE, 1.85, Vector3(0.2, 0.0, -0.125), PI * 0.5)
 	_add_area_rug("DiningRoomRug", Vector3(-10.35, 0.0, 15.0), Vector2(5.2, 4.1))
 	_add_horror_painting("DiningRoomPortrait", Vector3(-10.35, 2.0, 18.94), PI, Vector2(1.0, 1.25))
 	_add_blood_pool("DiningRoomBlood", Vector3(-12.7, 0.0, 17.6), Vector2(0.72, 0.42))
@@ -261,7 +261,7 @@ func _build_kitchen() -> void:
 
 	_add_static_box("KitchenCounterNorth", Vector3(-21.0, 0.48, 11.65), Vector3(7.7, 0.96, 0.82), mat_wood)
 	_add_static_box("KitchenCounterWest", Vector3(-25.0, 0.48, 15.0), Vector3(0.82, 0.96, 5.2), mat_wood)
-	_add_static_box("KitchenIsland", Vector3(-19.1, 0.48, 15.8), Vector3(2.4, 0.96, 1.1), mat_wood)
+	_add_static_box("KitchenIsland", Vector3(-20.0, 0.48, 17.0), Vector3(2.1, 0.96, 1.0), mat_wood)
 	_add_static_box("KitchenFridge", Vector3(-17.2, 1.0, 17.55), Vector3(0.95, 2.0, 0.88), mat_metal)
 	_add_static_box("KitchenStoveTop", Vector3(-22.8, 1.0, 11.65), Vector3(1.2, 0.06, 0.9), mat_metal)
 	_add_static_box("KitchenSink", Vector3(-18.9, 1.0, 11.65), Vector3(1.0, 0.06, 0.7), mat_metal)
@@ -277,7 +277,7 @@ func _build_front_approach() -> void:
 	# rather than empty space beyond the back wall.
 	var porch_material := _material(Color("#29241e"), 0.96)
 	var path_material := _material(Color("#151b18"), 1.0)
-	_add_static_box("FrontYardGround", Vector3(0.0, -0.32, 25.5), Vector3(18.0, 0.64, 17.0), path_material)
+	_add_static_box("FrontYardGround", Vector3(0.0, -0.42, 25.5), Vector3(18.0, 0.64, 17.0), path_material)
 	_add_static_box("FrontPorchFloor", Vector3(0.0, 0.02, 21.1), Vector3(6.6, 0.2, 4.0), porch_material)
 	_add_static_box("FrontPorchStep", Vector3(0.0, -0.035, 23.0), Vector3(5.0, 0.07, 0.55), porch_material)
 	_add_static_box("FrontWalkway", Vector3(0.0, -0.22, 26.2), Vector3(3.4, 0.44, 6.8), mat_floor)
