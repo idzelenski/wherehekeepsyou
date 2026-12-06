@@ -22,7 +22,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 - The central corridor is wider; adjoining walls and doors are aligned to the new width, and the corridor cabinet is moved out of the walking line.
 - Interaction ray has a short, accurately aligned range, works from inside nearby collision Areas, and uses tighter item/fuse box/hiding spot hitboxes.
 - Reticle has a white center dot plus a visibly larger bright-green outline ring while a valid interactable is targeted.
-- Stalker uses a physics-tested A* grid around solid obstacles and rebuilds it after a door opens or closes. It can open unlocked doors itself, pauses for approximately 0.88 seconds while a door swings, and then resumes its route; doors requiring keys remain inaccessible until unlocked by the player. Its visual is the ready-made Blind Stalker GLB by vinish.dev (CC BY 4.0), with imported Idle, Walk, Run, Attack, Roar and Die clips; patrol and chase states use its imported movement animations.
+- Stalker uses a physics-tested A* grid around solid obstacles and rebuilds it after a door opens or closes. It can open unlocked doors itself, pauses for approximately 0.88 seconds while a door swings, and then resumes its route; doors requiring keys remain inaccessible until unlocked by the player. AStar path points are aligned to sampled cell centers, obstacle checks use the Stalker's body clearance, and unlocked door bodies are excluded from the navigation obstacle field so the Stalker can approach and operate them. Its visual is the ready-made Blind Stalker GLB by vinish.dev (CC BY 4.0), with imported Idle, Walk, Run, Attack, Roar and Die clips; patrol and chase states use its imported movement animations.
 - Stalker movement now accelerates/decelerates smoothly and turns gradually; standard difficulty speed and sight range are reduced.
 - When the Stalker loses line of sight, it searches the last known player position for a short time rather than following the player through walls.
 - Small centered aiming dot; turns mint when the camera ray targets an interactable and is hidden while the player is inside a hiding spot.
@@ -53,16 +53,16 @@ Single-player survival horror от первого лица. Игрок иссл�
 - Automated headless validation on Godot 4.7.2 passed: all six GDScript files loaded, the main menu started, and the gameplay scene started. The project still needs visual/input testing on the user's Windows PC.
 - No multiplayer/networking yet.
 - Dropped items now use rigid-body physics with low-bounce materials and item-specific collision shapes; the key's flat profile and angular damping prevent tip-balancing.
-- The environment still uses a greybox structure with imported furniture props; final surface textures are intentionally deferred until the later art pass; the new isolation block is an early playable expansion, not the finished facility.
+- The environment still uses a greybox structure with imported furniture props; final surface textures are intentionally deferred until the later art pass; the new isolation block is an early playable expansion, not the finished facility. The exterior approach ground is lowered beneath the walkway to prevent coplanar floor overlap; the dining sideboard and kitchen island are placed clear of the kitchen doorway.
 - The Blind Stalker is a detailed pre-made imported character, but its proportions, facing and perceived scariness still need final visual tuning in the actual game.
 - Voice acting, music and a full set of environmental/interaction sound effects are not yet integrated.
-- Stalker navigation uses a coarse grid; tight corners and door transitions still need hands-on playtesting.
+- Stalker navigation uses a coarse grid with automated checks for routing around a solid obstacle and moving through unlocked doors; tight corners and more complex furniture clusters still need hands-on playtesting.
 - The current main and archive item chains use 81 curated, dependency-validated layouts; any future zones will need their own spawn catalogue and access validation.
 - Of the optional modifiers, dark night, faster Stalker, no-hints display, locked hiding and one-life retry lock currently have effects; fewer items, random traps and time limit are menu placeholders for a later pass.
 - No save/load, full campaign, or final endings yet.
 
 ## Next priorities
-1. Expand the main house beyond the new dining room and kitchen, then connect their puzzle progression to the existing isolation wing.
+1. Approve a coherent full-house floor plan before adding more rooms; replace the current string of attached room blocks with connected public, private and service wings.
 2. Add environmental ambience and sounds for doors, footsteps, item throws and interactions.
 3. Tune the imported Blind Stalker model scale, facing, animations and attack after visual testing on Windows.
 4. Finish remaining difficulty modifiers and improve Stalker search behavior.
