@@ -23,6 +23,7 @@ var held_item_title: String = ""
 var is_hidden: bool = false
 var is_sprinting: bool = false
 var hidden_from: Node3D
+var wardrobe_entry_clearance_spot: Node3D
 var game_manager
 var pitch := 0.0
 var stamina := 100.0
@@ -164,6 +165,7 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_direction.x * speed
 	velocity.z = move_direction.z * speed
 	move_and_slide()
+	_update_wardrobe_entry_clearance()
 	_update_movement_noise(input_vector, wants_crouch)
 	_update_held_item_bob(delta)
 
@@ -442,6 +444,29 @@ func _update_held_item_bob(delta: float) -> void:
 func show_hint(message: String) -> void:
 	hint_requested.emit(message)
 
+func set_wardrobe_entry_clearance(spot: Node3D, enabled: bool) -> void:
+	if enabled:
+		wardrobe_entry_clearance_spot = spot
+		if body_collision.shape is CapsuleShape3D:
+			(body_collision.shape as CapsuleShape3D).radius = 0.25
+		return
+	wardrobe_entry_clearance_spot = null
+	if not is_hidden and body_collision.shape is CapsuleShape3D:
+		(body_collision.shape as CapsuleShape3D).radius = 0.36
+
+func _update_wardrobe_entry_clearance() -> void:
+	if is_hidden or not is_instance_valid(wardrobe_entry_clearance_spot):
+		return
+	var wardrobe_body := wardrobe_entry_clearance_spot.get("wardrobe_body") as Node3D
+	if not is_instance_valid(wardrobe_body):
+		set_wardrobe_entry_clearance(wardrobe_entry_clearance_spot, false)
+		return
+	var local_position: Vector3 = wardrobe_body.to_local(global_position)
+	# Keep the narrow capsule while approaching/inside the open cabinet; restore it only after
+	# walking well clear of the doorway or moving away around the side.
+	if local_position.z > 1.8 or absf(local_position.x) > 0.85:
+		set_wardrobe_entry_clearance(wardrobe_entry_clearance_spot, false)
+
 func toggle_hiding_spot(spot: Node3D, preserve_position: bool = false) -> void:
 	if is_hidden:
 		leave_hiding_spot()
@@ -458,6 +483,7 @@ func toggle_hiding_spot(spot: Node3D, preserve_position: bool = false) -> void:
 	is_sprinting = false
 	# A narrow cabinet requires a smaller capsule radius, but the body remains physical
 	# so the player can walk inside and cannot clip through the wardrobe shell.
+	wardrobe_entry_clearance_spot = null
 	if body_collision.shape is CapsuleShape3D:
 		(body_collision.shape as CapsuleShape3D).radius = 0.25
 	if not preserve_position and spot.get("hidden_position") is Vector3:
@@ -473,6 +499,7 @@ func leave_hiding_spot() -> void:
 	# exactly where they are and must physically walk out through the opening.
 	is_hidden = false
 	hidden_from = null
+	wardrobe_entry_clearance_spot = null
 	if body_collision.shape is CapsuleShape3D:
 		(body_collision.shape as CapsuleShape3D).radius = 0.36
 	camera.position = Vector3.ZERO
