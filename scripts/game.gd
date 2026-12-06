@@ -93,19 +93,19 @@ func _build_level() -> void:
 	_add_static_box("NorthWallRight", Vector3(6.0, 1.5, -10.85), Vector3(9.2, 3.0, 0.35), mat_wall)
 
 	# Corridor walls and two side rooms.
-	_add_static_box("CorridorWestA", Vector3(-2.4, 1.5, -7.8), Vector3(0.25, 3.0, 5.6), mat_wall)
-	_add_static_box("CorridorWestB", Vector3(-2.4, 1.5, 3.6), Vector3(0.25, 3.0, 14.0), mat_wall)
-	_add_static_box("CorridorEastA", Vector3(2.4, 1.5, -9.0), Vector3(0.25, 3.0, 3.2), mat_wall)
-	_add_static_box("CorridorEastB", Vector3(2.4, 1.5, 2.4), Vector3(0.25, 3.0, 16.4), mat_wall)
+	_add_static_box("CorridorWestA", Vector3(-2.9, 1.5, -7.8), Vector3(0.25, 3.0, 5.6), mat_wall)
+	_add_static_box("CorridorWestB", Vector3(-2.9, 1.5, 3.6), Vector3(0.25, 3.0, 14.0), mat_wall)
+	_add_static_box("CorridorEastA", Vector3(2.9, 1.5, -9.0), Vector3(0.25, 3.0, 3.2), mat_wall)
+	_add_static_box("CorridorEastB", Vector3(2.9, 1.5, 2.4), Vector3(0.25, 3.0, 16.4), mat_wall)
 
 	# Storage room behind the key door.
-	_add_static_box("StorageNorthWall", Vector3(-6.5, 1.5, -6.0), Vector3(8.2, 3.0, 0.25), mat_wall)
-	_add_static_box("StorageSouthWall", Vector3(-6.5, 1.5, -2.4), Vector3(8.2, 3.0, 0.25), mat_wall)
-	_add_static_box("UtilityNorthWall", Vector3(6.5, 1.5, -8.0), Vector3(8.2, 3.0, 0.25), mat_wall)
-	_add_static_box("UtilitySouthWall", Vector3(6.5, 1.5, -5.0), Vector3(8.2, 3.0, 0.25), mat_wall)
+	_add_static_box("StorageNorthWall", Vector3(-6.8, 1.5, -6.0), Vector3(8.2, 3.0, 0.25), mat_wall)
+	_add_static_box("StorageSouthWall", Vector3(-6.8, 1.5, -2.4), Vector3(8.2, 3.0, 0.25), mat_wall)
+	_add_static_box("UtilityNorthWall", Vector3(6.8, 1.5, -8.0), Vector3(8.2, 3.0, 0.25), mat_wall)
+	_add_static_box("UtilitySouthWall", Vector3(6.8, 1.5, -5.0), Vector3(8.2, 3.0, 0.25), mat_wall)
 
-	_create_door(Vector3(-2.4, 1.1, -4.2), Vector3(0.18, 2.2, 1.5), "door", "key", "Кладовая")
-	_create_door(Vector3(2.4, 1.1, -6.6), Vector3(0.18, 2.2, 1.5), "door", "", "Техническая дверь")
+	_create_door(Vector3(-2.9, 1.1, -4.2), Vector3(0.18, 2.2, 1.5), "door", "key", "Кладовая")
+	_create_door(Vector3(2.9, 1.1, -6.6), Vector3(0.18, 2.2, 1.5), "door", "", "Техническая дверь")
 	_create_door(Vector3(0, 1.1, -10.85), Vector3(2.5, 2.2, 0.18), "exit", "", "Главный выход")
 
 	# Furniture and details.
@@ -114,7 +114,7 @@ func _build_level() -> void:
 	_add_static_box("StorageShelf", Vector3(-8.8, 1.0, -4.2), Vector3(0.45, 2.0, 2.6), mat_wood)
 	_add_static_box("StorageCrates", Vector3(-5.3, 0.45, -5.1), Vector3(1.1, 0.9, 0.9), mat_wood)
 	_add_static_box("UtilityCabinet", Vector3(8.7, 1.1, -6.5), Vector3(0.55, 2.2, 1.8), mat_metal)
-	_add_static_box("CorridorCabinet", Vector3(-1.3, 0.75, 0.5), Vector3(0.8, 1.5, 0.65), mat_metal)
+	_add_static_box("CorridorCabinet", Vector3(-2.25, 0.75, 0.5), Vector3(0.45, 1.5, 0.65), mat_metal)
 
 	_create_item(Vector3(1.0, 1.35, 6.0), "key", "Старый ключ", Color("#d8ae5b"))
 	_create_item(Vector3(-6.4, 1.0, -4.2), "fuse", "Предохранитель", Color("#9dbb9a"))
@@ -184,7 +184,20 @@ func _create_door(position: Vector3, size: Vector3, kind: String, required_item:
 	shape.shape = box_shape
 	body.add_child(shape)
 
-	var area := _create_interactable(kind, position, interaction_size, door_title)
+	var area := Area3D.new()
+	area.set_script(INTERACTABLE_SCRIPT)
+	area.name = "%s_Interaction" % door_title.replace(" ", "")
+	area.position = body_offset
+	area.collision_layer = 2
+	area.collision_mask = 0
+	area.set("kind", kind)
+	area.set("title", door_title)
+	hinge_pivot.add_child(area)
+	var area_shape := CollisionShape3D.new()
+	var area_box := BoxShape3D.new()
+	area_box.size = Vector3(size.x + 0.12, size.y + 0.08, size.z + 0.12)
+	area_shape.shape = area_box
+	area.add_child(area_shape)
 	area.set("required_item", required_item)
 	area.set("blocking_shape", shape)
 	area.set("door_visual", hinge_pivot)

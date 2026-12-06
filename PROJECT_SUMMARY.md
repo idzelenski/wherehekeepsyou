@@ -12,10 +12,14 @@
 Single-player survival horror от первого лица. Игрок исследует заброшенный загородный комплекс, решает цепочки предметных головоломок и скрывается от Смотрителя. Позднее планируется кооператив на двух игроков, дополнительные зоны, второй антагонист в отдельной зоне и несколько концовок.
 
 ## Current implementation
-- Doors use offset hinge pivots; their mesh and collision shape rotate around the side edge, not the center.
-- Interaction ray has a short, accurately aligned range, works from inside nearby collision Areas, and uses tighter item/door/fuse box/hiding spot hitboxes.
+- Doors use offset hinge pivots; their mesh, collision shape and interaction Area3D rotate together around the side edge.
+- Door interaction hitboxes are attached directly to the door leaf and closely match the visible panel, not the doorway opening.
+- The central corridor is wider; adjoining walls and doors are aligned to the new width, and the corridor cabinet is moved out of the walking line.
+- Interaction ray has a short, accurately aligned range, works from inside nearby collision Areas, and uses tighter item/fuse box/hiding spot hitboxes.
 - Reticle has a white center dot plus a visibly larger bright-green outline ring while a valid interactable is targeted.
 - Stalker uses a physics-tested A* grid around solid obstacles and rebuilds it after a door opens or closes.
+- Stalker movement now accelerates/decelerates smoothly and turns gradually; standard difficulty speed and sight range are reduced.
+- When the Stalker loses line of sight, it searches the last known player position for a short time rather than following the player through walls.
 - Small centered aiming dot; turns mint when the camera ray targets an interactable and is hidden while the player is inside a hiding spot.
 - Contextual on-screen E prompts for items, locked/open doors, the fuse box, hiding spots and the exit.
 - The E key and the prompt use the same camera ray result so the indicator matches the object that will receive the interaction.
@@ -41,16 +45,16 @@ Single-player survival horror от первого лица. Игрок иссл�
 - Automated headless validation on Godot 4.7.2 passed: all six GDScript files loaded, the main menu started, and the gameplay scene started. The project still needs visual/input testing on the user's Windows PC.
 - No multiplayer/networking yet.
 - No final character/environment assets, animations, voice, music, or sound effects.
-- Enemy navigation still uses simple corridor movement and does not yet pathfind around arbitrary obstacles; noise investigation tells the Stalker where a sound came from but does not guarantee a route around walls.
+- Stalker navigation uses a coarse grid; tight corners and door transitions still need hands-on playtesting.
 - Item placements are fixed in this vertical slice. Randomized, solvability-checked presets are planned.
 - Of the optional modifiers, dark night, faster Stalker, no-hints display, locked hiding and one-life retry lock currently have effects; fewer items, random traps and time limit are menu placeholders for a later pass.
 - No save/load, full campaign, or final endings yet.
 
 ## Next priorities
-1. User tests the verified project on their Windows PC; capture the full Output error text if any issue remains.
-2. Playtest door hinges, interaction range and Stalker grid routing; tune grid clearance and door swing direction based on the Windows build.
-3. Build a dependency-validated item placement system with multiple guaranteed-solvable presets.
-4. Expand the facility and puzzle chain; implement full difficulty/modifier effects.
+1. User tests the widened corridors, leaf-accurate door targeting and smoother Stalker behavior on Windows.
+2. Build a dependency-validated item placement system with multiple guaranteed-solvable presets.
+3. Expand the facility with a second connected area and a new puzzle chain.
+4. Implement remaining difficulty/modifier effects and improve Stalker search behavior.
 5. Add co-op for two players, capture/rescue flow and cooperative interactions.
 6. Add several endings and campaign progression.
 

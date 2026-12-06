@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 0.1.5 — Wider corridors, precise door targeting and smoother Stalker
+- Widened the central corridor by moving both corridor walls outward and realigning the adjoining room walls and doors.
+- Moved the corridor cabinet against the wall to clear the player's route.
+- Attached each door's interaction Area3D to its hinged leaf; its hitbox now matches the visible door panel and rotates with the door, rather than covering the doorway.
+- Reduced Stalker speed and sight range on the standard difficulties to give the player more room to react.
+- Added acceleration/deceleration and smoothed turning to remove abrupt direction changes.
+- Added a short last-seen memory: after losing sight, the Stalker investigates the last known position instead of tracking the player through walls.
+- Updated the build notes and next development priorities.
+
 ## 0.1.4 — Interaction collision and door hinge fixes; Stalker navigation
 - Rebuilt all doors around an offset hinge pivot: door meshes and collision shapes now swing from a side edge rather than rotating around their center.
 - Adjusted the opening direction so corridor doors swing toward the corridor and the main exit swings inward.

@@ -10,6 +10,10 @@ var search_time := 0.0
 var gravity := 9.8
 var base_speed := 2.6
 var vision_distance := 12.0
+var acceleration := 5.5
+var turn_rate := 5.0
+var chase_lost_sight_time := 0.0
+const CHASE_MEMORY_SECONDS := 4.5
 var navigation_grid: AStarGrid2D = AStarGrid2D.new()
 var navigation_ready: bool = false
 var navigation_refresh_timer: float = 0.0
@@ -22,20 +26,21 @@ func _ready() -> void:
 		"ghost":
 			base_speed = 0.0
 			vision_distance = 0.0
+			acceleration = 0.0
 		"easy":
-			base_speed = 2.7
-			vision_distance = 8.0
+			base_speed = 2.0
+			vision_distance = 7.5
 		"normal":
-			base_speed = 3.8
-			vision_distance = 11.0
+			base_speed = 2.7
+			vision_distance = 9.5
 		"hard":
-			base_speed = 4.5
-			vision_distance = 13.0
+			base_speed = 3.4
+			vision_distance = 12.0
 		"extreme":
-			base_speed = 5.0
-			vision_distance = 15.0
+			base_speed = 4.0
+			vision_distance = 14.0
 	if GameState.modifiers.get("fast_stalker", false):
-		base_speed += 1.0
+		base_speed += 0.8
 	call_deferred("_build_navigation_grid")
 
 func hear_noise(noise_position: Vector3, hearing_radius: float) -> void:
@@ -135,18 +140,19 @@ func _physics_process(delta: float) -> void:
 	if target == null or base_speed <= 0.0:
 		velocity = Vector3.ZERO
 		return
-	if target.is_hidden:
-		if state == "chase":
+	var sees_player := not target.is_hidden and _can_see_target()
+	if sees_player:
+		state = "chase"
+		last_known_position = target.global_position
+		chase_lost_sight_time = CHASE_MEMORY_SECONDS
+	elif state == "chase":
+		chase_lost_sight_time -= delta
+		if target.is_hidden or chase_lost_sight_time <= 0.0:
 			state = "search"
-			search_time = 3.5
-	else:
-		if _can_see_target():
-			state = "chase"
-			last_known_position = target.global_position
 			search_time = 4.0
 
 	var destination := patrol_points[patrol_index]
-	var speed := base_speed * 0.72
+	var speed := base_speed * 0.62
 	if state == "chase":
 		destination = target.global_position
 		speed = base_speed
@@ -162,18 +168,20 @@ func _physics_process(delta: float) -> void:
 	navigation_refresh_timer -= delta
 	if navigation_refresh_timer <= 0.0:
 		destination = _navigation_destination(destination)
-		navigation_refresh_timer = 0.25
+		navigation_refresh_timer = 0.35
 
 	var flat_direction := destination - global_position
 	flat_direction.y = 0.0
 	if flat_direction.length() > 0.15:
 		flat_direction = flat_direction.normalized()
-		velocity.x = flat_direction.x * speed
-		velocity.z = flat_direction.z * speed
-		look_at(global_position + flat_direction, Vector3.UP)
+		var desired_velocity := flat_direction * speed
+		velocity.x = move_toward(velocity.x, desired_velocity.x, acceleration * delta)
+		velocity.z = move_toward(velocity.z, desired_velocity.z, acceleration * delta)
+		var target_basis := Basis.looking_at(flat_direction, Vector3.UP)
+		global_transform.basis = global_transform.basis.slerp(target_basis, clampf(turn_rate * delta, 0.0, 1.0)).orthonormalized()
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, speed * 3.0)
-		velocity.z = move_toward(velocity.z, 0.0, speed * 3.0)
+		velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
+		velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
 
 	if not is_on_floor():
 		velocity.y -= gravity * delta
@@ -181,7 +189,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 	move_and_slide()
 
-	if state == "chase" and not target.is_hidden and global_position.distance_to(target.global_position) < 1.15:
+	if state == "chase" and sees_player and not target.is_hidden and global_position.distance_to(target.global_position) < 1.05:
 		if game_manager != null:
 			game_manager.on_player_caught()
 
