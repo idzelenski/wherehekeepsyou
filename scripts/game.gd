@@ -980,19 +980,8 @@ func _add_wall_light(position: Vector3, energy: float) -> void:
 	var light_limit := 10 if quality == "low" else (12 if quality == "medium" else 14)
 	if world_lights.size() >= light_limit:
 		return
-	var fixture := _add_visual_model(self, MODEL_WALL_LAMP, position, 1.35, Vector3(0.0, 0.0, 0.13), PI)
-	if fixture == null:
-		var fallback_fixture := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = 0.12
-		sphere.height = 0.24
-		fallback_fixture.mesh = sphere
-		var bulb_material := _material(Color("#b4c6a9"), 0.4)
-		bulb_material.emission_enabled = true
-		bulb_material.emission = Color("#9eac87") * 0.6
-		fallback_fixture.material_override = bulb_material
-		fallback_fixture.position = position
-		add_child(fallback_fixture)
+	# Visible lamp geometry is always the imported Kenney model; no procedural fallback mesh.
+	_add_visual_model(self, MODEL_WALL_LAMP, position, 1.35, Vector3(0.0, 0.0, 0.13), PI)
 	var light := OmniLight3D.new()
 	light.position = position
 	light.light_color = Color("#b5c5a8")
