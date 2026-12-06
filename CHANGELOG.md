@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.21 — Single prison-cell prototype
+- Removed the previous multi-room house, all floors, corridors, stairs and old map-generation code from the active game. The playable scene now contains only one prison cell.
+- Added a CC0 imported single bed, toilet and sink; added a functional wardrobe with eye slits and a randomized four-drawer cabinet.
+- Exactly one of the four drawers contains a lockpick on each run. The prison door can only be opened by aiming at its small keyhole and holding right mouse with the lockpick.
+- Added dirty, worn plaster and concrete floor textures (ambientCG CC0), damp grime, blood stains, debris, stained bedding and a weak caged ceiling light.
+- Spectator mode now removes player collision, suppresses all movement/drop noise, and makes the Stalker ignore the player completely, including touch/capture.
+- The Stalker can open the wardrobe only if it witnessed the player enter it; otherwise the closed wardrobe remains a safe hiding place.
+- Updated automated validation to check the single-room-only layout, imported props, texture files, exactly four drawers/one lockpick, keyhole interaction and spectator immunity.
+
+
 ## 0.1.18 — Multi-level corridor wing and test controls
 - Added a connected east wing built around a long corridor with separate rooms branching off both sides; the old isolation block now opens into it.
 - Added upper-floor bedrooms, bathroom and locked room, a basement service corridor with generator/boiler/workshop/archive rooms, and an attic level.
