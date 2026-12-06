@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.22 — Imported prison cell assets and revised interactions
+- Replaced visible cell wall sections with imported Vinish.dev prison wall models; the collision volumes remain independent and solid.
+- Replaced the cell door with the imported steel prison door. A broad E target gives a locked-door rattle before lockpicking; the exact keyhole has its own right-click target.
+- Added a circular progress arc around the reticle while holding right mouse on the keyhole. The lock unlocks only when the full hold completes; it does not open the leaf or disable its collision. E then opens and closes the unlocked door.
+- Replaced the hand-built drawer cabinet with the imported CC0 TIER 65 chest. Four separate imported drawer assemblies move together on their own pivots; each opens and closes, and one randomly contains the lockpick.
+- Replaced the custom wardrobe with an imported three-door wardrobe model. The player opens its center leaf, physically enters, then aims at and closes that leaf to hide; E opens it again to exit. The leaf has an AnimatableBody3D collision shape and the eye grille uses an external CC0 louver texture at eye height.
+- Replaced the separate small toilet and wall-intersecting sink with one imported steel toilet/sink unit and a fitted collision volume. The cell now has one imported bed only.
+- Replaced the hand-built blood pool with a CC0 transparent blood decal, and added a licensed haunted portrait model. No hand-painted or generated textures are used for these details.
+- Added regression checks for imported prison assets, the four real drawer assemblies, door/jamb collision, wardrobe leaf collision and required external textures.
+
 ## 0.1.21 — Single prison-cell prototype
 - Removed the previous multi-room house, all floors, corridors, stairs and old map-generation code from the active game. The playable scene now contains only one prison cell.
 - Added a CC0 imported single bed, toilet and sink; added a functional wardrobe with eye slits and a randomized four-drawer cabinet.
@@ -8,7 +18,6 @@
 - Spectator mode now removes player collision, suppresses all movement/drop noise, and makes the Stalker ignore the player completely, including touch/capture.
 - The Stalker can open the wardrobe only if it witnessed the player enter it; otherwise the closed wardrobe remains a safe hiding place.
 - Updated automated validation to check the single-room-only layout, imported props, texture files, exactly four drawers/one lockpick, keyhole interaction and spectator immunity.
-
 
 ## 0.1.18 — Multi-level corridor wing and test controls
 - Added a connected east wing built around a long corridor with separate rooms branching off both sides; the old isolation block now opens into it.
