@@ -1,5 +1,8 @@
 # CHANGELOG
 
+## 0.1.2 — Fix Godot 4.7 parser error
+- Fixed inferred local types in the Stalker visibility check: `to` and `direction` are explicitly `Vector3`; `distance` is explicitly `float`.
+- Added a regression note for the Godot 4.7 error reported on Windows.
 ## 0.1.1 — Godot validation
 - Added a Godot 4.7.2 headless check that loads all six GDScript files.
 - Added startup smoke tests for the main menu and the gameplay scene.

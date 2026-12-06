@@ -86,9 +86,9 @@ func _physics_process(delta: float) -> void:
 
 func _can_see_target() -> bool:
 	var from := global_position + Vector3(0, 1.55, 0)
-	var to := target.global_position + Vector3(0, 1.35, 0)
-	var direction := to - from
-	var distance := direction.length()
+	var to: Vector3 = target.global_position + Vector3(0, 1.35, 0)
+	var direction: Vector3 = to - from
+	var distance: float = direction.length()
 	if distance > vision_distance or distance < 0.1:
 		return false
 	var forward := -global_transform.basis.z
