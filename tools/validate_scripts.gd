@@ -80,7 +80,7 @@ func _run_scene_collision_tests() -> void:
 	await physics_frame
 
 	# Only the prison cell is allowed in this phase.
-	var required_nodes := ["CellFloor", "CellCeiling", "CellWestWall", "CellEastWall", "CellSouthWall", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletSinkCollision", "PrisonWardrobe/WardrobeShellCollision", "PrisonWardrobe/WardrobeHingedDoor", "WardrobeDoorInteraction", "PrisonDoorInteraction", "CellDoorJambLeft", "CellDoorJambRight"]
+	var required_nodes := ["CellFloor", "CellCeiling", "CellWestWall", "CellEastWall", "CellSouthWall", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletSinkCollision", "PrisonWardrobe/WardrobeShellCollision", "PrisonWardrobe/WardrobeHingedDoor", "WardrobeDoorInteraction", "PrisonCellDoor/PrisonDoorInteraction", "CellDoorJambLeft", "CellDoorJambRight"]
 	for required_node in required_nodes:
 		if game_instance.get_node_or_null(required_node) == null:
 			push_error("Prison room is missing required object: " + required_node)
