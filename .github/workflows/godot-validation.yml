@@ -68,7 +68,7 @@ jobs:
       - name: Upload complete project ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Where-He-Keeps-You-Godot-0.1.17
-          path: /tmp/Where_He_Keeps_You_Godot_0_1_15.zip
+          name: Where-He-Keeps-You-Godot-0.1.18
+          path: /tmp/package/Where_He_Keeps_You/
           if-no-files-found: error
           retention-days: 7
