@@ -129,13 +129,13 @@ func _build_prison_cell() -> void:
 	_add_cell_bed_details()
 
 	# Small wet-room corner separated by a half-height privacy partition.
-	_add_static_box("ToiletPartition", Vector3(2.1, 1.15, -2.95), Vector3(5.4, 2.3, 0.14), mat_wall)
+	_add_static_box("ToiletPartition", Vector3(3.65, 1.15, -2.95), Vector3(2.3, 2.3, 0.14), mat_wall)
 	_add_static_box("ToiletPartitionSide", Vector3(4.75, 1.15, -1.6), Vector3(0.14, 2.3, 2.7), mat_wall)
-	_add_visual_model(self, MODEL_TOILET, Vector3(3.65, 0.0, -3.25), 1.0, Vector3.ZERO, PI)
-	_add_collision_only("ToiletCollision", Vector3(3.65, 0.45, -3.25), Vector3(0.8, 0.9, 0.85))
-	_add_visual_model(self, MODEL_SINK, Vector3(1.35, 0.0, -3.2), 1.0, Vector3.ZERO, PI)
-	_add_collision_only("SinkCollision", Vector3(1.35, 0.48, -3.2), Vector3(0.9, 0.96, 0.65))
-	_add_static_box("ToiletFloorGrime", Vector3(3.0, 0.018, -3.0), Vector3(3.5, 0.025, 2.5), mat_metal)
+	_add_visual_model(self, MODEL_TOILET, Vector3(3.85, 0.0, -3.25), 1.0, Vector3.ZERO, PI)
+	_add_collision_only("ToiletCollision", Vector3(3.85, 0.45, -3.25), Vector3(0.8, 0.9, 0.85))
+	_add_visual_model(self, MODEL_SINK, Vector3(2.75, 0.0, -3.2), 1.0, Vector3.ZERO, PI)
+	_add_collision_only("SinkCollision", Vector3(2.75, 0.48, -3.2), Vector3(0.9, 0.96, 0.65))
+	_add_static_box("ToiletFloorGrime", Vector3(3.65, 0.018, -3.0), Vector3(2.3, 0.025, 2.5), mat_metal)
 
 	_create_prison_wardrobe(Vector3(4.12, 0.0, 0.35))
 	_create_prison_drawers(Vector3(-3.8, 0.0, 2.75))
