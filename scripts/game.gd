@@ -287,6 +287,8 @@ func _create_door(position: Vector3, size: Vector3, kind: String, required_item:
 		hinge_position.z -= size.z * 0.5
 		body_offset.z = size.z * 0.5
 		open_angle = 90.0 if position.x < 0.0 else -90.0
+		if door_title == "Изолятор" or door_title.begins_with("Камера"):
+			open_angle = 90.0
 	else:
 		hinge_position.x -= size.x * 0.5
 		body_offset.x = size.x * 0.5
@@ -439,25 +441,31 @@ func _create_item(position: Vector3, item_id: String, item_title: String, glow_c
 	return resolved_world_position
 
 func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vector3, end_position: Vector3) -> void:
+	# Disable pickup during the throw so the player cannot collect the item mid-air.
 	area.monitoring = false
+	area.collision_layer = 0
 	var flight := create_tween()
 	flight.set_trans(Tween.TRANS_QUAD)
 	flight.set_ease(Tween.EASE_OUT)
-	flight.tween_method(func(progress: float) -> void:
-		if not is_instance_valid(area):
-			return
-		var flight_position := start_position.lerp(end_position, progress)
-		flight_position.y += sin(progress * PI) * 0.62
-		area.global_position = flight_position
-	, 0.0, 1.0, 0.52)
+	flight.tween_method(
+		func(progress: float) -> void:
+			if not is_instance_valid(area):
+				return
+			var flight_position := start_position.lerp(end_position, progress)
+			flight_position.y += sin(progress * PI) * 0.62
+			area.global_position = flight_position,
+		0.0, 1.0, 0.52
+	)
 	flight.parallel().tween_property(visual_root, "rotation", Vector3(PI * 1.4, PI * 2.0, PI * 0.65), 0.52)
 	flight.finished.connect(func() -> void:
 		if is_instance_valid(area):
 			area.global_position = end_position
 			area.monitoring = true
+			area.collision_layer = 2
 		if is_instance_valid(visual_root):
 			var settle := create_tween()
 			settle.tween_property(visual_root, "rotation", Vector3.ZERO, 0.12)
+	)
 
 func _resolve_item_surface_position(requested_position: Vector3, item_height: float) -> Vector3:
 	var world := get_world_3d()
