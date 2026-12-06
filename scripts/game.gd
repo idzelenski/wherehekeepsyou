@@ -396,9 +396,18 @@ func _create_prison_drawers(position: Vector3) -> void:
 	var drawer_heights: Array[float] = [0.27, 0.493, 0.716, 0.939]
 	var original_parts := chest_parts.get_children()
 	for index in range(4):
-		var pivot := Node3D.new()
-		pivot.name = "DrawerPivot%d" % index
+		var pivot := AnimatableBody3D.new()
+		pivot.name = "DrawerPhysicsBody%d" % index
+		pivot.collision_layer = 1
+		pivot.collision_mask = 1
+		pivot.sync_to_physics = true
 		chest_parts.add_child(pivot)
+		var drawer_collision := CollisionShape3D.new()
+		var drawer_collision_box := BoxShape3D.new()
+		drawer_collision_box.size = Vector3(0.55, 0.19, 0.38)
+		drawer_collision.shape = drawer_collision_box
+		drawer_collision.position = Vector3(0.0, drawer_heights[index], 0.035)
+		pivot.add_child(drawer_collision)
 		var finger_hole_name := "Finger hole | dark drawer interior" + ("" if index == 0 else "_%03d" % index)
 		for part in original_parts:
 			var part_name := str(part.name)
