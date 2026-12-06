@@ -419,14 +419,14 @@ func _run_scene_collision_tests() -> void:
 		return
 	await create_timer(0.38).timeout
 
-	# Move forward from the cell into the cabinet. No hidden_position teleport is permitted.
+	# Move forward from the cell entrance through the open doors; no hidden_position teleport is used.
 	var entry_position: Vector3 = live_player.global_position
 	Input.action_press("move_forward")
-	for entry_frame in range(24):
+	for entry_frame in range(26):
 		await physics_frame
 	Input.action_release("move_forward")
 	var entry_local_position: Vector3 = wardrobe_body.to_local(live_player.global_position)
-	if live_player.global_position.distance_to(entry_position) < 0.75 or entry_local_position.z < -0.13 or entry_local_position.z > 0.11 or absf(entry_local_position.x) > 0.35:
+	if live_player.global_position.distance_to(entry_position) < 1.0 or entry_local_position.z < -0.13 or entry_local_position.z > 0.11 or absf(entry_local_position.x) > 0.35:
 		push_error("Player could not physically walk through the open wardrobe doors into the cabinet interior.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -514,6 +514,16 @@ func _run_scene_collision_tests() -> void:
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
 			return
+	# After E opens the doors, the player walks out under their own control.
+	Input.action_press("move_forward")
+	for exit_frame in range(32):
+		await physics_frame
+	Input.action_release("move_forward")
+	if live_player.global_position.x > 3.9:
+		push_error("Player could not physically walk out after opening the wardrobe doors.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 	live_stalker.set_physics_process(true)
 	live_player.set("spectator_mode", true)
 	live_player.collision_layer = 0
