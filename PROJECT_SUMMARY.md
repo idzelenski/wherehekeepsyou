@@ -12,7 +12,7 @@
 Single-player survival horror от первого лица. Игрок исследует заброшенный загородный комплекс, решает цепочки предметных головоломок и скрывается от Смотрителя. Позднее планируется кооператив на двух игроков, дополнительные зоны, второй антагонист в отдельной зоне и несколько концовок.
 
 ## Current implementation
-- The playable map now includes a connected entrance hall south of the original lobby and an isolation block east of the original corridor. The entrance hall has two working doors, imported furniture and lighting; the isolation block has three cell rooms, working cell doors, imported furniture, lighting and expanded Stalker navigation coverage.\n- The player now starts in the entrance hall, which connects to the original lobby through the new vestibule door.
+- The playable map now includes an entrance hall south of the original lobby, a connected private study to its east, a covered porch and fenced exterior approach beyond the front door, plus the isolation block east of the original corridor. The study has a working door, a desk/chair arrangement, bookcase, portraits, worn rug and blood stains. The entrance hall has a runner, bench, console, wall portraits and localized stains; the exterior door opens onto an actual porch and path instead of empty space. The isolation block has three cell rooms and working cell doors.\n- The player now starts in the entrance hall, which connects to the original lobby through the vestibule door and to the study through a second interior door. The Stalker navigation grid now extends south far enough to pathfind into the entrance hall and study.
 - The Stalker uses the ready-made Blind Stalker model (vinish.dev, CC BY 4.0) with its supplied Idle, Walk, Run, Attack, Roar and Die animations; attribution is listed in `ASSET_CREDITS.md`.
 - Dropped and replaced held items travel from hand height along a short arc. Their visual rotates with a restrained, continuous single-axis tumble relative to its starting orientation; the landing orientation is preserved without a forced upright snap. Pickup is disabled during flight and restored on landing. The one-item hand slot remains in place, including for keys.
 - Doors use offset hinge pivots and AnimatableBody3D bodies synchronized with physics; their visible mesh and physical blocker rotate together around the side edge. Door swings are eased over 0.72 seconds; interaction is locked while a door is moving.
@@ -45,7 +45,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 - Пауза, перезапуск, возврат в меню, экран победы/поражения.
 
 ## Map and story scope
-- The current playable scene is only an early greybox test room for validating first-person controls, interaction distance, doors, the first item chain and the Stalker.
+- The current playable scene is still an early greybox gameplay slice, now expanded with the entrance hall, study, porch, archive and isolation wing; it is not yet the complete country house or campaign.
 - It is not the final map and does not represent the full story. The planned full location remains the abandoned country complex with the main house and multiple distinct areas; the planned campaign includes additional puzzle chains, the isolated wing/second threat and multiple endings.
 - The full layout, art, second zone, story reveals, co-op and endings are not yet built.
 
