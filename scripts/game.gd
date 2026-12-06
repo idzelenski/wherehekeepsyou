@@ -461,8 +461,11 @@ func _build_isolation_wing() -> void:
 func _build_multi_floor_extension() -> void:
 	# Connected corridor wing: rooms branch off a proper circulation spine.
 	# The extension links to the east side of the isolation block.
-	_add_static_box("EastWingGroundFloor", Vector3(35.6, -0.18, 0.0), Vector3(26.8, 0.36, 18.0), mat_floor)
-	_add_static_box("EastWingGroundCeiling", Vector3(35.6, 3.2, 0.0), Vector3(26.8, 0.25, 18.0), mat_ceiling)
+	# Ground slab is split around the two stairwells so the ramps are physically traversable.
+	_add_static_box("EastWingGroundFloorWest", Vector3(32.3, -0.18, 0.0), Vector3(20.2, 0.36, 18.0), mat_floor)
+	_add_static_box("EastWingGroundFloorEast", Vector3(48.15, -0.18, 0.0), Vector3(1.7, 0.36, 18.0), mat_floor)
+	_add_static_box("EastWingGroundFloorMiddleNorth", Vector3(45.0, -0.18, -5.7), Vector3(5.2, 0.36, 6.6), mat_floor)
+	_add_static_box("EastWingGroundFloorMiddleCenter", Vector3(45.0, -0.18, 0.0), Vector3(5.2, 0.36, 8.0), mat_floor)
 	_add_static_box("EastWingNorthWall", Vector3(35.6, 1.5, -9.0), Vector3(26.8, 3.0, 0.25), mat_wall)
 	_add_static_box("EastWingSouthWall", Vector3(35.6, 1.5, 9.0), Vector3(26.8, 3.0, 0.25), mat_wall)
 	_add_static_box("EastWingEastWall", Vector3(49.0, 1.5, 0.0), Vector3(0.25, 3.0, 18.0), mat_wall)
@@ -491,8 +494,10 @@ func _build_multi_floor_extension() -> void:
 	_add_wall_light(Vector3(45.0, 2.55, -1.65), 0.25)
 
 	# Upper floor: rooms are reached from a wraparound corridor, not room-to-room.
-	_add_static_box("UpperFloorSlab", Vector3(36.0, 3.35, 0.0), Vector3(25.0, 0.35, 17.0), mat_floor)
-	_add_static_box("UpperCeiling", Vector3(36.0, 6.55, 0.0), Vector3(25.0, 0.25, 17.0), mat_ceiling)
+	_add_static_box("UpperFloorSlabWest", Vector3(32.95, 3.35, 0.0), Vector3(18.9, 0.35, 17.0), mat_floor)
+	_add_static_box("UpperFloorSlabEast", Vector3(48.0, 3.35, 0.0), Vector3(1.0, 0.35, 17.0), mat_floor)
+	_add_static_box("UpperFloorSlabMiddleNorth", Vector3(45.0, 3.35, -5.7), Vector3(5.2, 0.35, 5.0), mat_floor)
+	_add_static_box("UpperFloorSlabMiddleSouth", Vector3(45.0, 3.35, 5.7), Vector3(5.2, 0.35, 5.0), mat_floor)
 	_add_static_box("UpperNorthWall", Vector3(36.0, 4.9, -8.5), Vector3(25.0, 3.0, 0.25), mat_wall)
 	_add_static_box("UpperSouthWall", Vector3(36.0, 4.9, 8.5), Vector3(25.0, 3.0, 0.25), mat_wall)
 	_add_static_box("UpperEastWall", Vector3(48.5, 4.9, 0.0), Vector3(0.25, 3.0, 17.0), mat_wall)
@@ -512,7 +517,6 @@ func _build_multi_floor_extension() -> void:
 
 	# Basement level: a second corridor network with service rooms and a tunnel.
 	_add_static_box("BasementFloor", Vector3(36.0, -3.55, 0.0), Vector3(25.0, 0.35, 17.0), mat_floor)
-	_add_static_box("BasementCeiling", Vector3(36.0, -0.35, 0.0), Vector3(25.0, 0.25, 17.0), mat_ceiling)
 	_add_static_box("BasementNorthWall", Vector3(36.0, -2.0, -8.5), Vector3(25.0, 3.0, 0.25), mat_wall)
 	_add_static_box("BasementSouthWall", Vector3(36.0, -2.0, 8.5), Vector3(25.0, 3.0, 0.25), mat_wall)
 	_add_static_box("BasementEastWall", Vector3(48.5, -2.0, 0.0), Vector3(0.25, 3.0, 17.0), mat_wall)
@@ -529,8 +533,8 @@ func _build_multi_floor_extension() -> void:
 
 	# Walkable stair ramps connect the three levels. Collision and visual treads
 	# are separate; the ramps are intentionally broad enough for the player.
-	_add_stair_ramp("StairsToUpper", Vector3(25.0, 1.65, 5.7), 4.6, 3.2, 0.22, -atan(3.3 / 4.6))
-	_add_stair_ramp("StairsToBasement", Vector3(25.0, -1.65, -5.7), 4.6, 3.2, 0.22, atan(3.3 / 4.6))
+	_add_stair_ramp("StairsToUpper", Vector3(45.0, 1.65, 5.7), 5.2, 3.2, 0.22, -atan(3.3 / 5.2))
+	_add_stair_ramp("StairsToBasement", Vector3(45.0, -1.65, -5.7), 5.2, 3.2, 0.22, atan(3.3 / 5.2))
 	_add_stair_ramp("AtticStairs", Vector3(44.5, 5.0, 5.7), 4.0, 2.6, 0.2, -atan(3.0 / 4.0))
 	# Attic is a third level, connected from the upper landing.
 	_add_static_box("AtticFloor", Vector3(44.0, 6.65, 0.0), Vector3(9.0, 0.35, 8.0), mat_floor)
