@@ -104,6 +104,13 @@ func _open_drawer(player) -> void:
 	else:
 		player.show_hint("Пусто. Проверь остальные ящики.")
 
+func open_wardrobe_for_stalker() -> void:
+	if wardrobe_door != null:
+		var stalker_tween := create_tween()
+		stalker_tween.tween_property(wardrobe_door, "rotation:y", deg_to_rad(-92.0), 0.24)
+	if wardrobe_body != null:
+		wardrobe_body.set_meta("door_forced_open", true)
+
 func _toggle_wardrobe(player) -> void:
 	if player.is_hidden:
 		player.leave_hiding_spot()
