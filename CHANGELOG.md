@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 0.1.11 — Licensed horror creature, throwing items and isolation wing
+- Replaced the previous zombie placeholder with the ready-made Blind Stalker character from vinish.dev. The imported GLB is downloaded in CI, stored in the repository, and retains its six supplied Idle, Walk, Run, Attack, Roar and Die clips. Its CC BY 4.0 credit and license are recorded in `ASSET_CREDITS.md`.
+- Added a visible throw arc and in-flight spin whenever the held item is dropped with Q or replaced by picking up another item. The old item travels from hand height to the detected floor/table surface; its pickup volume follows the flight and becomes interactable on landing. Keys use the same flow as every other item.
+- Expanded the map with an isolation block connected to the east corridor: three cell rooms, openable cell doors, imported furniture, lighting and navigation coverage for the new wing.
+- Extended automated validation for the six imported creature animations, item throw origin and the enlarged navigation region. Updated the downloadable project archive to 0.1.11.
+
 ## 0.1.10 — Horror visual pass and wall-mounted fusebox
 - Replaced the bright, cartoon-like zombie mesh with a custom dark low-poly Caretaker silhouette: hunched torso, narrow bone mask, dim recessed eyes, elongated arms and hooked fingers. The model uses the same restrained low-poly visual language as the environment props and avoids bright toy-like colors.
 - Repositioned the fusebox onto the inside face of the utility room's east wall, rotated its interaction volume and panel to face into the room, and added a wall mounting plate. It is no longer placed in the middle of the room.
