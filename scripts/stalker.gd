@@ -85,7 +85,7 @@ func _ready() -> void:
 	call_deferred("_build_navigation_grid")
 
 func hear_noise(noise_position: Vector3, hearing_radius: float) -> void:
-	if target == null or bool(target.get("spectator_mode")) or base_speed <= 0.0 or state == "chase":
+	if target == null or (target.has_method("is_spectator") and target.is_spectator()) or base_speed <= 0.0 or state == "chase":
 		return
 
 	var noise_distance: float = global_position.distance_to(noise_position)
