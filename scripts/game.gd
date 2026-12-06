@@ -1,5 +1,16 @@
 extends Node3D
 
+class CircularProgressControl:
+	extends Control
+	var progress: float = 0.0
+
+	func _draw() -> void:
+		if progress <= 0.0:
+			return
+		var center := size * 0.5
+		var end_angle := -PI * 0.5 + TAU * clampf(progress, 0.0, 1.0)
+		draw_arc(center, 22.0, -PI * 0.5, end_angle, 72, Color("#e9c987"), 3.2, true)
+
 const PLAYER_SCRIPT := preload("res://scripts/player_controller.gd")
 const INTERACTABLE_SCRIPT := preload("res://scripts/interactable.gd")
 const STALKER_SCRIPT := preload("res://scripts/stalker.gd")
@@ -15,6 +26,12 @@ const MODEL_KEYCARD := "res://assets/models/archive_keycard.glb"
 const MODEL_BED := "res://assets/models/prison_bed.glb"
 const MODEL_TOILET := "res://assets/models/prison_toilet.glb"
 const MODEL_SINK := "res://assets/models/prison_sink.glb"
+const MODEL_CELL_WALL := "res://assets/models/prison_cell_wall.glb"
+const MODEL_CELL_DOOR := "res://assets/models/prison_cell_door.glb"
+const MODEL_TOILET_SINK := "res://assets/models/prison_toilet_sink.glb"
+const MODEL_WARDROBE := "res://assets/models/prison_wardrobe.glb"
+const MODEL_DRAWER_CHEST := "res://assets/models/prison_drawer_chest.glb"
+const MODEL_HAUNTED_PORTRAIT := "res://assets/models/haunted_portrait.glb"
 
 var player
 var stalker
@@ -27,6 +44,7 @@ var prompt_label: Label
 var interaction_prompt_panel: PanelContainer
 var crosshair_dot: Panel
 var crosshair_ring: Panel
+var lockpick_ring: CircularProgressControl
 var hint_label: Label
 var stamina_bar: ProgressBar
 var overlay: Control
@@ -1020,7 +1038,16 @@ func _build_hud() -> void:
 	dot_style.set_border_width_all(1)
 	dot_style.set_corner_radius_all(4)
 	crosshair_dot.add_theme_stylebox_override("panel", dot_style)
-	root.add_child(crosshair_dot)
+ 	root.add_child(crosshair_dot)
+
+	lockpick_ring = CircularProgressControl.new()
+	lockpick_ring.name = "LockpickCircularProgress"
+	lockpick_ring.set_anchors_preset(Control.PRESET_CENTER)
+	lockpick_ring.position = Vector2(-28, -28)
+	lockpick_ring.size = Vector2(56, 56)
+	lockpick_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lockpick_ring.visible = false
+	root.add_child(lockpick_ring)
 
 	interaction_prompt_panel = PanelContainer.new()
 	interaction_prompt_panel.name = "InteractionPrompt"
@@ -1139,6 +1166,9 @@ func _process(delta: float) -> void:
 	crosshair_dot.size = Vector2(8, 8) if has_aim_target else Vector2(5, 5)
 	crosshair_dot.position = Vector2(-4, -4) if has_aim_target else Vector2(-2.5, -2.5)
 	crosshair_dot.modulate = Color("#65ff91") if has_aim_target else Color("#f0f3ed")
+	lockpick_ring.visible = player.lockpick_target != null and not player.is_hidden
+	lockpick_ring.progress = player.lockpick_progress
+	lockpick_ring.queue_redraw()
 	stamina_bar.value = player.stamina
 	inventory_label.text = "В РУКЕ: %s   |   Q — выбросить" % player.get_held_item_title()
 	if hint_time_left > 0.0:
