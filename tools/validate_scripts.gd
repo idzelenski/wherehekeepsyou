@@ -17,8 +17,8 @@ class PromptTestGameManager:
 	var exit_powered: bool = false
 	var dropped_items: Array[Dictionary] = []
 
-	func spawn_dropped_item(item_id: String, item_title: String, world_position: Vector3) -> Vector3:
-		dropped_items.append({"id": item_id, "title": item_title, "position": world_position})
+	func spawn_dropped_item(item_id: String, item_title: String, world_position: Vector3, throw_origin: Vector3 = Vector3.ZERO) -> Vector3:
+		dropped_items.append({"id": item_id, "title": item_title, "position": world_position, "throw_origin": throw_origin})
 		return world_position
 
 const SCRIPT_PATHS := [
@@ -227,7 +227,7 @@ func _find_door_area(door_title: String) -> Area3D:
 
 func _test_imported_models() -> bool:
 	var asset_paths: Array[String] = [
-		"res://assets/models/stalker_zombie.glb",
+		"res://assets/models/blind_stalker.glb",
 		"res://assets/models/furniture_desk.glb",
 		"res://assets/models/furniture_bookcase.glb",
 		"res://assets/models/furniture_chair.glb",
@@ -243,20 +243,23 @@ func _test_imported_models() -> bool:
 			push_error("Imported GLB could not be loaded: " + asset_path)
 			return false
 
-	var zombie_scene := load("res://assets/models/stalker_zombie.glb") as PackedScene
-	var zombie := zombie_scene.instantiate() as Node3D
-	var animation_nodes: Array[Node] = zombie.find_children("*", "AnimationPlayer", true, false)
+	var stalker_scene := load("res://assets/models/blind_stalker.glb") as PackedScene
+	var stalker_model := stalker_scene.instantiate() as Node3D
+	var animation_nodes: Array[Node] = stalker_model.find_children("*", "AnimationPlayer", true, false)
 	if animation_nodes.is_empty():
-		push_error("Stalker zombie model has no imported AnimationPlayer.")
-		zombie.free()
+		push_error("Blind Stalker model has no imported AnimationPlayer.")
+		stalker_model.free()
 		return false
 	var animation_player := animation_nodes[0] as AnimationPlayer
-	for animation_name in ["idle", "walk", "sprint"]:
-		if not animation_player.has_animation(animation_name):
-			push_error("Stalker model is missing the %s animation." % animation_name)
-			zombie.free()
+	var imported_animations: Array[String] = []
+	for animation_name in animation_player.get_animation_list():
+		imported_animations.append(str(animation_name).to_lower())
+	for animation_name in ["idle", "walk", "run", "attack", "roar", "die"]:
+		if not imported_animations.has(animation_name):
+			push_error("Blind Stalker model is missing the %s animation." % animation_name)
+			stalker_model.free()
 			return false
-	zombie.free()
+	stalker_model.free()
 	return true
 
 func _test_interaction_prompts() -> bool:
@@ -423,6 +426,13 @@ func _test_held_item_handling() -> bool:
 		return false
 	if test_manager.dropped_items.size() != 1 or str(test_manager.dropped_items[0].get("id", "")) != "key":
 		push_error("Previous held item was not spawned back into the world.")
+		test_player.free()
+		return false
+	var launch_position: Vector3 = test_manager.dropped_items[0].get("throw_origin", Vector3.ZERO)
+	if launch_position.y < 1.0:
+		push_error("Replaced held item did not receive a hand-height throw origin.")
+		test_player.free()
+		return false
 		test_player.free()
 		return false
 	if noises.size() != 1 or float(noises[0].get("radius", 0.0)) < 7.5:
