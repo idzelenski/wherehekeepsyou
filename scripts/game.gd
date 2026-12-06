@@ -441,30 +441,40 @@ func _create_item(position: Vector3, item_id: String, item_title: String, glow_c
 	return resolved_world_position
 
 func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vector3, end_position: Vector3) -> void:
-	# Disable pickup during the throw so the player cannot collect the item mid-air.
+	# Keep the existing item orientation and give it one restrained forward tumble.
+	# The rotation is continuous through the flight and is never snapped upright on landing.
 	area.monitoring = false
 	area.collision_layer = 0
+	var initial_rotation: Quaternion = visual_root.quaternion
+	var throw_direction: Vector3 = (end_position - start_position).normalized()
+	var spin_axis: Vector3 = Vector3.RIGHT.cross(throw_direction).normalized()
+	if spin_axis.length_squared() < 0.01:
+		spin_axis = Vector3.RIGHT
+	var tumble_angle: float = deg_to_rad(105.0)
 	var flight := create_tween()
-	flight.set_trans(Tween.TRANS_QUAD)
-	flight.set_ease(Tween.EASE_OUT)
+	flight.set_trans(Tween.TRANS_LINEAR)
+	flight.set_ease(Tween.EASE_IN_OUT)
 	flight.tween_method(
 		func(progress: float) -> void:
 			if not is_instance_valid(area):
 				return
 			var flight_position := start_position.lerp(end_position, progress)
-			flight_position.y += sin(progress * PI) * 0.62
+			# A modest ballistic arc; the object slows naturally into the landing point.
+			flight_position.y += sin(progress * PI) * 0.48
 			area.global_position = flight_position,
-		0.0, 1.0, 0.52
+		0.0, 1.0, 0.48
 	)
-	flight.parallel().tween_property(visual_root, "rotation", Vector3(PI * 1.4, PI * 2.0, PI * 0.65), 0.52)
+	flight.parallel().tween_method(
+		func(progress: float) -> void:
+			if is_instance_valid(visual_root):
+				visual_root.quaternion = initial_rotation * Quaternion(spin_axis, tumble_angle * progress),
+		0.0, 1.0, 0.48
+	)
 	flight.finished.connect(func() -> void:
 		if is_instance_valid(area):
 			area.global_position = end_position
 			area.monitoring = true
 			area.collision_layer = 2
-		if is_instance_valid(visual_root):
-			var settle := create_tween()
-			settle.tween_property(visual_root, "rotation", Vector3.ZERO, 0.12)
 	)
 
 func _resolve_item_surface_position(requested_position: Vector3, item_height: float) -> Vector3:
