@@ -218,7 +218,7 @@ func _try_open_nearby_door() -> bool:
 	return false
 
 func _physics_process(delta: float) -> void:
-	if target == null or bool(target.get("spectator_mode")) or base_speed <= 0.0:
+	if target == null or (target.has_method("is_spectator") and target.is_spectator()) or base_speed <= 0.0:
 		velocity = Vector3.ZERO
 		return
 	if door_pause_timer > 0.0:
