@@ -24,3 +24,15 @@ environment/defaults/default_clear_color=Color(0.012, 0.018, 0.016, 1)
 
 [physics]
 3d/default_gravity=9.8
+
+[input]
+
+flashlight={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":88)]
+}
+spectator={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":70)]
+}
+
