@@ -184,13 +184,31 @@ func _test_imported_models() -> bool:
 		"res://assets/models/archive_keycard.glb",
 		"res://assets/models/prison_bed.glb",
 		"res://assets/models/prison_toilet.glb",
-		"res://assets/models/prison_sink.glb"
+		"res://assets/models/prison_sink.glb",
+		"res://assets/models/prison_cell_wall.glb",
+		"res://assets/models/prison_cell_door.glb",
+		"res://assets/models/prison_toilet_sink.glb",
+		"res://assets/models/prison_wardrobe.glb",
+		"res://assets/models/prison_drawer_chest.glb",
+		"res://assets/models/haunted_portrait.glb"
 	]
 	for asset_path in asset_paths:
 		var packed_scene := load(asset_path) as PackedScene
 		if packed_scene == null:
 			push_error("Imported GLB could not be loaded: " + asset_path)
 			return false
+		if asset_path in [
+			"res://assets/models/prison_cell_wall.glb",
+			"res://assets/models/prison_cell_door.glb",
+			"res://assets/models/prison_toilet_sink.glb",
+			"res://assets/models/prison_wardrobe.glb",
+			"res://assets/models/prison_drawer_chest.glb",
+			"res://assets/models/haunted_portrait.glb"
+		]:
+			var inspect_model := packed_scene.instantiate()
+			print("=== IMPORTED MODEL TREE: ", asset_path, " ===")
+			inspect_model.print_tree_pretty()
+			inspect_model.free()
 
 	var stalker_scene := load("res://assets/models/blind_stalker.glb") as PackedScene
 	var stalker_model := stalker_scene.instantiate() as Node3D
@@ -233,7 +251,7 @@ func _test_interaction_prompts() -> bool:
 	door.set("kind", "door")
 	door.set("title", "Кладовая")
 	door.set("required_item", "key")
-	if str(door.call("get_prompt", test_player)) != "E — открыть: Кладовая (нужен ключ)":
+	if str(door.call("get_prompt", test_player)) != "E — открыть: Кладовая (сначала вскрой замок отмычкой)":
 		push_error("Locked door prompt test failed.")
 		return false
 	if bool(door.call("can_stalker_open")):
