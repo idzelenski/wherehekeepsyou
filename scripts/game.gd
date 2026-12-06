@@ -173,7 +173,7 @@ func _build_prison_cell() -> void:
 		toilet_body.collision_mask = 1
 		toilet_body.add_to_group("world_solid")
 		add_child(toilet_body)
-		_add_collision_shape(toilet_body, Vector3.ZERO, Vector3(0.69, 0.98, 1.02))
+		_add_collision_shape(toilet_body, Vector3.ZERO, Vector3(1.02, 0.98, 0.69))
 
 	var sink_center := Vector3(4.66, 0.28, -2.0)
 	var sink := _add_visual_model(self, MODEL_SINK, sink_center, 1.0, Vector3(0.17, -0.12, -0.145), PI * 0.5)
@@ -431,7 +431,7 @@ func _create_prison_drawers(position: Vector3) -> void:
 	cabinet.collision_mask = 1
 	cabinet.add_to_group("world_solid")
 	add_child(cabinet)
-	_add_collision_shape(cabinet, Vector3(0.0, 0.68, 0.0), Vector3(0.72, 1.38, 0.52))
+	_add_collision_shape(cabinet, Vector3(0.0, 0.68, 0.0), Vector3(0.72, 1.38, 0.47))
 
 	var packed_chest := load(MODEL_DRAWER_CHEST) as PackedScene
 	if packed_chest == null:
