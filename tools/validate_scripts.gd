@@ -80,7 +80,7 @@ func _run_scene_collision_tests() -> void:
 	await physics_frame
 
 	# Only the prison cell is allowed in this phase.
-	var required_nodes := ["CellFloor", "CellCeiling", "CellWestWall", "CellEastWall", "CellSouthWall", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletSinkCollision", "PrisonWardrobe/WardrobeShellCollision", "PrisonWardrobe/WardrobeHingedDoor", "WardrobeDoorInteraction", "PrisonCellDoor/PrisonDoorInteraction", "CellDoorJambLeft", "CellDoorJambRight"]
+	var required_nodes := ["CellFloor", "CellCeiling", "CellWestWall", "CellEastWall", "CellSouthWall", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletSinkCollisionBody", "PrisonWardrobe/WardrobeShellCollision", "WardrobeDoorInteraction", "PrisonCellDoor/PrisonDoorInteraction", "CellDoorJambLeft", "CellDoorJambRight", "CellNorthPlasterLeft", "CellNorthPlasterRight", "CellWestPlaster", "CellEastPlaster"]
 	for required_node in required_nodes:
 		if game_instance.get_node_or_null(required_node) == null:
 			push_error("Prison room is missing required object: " + required_node)
@@ -94,14 +94,14 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 
-	for texture_path in ["res://assets/textures/plaster_color.jpg", "res://assets/textures/cell_floor_color.jpg", "res://assets/textures/wood_floor_color.jpg", "res://assets/textures/wardrobe_louver_basecolor.png", "res://assets/textures/blood_pool_decal.png"]:
+	for texture_path in ["res://assets/textures/plaster_color.jpg", "res://assets/textures/cell_floor_color.jpg", "res://assets/textures/wood_floor_color.jpg", "res://assets/textures/concrete_color.jpg", "res://assets/textures/blood_pool_decal.png"]:
 		if not ResourceLoader.exists(texture_path):
 			push_error("Prison room texture is missing: " + texture_path)
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
 			return
 
-	for model_path in ["res://assets/models/prison_bed.glb", "res://assets/models/prison_cell_wall.glb", "res://assets/models/prison_cell_door.glb", "res://assets/models/prison_toilet_sink.glb", "res://assets/models/prison_wardrobe.glb", "res://assets/models/prison_drawer_chest.glb", "res://assets/models/haunted_portrait.glb"]:
+	for model_path in ["res://assets/models/prison_bed.glb", "res://assets/models/prison_cell_wall.glb", "res://assets/models/prison_cell_door.glb", "res://assets/models/prison_toilet_sink.glb", "res://assets/models/old_wardrobe.glb", "res://assets/models/prison_drawer_chest.glb", "res://assets/models/haunted_portrait.glb"]:
 		if not ResourceLoader.exists(model_path) or load(model_path) == null:
 			push_error("Imported prison prop is missing or invalid: " + model_path)
 			await _cleanup_collision_test(null, game_instance)
@@ -151,54 +151,92 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	var wardrobe_interaction := game_instance.get_node_or_null("WardrobeDoorInteraction") as Area3D
-	if wardrobe_interaction == null or wardrobe_interaction.get("wardrobe_door") == null:
-		push_error("Imported wardrobe door interaction is missing.")
+		var wardrobe_interaction := game_instance.get_node_or_null("WardrobeDoorInteraction") as Area3D
+	if wardrobe_interaction == null or wardrobe_interaction.get("wardrobe_body") == null:
+		push_error("Antique wardrobe interaction is missing.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	var wardrobe_body := wardrobe_interaction.get("wardrobe_body") as Node3D
+	if wardrobe_body.find_child("ImportedOldWardrobe", true, false) == null:
+		push_error("The active wardrobe is not the imported antique CC0 model.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var wardrobe_doors: Array = wardrobe_interaction.get("wardrobe_doors")
+	if wardrobe_doors.size() != 2:
+		push_error("The antique wardrobe must have two separate hinged door leaves.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	for door_index in range(wardrobe_doors.size()):
+		var leaf_body := wardrobe_doors[door_index] as AnimatableBody3D
+		if leaf_body == null or leaf_body.collision_layer == 0:
+			push_error("Each wardrobe door must be an active physical body.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+		var leaf_shapes := leaf_body.find_children("*", "CollisionShape3D", true, false)
+		if leaf_shapes.is_empty() or (leaf_shapes[0] as CollisionShape3D).disabled:
+			push_error("Wardrobe door %d is missing its solid collision." % door_index)
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+	var wardrobe_model := wardrobe_body.get_node_or_null("ImportedOldWardrobe") as Node3D
+	if wardrobe_model == null or wardrobe_model.find_child("old-wardrobe_body", true, false) == null:
+		push_error("The old wardrobe frame mesh is missing.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+
 	var chest_model := game_instance.get_node_or_null("FourRandomizedDrawers") as StaticBody3D
 	if chest_model == null or chest_model.find_children("*", "CollisionShape3D", true, false).is_empty():
 		push_error("Imported drawer chest has no physical body collision.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	if wardrobe_interaction.get("wardrobe_door") is AnimatableBody3D:
-		var wardrobe_leaf := wardrobe_interaction.get("wardrobe_door") as AnimatableBody3D
-		if wardrobe_leaf.find_children("*", "CollisionShape3D", true, false).is_empty():
-			push_error("Wardrobe door leaf has no collision shape.")
+
+
+	# Only one wall may use the barred-window module; all other walls are textured plaster.
+	var windowed_walls := game_instance.find_children("*", "Node3D", true, false).filter(func(node): return str(node.name).begins_with("CellWindowWall"))
+	if windowed_walls.size() > 1:
+		push_error("Barred window modules exist on more than one wall.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	# All drawer aim volumes must be vertically separated so one reticle hit opens one drawer.
+	var sorted_drawers: Array = drawers.duplicate()
+	sorted_drawers.sort_custom(func(left, right): return left.global_position.y < right.global_position.y)
+	for index in range(1, sorted_drawers.size()):
+		var previous_area := sorted_drawers[index - 1] as Area3D
+		var current_area := sorted_drawers[index] as Area3D
+		var previous_shape := previous_area.find_child("*", "CollisionShape3D", true, false) as CollisionShape3D
+		var current_shape := current_area.find_child("*", "CollisionShape3D", true, false) as CollisionShape3D
+		var previous_box := previous_shape.shape as BoxShape3D
+		var current_box := current_shape.shape as BoxShape3D
+		var vertical_gap := current_area.global_position.y - previous_area.global_position.y
+		if vertical_gap <= (previous_box.size.y + current_box.size.y) * 0.5:
+			push_error("Adjacent drawer interaction volumes overlap vertically.")
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
 			return
 
-		var imported_louver_root := wardrobe_leaf.get_node_or_null("WardrobeDoorPivot/ImportedLouveredLeaf") as Node3D
-		var imported_louver_parts := imported_louver_root.find_child("Louver", true, false) as Node3D if imported_louver_root != null else null
-		if imported_louver_parts == null:
-			push_error("Wardrobe center leaf is not the imported louvered door model.")
-			await _cleanup_collision_test(null, game_instance)
-			quit(1)
-			return
-		var eye_blade_repositioned := false
-		var old_eye_blade_still_present := false
-		var visible_louver_blades := 0
-		for blade_node in imported_louver_parts.find_children("*", "MeshInstance3D", true, false):
-			var blade := blade_node as MeshInstance3D
-			if str(blade.name).begins_with("Ventilation | angled blade"):
-				visible_louver_blades += 1
-				if absf(blade.position.y - 1.035) < 0.02:
-					eye_blade_repositioned = true
-				if absf(blade.position.y - 1.585539) < 0.015:
-					old_eye_blade_still_present = true
-		if not eye_blade_repositioned or old_eye_blade_still_present or visible_louver_blades < 20:
-			push_error("Wardrobe eye slit is not a real opening at eye height in the imported louver geometry.")
-			await _cleanup_collision_test(null, game_instance)
-			quit(1)
-			return
-		if absf(float(wardrobe_leaf.get_meta("eye_level_view_slit_y", 0.0)) - 1.62) > 0.01:
-			push_error("Wardrobe eye slit metadata is not at the player's eye height.")
-			await _cleanup_collision_test(null, game_instance)
-			quit(1)
-			return
+	# Bed collider dimensions must follow the actual imported bed after its 90-degree rotation.
+	var bed_collision := game_instance.get_node_or_null("BedCollision/CollisionShape3D") as CollisionShape3D
+	if bed_collision == null:
+		var bed_body := game_instance.get_node_or_null("BedCollision") as StaticBody3D
+		bed_collision = bed_body.find_child("*", "CollisionShape3D", true, false) as CollisionShape3D if bed_body != null else null
+	if bed_collision == null or not (bed_collision.shape is BoxShape3D):
+		push_error("Bed collision shape is missing.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var bed_box := bed_collision.shape as BoxShape3D
+	if bed_box.size.distance_to(Vector3(1.18, 0.53, 1.68)) > 0.04:
+		push_error("Bed collider does not match the real imported bed bounds.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 
 	var live_player := game_instance.get("player") as CharacterBody3D
 	var live_stalker := game_instance.get("stalker") as CharacterBody3D
@@ -274,23 +312,39 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	await create_timer(0.42).timeout
-	if absf(float((wardrobe_interaction.get("wardrobe_door") as Node3D).rotation.y)) > 0.03:
-		push_error("Wardrobe door did not close over the hidden player.")
+	var hidden_capsule := (live_player.get("body_collision") as CollisionShape3D).shape as CapsuleShape3D
+	if absf(hidden_capsule.radius - 0.25) > 0.01:
+		push_error("Player capsule was not fitted to the antique wardrobe interior.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	var position_before_exit: Vector3 = live_player.global_position
 	wardrobe_interaction.call("interact", live_player)
 	if bool(live_player.get("is_hidden")):
-		push_error("Wardrobe door interaction did not let the player open it and exit.")
+		push_error("Aimed E on wardrobe door did not release hiding mode.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	if live_player.global_position.distance_to(position_before_exit) > 0.001:
+		push_error("Wardrobe exit moved the player forward instead of only opening the doors.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var restored_capsule := (live_player.get("body_collision") as CollisionShape3D).shape as CapsuleShape3D
+	if absf(restored_capsule.radius - 0.36) > 0.01:
+		push_error("Player capsule radius was not restored after leaving the wardrobe.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	await create_timer(0.38).timeout
-	if absf(float((wardrobe_interaction.get("wardrobe_door") as Node3D).rotation.y) - deg_to_rad(-82.0)) > 0.03:
-		push_error("Wardrobe door did not reopen for the player to leave.")
-		await _cleanup_collision_test(null, game_instance)
-		quit(1)
-		return
+	for leaf in wardrobe_doors:
+		var leaf_body := leaf as AnimatableBody3D
+		if leaf_body.rotation.y == 0.0:
+			push_error("Wardrobe door did not reopen after aimed E.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+
 
 	# Holding on the exact keyhole displays a proportional ring; lockpicking only unlocks.
 	live_player.set("lockpick_target", keyhole)
