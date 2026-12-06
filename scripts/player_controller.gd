@@ -158,7 +158,7 @@ func _process_spectator(delta: float) -> void:
 	var direction := (global_transform.basis * local_direction).normalized()
 	if Input.is_key_pressed(KEY_SPACE):
 		direction.y += 1.0
-	if Input.is_key_pressed(KEY_CTRL):
+	if Input.is_action_pressed("crouch"):
 		direction.y -= 1.0
 	if direction.length_squared() > 1.0:
 		direction = direction.normalized()
