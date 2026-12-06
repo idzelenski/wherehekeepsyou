@@ -5,7 +5,7 @@
 - GitHub: `https://github.com/idzelenski/wherehekeepsyou`.
 - Engine: Godot 4.7, GDScript.
 - Renderer: GL Compatibility для более широкой совместимости со слабыми GPU.
-- Visual target: гибридный стиль — атмосферные помещения и упрощённые оптимизированные модели.
+- Visual target: единый мрачный low-poly horror — приглушённые материалы, простые геометрические формы и согласованный уровень детализации окружения и персонажей.
 - Target hardware: старый Honor MagicBook с интегрированной Radeon Vega 8; ориентир около 60 FPS, но производительность не подтверждена реальными замерами.
 
 ## Game concept
@@ -50,7 +50,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 - Automated headless validation on Godot 4.7.2 passed: all six GDScript files loaded, the main menu started, and the gameplay scene started. The project still needs visual/input testing on the user's Windows PC.
 - No multiplayer/networking yet.
 - Items snap to a detected floor or tabletop when spawned or dropped; physical throwing/rolling is not implemented yet.
-- The current greybox now uses CC0 Kenney furniture props and an animated zombie character with its original texture atlas; cohesive custom art for the complete facility is still outstanding.
+- The current greybox uses CC0 Kenney furniture props and a custom procedural low-poly Caretaker. The full facility still needs a consistent art pass and additional environmental props.
 - Voice acting, music and a full set of environmental/interaction sound effects are not yet integrated.
 - Stalker navigation uses a coarse grid; tight corners and door transitions still need hands-on playtesting.
 - The current main and archive item chains use 81 curated, dependency-validated layouts; any future zones will need their own spawn catalogue and access validation.
@@ -58,7 +58,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 - No save/load, full campaign, or final endings yet.
 
 ## Next priorities
-1. User tests furniture/zombie models, smooth door swings, grounded item placement and first-person held-item visuals on Windows.
+1. User tests the revised Caretaker silhouette, wall-mounted fusebox, door swings, grounded item placement and first-person held-item visuals on Windows.
 2. Expand the facility beyond the current test wing with the entrance hall, main house and isolation block, keeping new routes and collision layouts playable.
 3. Add environmental ambience, door/footstep/item sounds and more detailed interaction feedback.
 4. Implement remaining difficulty/modifier effects and improve Stalker search behavior.
