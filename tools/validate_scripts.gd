@@ -525,8 +525,8 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var restored_capsule := (live_player.get("body_collision") as CollisionShape3D).shape as CapsuleShape3D
-	if absf(restored_capsule.radius - 0.36) > 0.01:
-		push_error("Player capsule radius was not restored after leaving the wardrobe.")
+	if absf(restored_capsule.radius - 0.18) > 0.01:
+		push_error("Player capsule should stay narrow until the player physically exits the wardrobe.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -541,11 +541,17 @@ func _run_scene_collision_tests() -> void:
 			return
 	# After E opens the doors, the player walks out under their own control.
 	Input.action_press("move_forward")
-	for exit_frame in range(32):
+	for exit_frame in range(45):
 		await physics_frame
 	Input.action_release("move_forward")
 	if live_player.global_position.x > 3.9:
 		push_error("Player could not physically walk out after opening the wardrobe doors.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var restored_after_exit := (live_player.get("body_collision") as CollisionShape3D).shape as CapsuleShape3D
+	if absf(restored_after_exit.radius - 0.36) > 0.01:
+		push_error("Player capsule did not return to normal size after physically leaving the wardrobe.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
