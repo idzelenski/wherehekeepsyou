@@ -12,9 +12,9 @@
 Single-player survival horror от первого лица. Игрок исследует заброшенный загородный комплекс, решает цепочки предметных головоломок и скрывается от Смотрителя. Позднее планируется кооператив на двух игроков, дополнительные зоны, второй антагонист в отдельной зоне и несколько концовок.
 
 ## Current implementation
-- The playable map now includes a connected isolation block east of the original corridor, with three cell rooms, working cell doors, imported furniture and expanded Stalker navigation coverage.
+- The playable map now includes a connected isolation block east of the original corridor, with three cell rooms, working cell doors, imported furniture, lighting and expanded Stalker navigation coverage.
 - The Stalker uses the ready-made Blind Stalker model (vinish.dev, CC BY 4.0) with its supplied Idle, Walk, Run, Attack, Roar and Die animations; attribution is listed in `ASSET_CREDITS.md`.
-- Dropped and replaced held items are visibly thrown from hand height in an arc with a short spin before landing. The one-item hand slot remains in place, and the same behavior applies to keys and all other item IDs.
+- Dropped and replaced held items are visibly thrown from hand height in an arc with a short spin before landing. Pickup is disabled during flight and restored on landing. The one-item hand slot remains in place, and the same behavior applies to keys and all other item IDs.
 - Doors use offset hinge pivots and AnimatableBody3D bodies synchronized with physics; their visible mesh and physical blocker rotate together around the side edge. Door swings are eased over 0.72 seconds; interaction is locked while a door is moving.
 - Door blockers are padded across the full wall thickness and opening width; static wall collision is slightly larger than the render mesh, and the player capsule uses a larger safe margin to avoid clipping.
 - Opening a door no longer disables its collider: the AnimatableBody3D leaf swings out of the doorway but remains a solid obstacle at its new position.
@@ -22,7 +22,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 - The central corridor is wider; adjoining walls and doors are aligned to the new width, and the corridor cabinet is moved out of the walking line.
 - Interaction ray has a short, accurately aligned range, works from inside nearby collision Areas, and uses tighter item/fuse box/hiding spot hitboxes.
 - Reticle has a white center dot plus a visibly larger bright-green outline ring while a valid interactable is targeted.
-- Stalker uses a physics-tested A* grid around solid obstacles and rebuilds it after a door opens or closes. Its placeholder body has been replaced with a CC0 Kenney zombie GLB; idle, walk and sprint animations follow patrol/chase movement. Its shared Kenney Graveyard texture atlas is bundled in the matching relative `Textures/` path so the character imports with its intended materials.
+- Stalker uses a physics-tested A* grid around solid obstacles and rebuilds it after a door opens or closes. Its visual is the ready-made Blind Stalker GLB by vinish.dev (CC BY 4.0), with imported Idle, Walk, Run, Attack, Roar and Die clips; patrol and chase states use its imported movement animations.
 - Stalker movement now accelerates/decelerates smoothly and turns gradually; standard difficulty speed and sight range are reduced.
 - When the Stalker loses line of sight, it searches the last known player position for a short time rather than following the player through walls.
 - Small centered aiming dot; turns mint when the camera ray targets an interactable and is hidden while the player is inside a hiding spot.
@@ -62,10 +62,10 @@ Single-player survival horror от первого лица. Игрок иссл�
 - No save/load, full campaign, or final endings yet.
 
 ## Next priorities
-1. User tests the revised Caretaker silhouette, wall-mounted fusebox, door swings, grounded item placement and first-person held-item visuals on Windows.
-2. Expand the facility beyond the current test wing with the entrance hall, main house and isolation block, keeping new routes and collision layouts playable.
-3. Add environmental ambience, door/footstep/item sounds and more detailed interaction feedback.
-4. Implement remaining difficulty/modifier effects and improve Stalker search behavior.
+1. Add the entrance hall and main house, then connect their puzzle progression to the existing isolation wing.
+2. Add environmental ambience and sounds for doors, footsteps, item throws and interactions.
+3. Tune the imported Blind Stalker model scale, facing, animations and attack after visual testing on Windows.
+4. Finish remaining difficulty modifiers and improve Stalker search behavior.
 5. Add co-op for two players, capture/rescue flow and cooperative interactions.
 6. Add several endings and campaign progression.
 
