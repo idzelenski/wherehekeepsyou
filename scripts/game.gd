@@ -317,6 +317,7 @@ func _create_prison_drawers(position: Vector3) -> void:
 		pull.material_override = brass_material()
 		cabinet.add_child(pull)
 		var area := _create_interactable("drawer", position + Vector3(0.0, 0.2 + float(index) * 0.25, 0.52), Vector3(1.45, 0.22, 0.24), "Ящик %d" % (index + 1))
+		area.add_to_group("prison_drawer")
 		area.set("drawer_visual", drawer)
 		area.set("drawer_contains_lockpick", index == random_lockpick_drawer)
 		area.set("game_manager", self)
