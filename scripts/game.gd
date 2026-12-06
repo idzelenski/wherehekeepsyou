@@ -128,21 +128,36 @@ func _build_materials_from_textures() -> void:
 	var carpet_tex := load("res://assets/textures/carpet_color.jpg") as Texture2D
 	if wall_tex != null:
 		mat_wall.albedo_texture = wall_tex
+		mat_wall.albedo_color = Color(0.66, 0.70, 0.64)
 		mat_wall.normal_texture = wall_normal
 		mat_wall.normal_enabled = wall_normal != null
 		mat_wall.uv1_triplanar = true
 		mat_wall.uv1_scale = Vector3(0.72, 0.72, 0.72)
+		mat_ceiling.albedo_texture = wall_tex
+		mat_ceiling.albedo_color = Color(0.34, 0.39, 0.35)
+		mat_ceiling.normal_texture = wall_normal
+		mat_ceiling.normal_enabled = wall_normal != null
+		mat_ceiling.uv1_triplanar = true
+		mat_ceiling.uv1_scale = Vector3(0.9, 0.9, 0.9)
 	if floor_tex != null:
 		mat_floor.albedo_texture = floor_tex
+		mat_floor.albedo_color = Color(0.66, 0.60, 0.50)
 		mat_floor.normal_texture = floor_normal
 		mat_floor.normal_enabled = floor_normal != null
 		mat_floor.uv1_triplanar = true
 		mat_floor.uv1_scale = Vector3(0.62, 0.62, 0.62)
 		mat_wood.albedo_texture = floor_tex
+		mat_wood.albedo_color = Color(0.58, 0.47, 0.35)
 		mat_wood.normal_texture = floor_normal
 		mat_wood.normal_enabled = floor_normal != null
 		mat_wood.uv1_triplanar = true
 		mat_wood.uv1_scale = Vector3(0.8, 0.8, 0.8)
+		mat_door.albedo_texture = floor_tex
+		mat_door.albedo_color = Color(0.35, 0.27, 0.20)
+		mat_door.normal_texture = floor_normal
+		mat_door.normal_enabled = floor_normal != null
+		mat_door.uv1_triplanar = true
+		mat_door.uv1_scale = Vector3(0.9, 0.9, 0.9)
 	if concrete_tex != null:
 		mat_metal.albedo_texture = concrete_tex
 		mat_metal.normal_texture = concrete_normal
@@ -151,6 +166,7 @@ func _build_materials_from_textures() -> void:
 		mat_metal.uv1_scale = Vector3(0.9, 0.9, 0.9)
 	if carpet_tex != null:
 		mat_carpet.albedo_texture = carpet_tex
+		mat_carpet.albedo_color = Color(0.72, 0.70, 0.68)
 		mat_carpet.uv1_triplanar = true
 		mat_carpet.uv1_scale = Vector3(0.9, 0.9, 0.9)
 
@@ -528,7 +544,7 @@ func _spawn_collectibles_after_physics() -> void:
 	_create_item(active_item_layout["fuse_position"], "fuse", "Предохранитель", Color("#9dbb9a"))
 	_create_item(active_item_layout["archive_pass_position"], "archive_pass", "Пропуск в архив", Color("#91b8bd"))
 	_create_item(active_item_layout["archive_fuse_position"], "archive_fuse", "Резервный предохранитель", Color("#9dbb9a"))
-	_create_item(Vector3(7.5, 1.1, -9.0), "archive_file", "Дело №17", Color("#c7c1a8"))
+	_create_item(Vector3(13.5, 1.1, 10.0), "archive_file", "Дело №17", Color("#c7c1a8"))
 
 func _create_door(position: Vector3, size: Vector3, kind: String, required_item: String, door_title: String) -> void:
 	var spans_z: bool = size.z > size.x
