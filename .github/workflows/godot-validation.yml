@@ -63,13 +63,12 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/package/Where_He_Keeps_You
           rsync -a --exclude='.git' --exclude='.godot' ./ /tmp/package/Where_He_Keeps_You/
-          cd /tmp/package
-          zip -qr /tmp/Where_He_Keeps_You_Godot_0_1_15.zip Where_He_Keeps_You
+          test -d /tmp/package/Where_He_Keeps_You
 
       - name: Upload complete project ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Where-He-Keeps-You-Godot-0.1.16
+          name: Where-He-Keeps-You-Godot-0.1.17
           path: /tmp/Where_He_Keeps_You_Godot_0_1_15.zip
           if-no-files-found: error
           retention-days: 7
