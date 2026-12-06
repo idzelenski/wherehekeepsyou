@@ -208,6 +208,10 @@ func _test_imported_models() -> bool:
 			var inspect_model := packed_scene.instantiate()
 			print("=== IMPORTED MODEL TREE: ", asset_path, " ===")
 			inspect_model.print_tree_pretty()
+			for mesh_node in inspect_model.find_children("*", "MeshInstance3D", true, false):
+				var mesh_instance := mesh_node as MeshInstance3D
+				if mesh_instance.mesh != null:
+					print("MODEL_MESH ", asset_path, " | ", mesh_instance.name, " | pos=", mesh_instance.position, " | aabb=", mesh_instance.mesh.get_aabb())
 			inspect_model.free()
 
 	var stalker_scene := load("res://assets/models/blind_stalker.glb") as PackedScene
