@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.23 — Prison-cell collision, layout and atmosphere pass
+- Closed the visible gap around the imported steel exit door: the north-wall plaster panels now overlap the door-frame bounds slightly, and the jamb collision stays continuous.
+- Replaced the modern three-door wardrobe with the imported antique two-door Grab3D wardrobe, including its original worn finish and cobweb detail. Each leaf is its own AnimatableBody3D with a fitted solid collision shape.
+- The player can physically walk through the opened wardrobe doors. The capsule narrows before entry and stays physical; movement remains enabled inside. Aimed E from inside only opens both doors and never teleports or pushes the player. The player then walks out manually.
+- Added real raycast checks for both closed wardrobe leaves, including the right-hand door, so neither can be passed through without opening it.
+- Repositioned the wardrobe within a few centimetres of the east wall and the drawer chest within a few centimetres of the west wall, without embedding either model in the plaster.
+- Replaced the wide drawer interaction volumes with tight targets attached to each moving assembly. Runtime point-query checks require every drawer target to resolve to exactly one drawer, preventing one reticle hit from opening a neighbour.
+- Replaced the old approximate bed box with a collision volume calculated from the combined bounds of every imported bed mesh (frame, mattress and pillow), with only a small safety margin.
+- Split the toilet and sink back into separate imported Kenney models, positioned on separate wall sections with a deliberate gap and individual non-overlapping collision volumes.
+- Kept exactly one barred window, on the wall opposite the exit door. All other wall sections use externally sourced ambientCG plaster/concrete textures.
+- Darkened the blood decal tint, reduced ambient fill and ceiling-light output, and kept the room's lighting local and restrained for a much darker horror mood.
+- Added regression checks for wall/door seams, furniture wall clearance, exact bed bounds, sanitary fixture overlap, independent drawer targets, wardrobe movement/exit and both wardrobe door collisions.
+
 ## 0.1.22 — Imported prison cell assets and revised interactions
 - Replaced visible cell wall sections with imported Vinish.dev prison wall models; the collision volumes remain independent and solid.
 - Replaced the cell door with the imported steel prison door. A broad E target gives a locked-door rattle before lockpicking; the exact keyhole has its own right-click target.
