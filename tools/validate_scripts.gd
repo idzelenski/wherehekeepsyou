@@ -164,6 +164,35 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 
+		var imported_louver_root := wardrobe_leaf.get_node_or_null("WardrobeDoorPivot/ImportedLouveredLeaf") as Node3D
+		var imported_louver_parts := imported_louver_root.find_child("Louver", true, false) as Node3D if imported_louver_root != null else null
+		if imported_louver_parts == null:
+			push_error("Wardrobe center leaf is not the imported louvered door model.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+		var eye_blade_repositioned := false
+		var old_eye_blade_still_present := false
+		var visible_louver_blades := 0
+		for blade_node in imported_louver_parts.find_children("*", "MeshInstance3D", true, false):
+			var blade := blade_node as MeshInstance3D
+			if str(blade.name).begins_with("Ventilation | angled blade"):
+				visible_louver_blades += 1
+				if absf(blade.position.y - 1.035) < 0.02:
+					eye_blade_repositioned = true
+				if absf(blade.position.y - 1.585539) < 0.015:
+					old_eye_blade_still_present = true
+		if not eye_blade_repositioned or old_eye_blade_still_present or visible_louver_blades < 20:
+			push_error("Wardrobe eye slit is not a real opening at eye height in the imported louver geometry.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+		if absf(float(wardrobe_leaf.get_meta("eye_level_view_slit_y", 0.0)) - 1.62) > 0.01:
+			push_error("Wardrobe eye slit metadata is not at the player's eye height.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+
 	var live_player := game_instance.get("player") as CharacterBody3D
 	var live_stalker := game_instance.get("stalker") as CharacterBody3D
 	if live_player == null or live_stalker == null:
