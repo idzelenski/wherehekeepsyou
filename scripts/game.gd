@@ -393,14 +393,26 @@ func _create_prison_drawers(position: Vector3) -> void:
 			if part_name.begins_with("Drawer %d |" % index) or part_name == finger_hole_name:
 				part.reparent(pivot, true)
 
-		var drawer_area_position := cabinet.to_global(Vector3(0.0, drawer_heights[index], 0.28))
-		var area := _create_interactable("drawer", drawer_area_position, Vector3(0.62, 0.205, 0.16), "Ящик %d" % (index + 1))
-		area.rotation.y = PI * 0.5
-		area.add_to_group("prison_drawer")
+		# The target is a child of the moving drawer pivot, so it follows the actual face as it opens.
+		var area := Area3D.new()
+		area.set_script(INTERACTABLE_SCRIPT)
+		area.name = "DrawerInteraction%d" % index
+		area.position = Vector3(0.0, drawer_heights[index], 0.29)
+		area.collision_layer = 2
+		area.collision_mask = 0
+		area.set("kind", "drawer")
+		area.set("title", "Ящик %d" % (index + 1))
 		area.set("drawer_visual", pivot)
 		area.set("drawer_closed_position", pivot.position)
 		area.set("drawer_contains_lockpick", index == random_lockpick_drawer)
 		area.set("game_manager", self)
+		area.add_to_group("prison_drawer")
+		pivot.add_child(area)
+		var drawer_target := CollisionShape3D.new()
+		var drawer_target_box := BoxShape3D.new()
+		drawer_target_box.size = Vector3(0.62, 0.205, 0.16)
+		drawer_target.shape = drawer_target_box
+		area.add_child(drawer_target)
 
 	# The downloaded chest has five complete drawers; the fifth is intentionally omitted from this four-drawer puzzle.
 	for part in original_parts:
