@@ -20,7 +20,8 @@ var current_visual_animation := ""
 var navigation_grid: AStarGrid2D = AStarGrid2D.new()
 var navigation_ready: bool = false
 var navigation_refresh_timer: float = 0.0
-const NAV_CELLS: int = 33
+const NAV_CELLS_X: int = 53
+const NAV_CELLS_Z: int = 33
 const NAV_CELL_SIZE: float = 0.625
 const NAV_OFFSET: float = -10.0
 
@@ -34,11 +35,26 @@ func set_visual_model(model: Node3D) -> void:
 func _update_visual_animation(animation_name: String) -> void:
 	if not is_instance_valid(visual_animation_player):
 		return
-	if current_visual_animation == animation_name:
-		return
-	if visual_animation_player.has_animation(animation_name):
-		visual_animation_player.play(animation_name, 0.18)
-		current_visual_animation = animation_name
+	var candidates: Array[String] = []
+	match animation_name.to_lower():
+		"idle":
+			candidates = ["Idle", "idle"]
+		"walk":
+			candidates = ["Walk", "walk"]
+		"sprint", "run":
+			candidates = ["Run", "run", "Sprint", "sprint"]
+		"attack":
+			candidates = ["Attack", "attack"]
+		"roar":
+			candidates = ["Roar", "roar"]
+		"die", "death":
+			candidates = ["Die", "die", "Death", "death"]
+	for candidate in candidates:
+		if visual_animation_player.has_animation(candidate):
+			if current_visual_animation != candidate:
+				visual_animation_player.play(candidate, 0.18)
+				current_visual_animation = candidate
+			return
 
 func _ready() -> void:
 	match GameState.difficulty:
@@ -78,7 +94,7 @@ func _build_navigation_grid() -> void:
 	if not is_inside_tree() or target == null:
 		return
 
-	navigation_grid.region = Rect2i(0, 0, NAV_CELLS, NAV_CELLS)
+	navigation_grid.region = Rect2i(0, 0, NAV_CELLS_X, NAV_CELLS_Z)
 	navigation_grid.cell_size = Vector2(NAV_CELL_SIZE, NAV_CELL_SIZE)
 	navigation_grid.offset = Vector2(NAV_OFFSET, NAV_OFFSET)
 	navigation_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
@@ -94,8 +110,8 @@ func _build_navigation_grid() -> void:
 	query.exclude = [get_rid(), target.get_rid()]
 
 	var space_state := get_world_3d().direct_space_state
-	for x in range(NAV_CELLS):
-		for z in range(NAV_CELLS):
+	for x in range(NAV_CELLS_X):
+		for z in range(NAV_CELLS_Z):
 			var cell := Vector2i(x, z)
 			var world_x := NAV_OFFSET + (float(x) + 0.5) * NAV_CELL_SIZE
 			var world_z := NAV_OFFSET + (float(z) + 0.5) * NAV_CELL_SIZE
@@ -113,8 +129,8 @@ func _world_to_navigation_cell(world_position: Vector3) -> Vector2i:
 	var cell_x := floori((world_position.x - NAV_OFFSET) / NAV_CELL_SIZE)
 	var cell_z := floori((world_position.z - NAV_OFFSET) / NAV_CELL_SIZE)
 	return Vector2i(
-		clampi(cell_x, 0, NAV_CELLS - 1),
-		clampi(cell_z, 0, NAV_CELLS - 1)
+		clampi(cell_x, 0, NAV_CELLS_X - 1),
+		clampi(cell_z, 0, NAV_CELLS_Z - 1)
 	)
 
 func _nearest_walkable_cell(requested_cell: Vector2i) -> Vector2i:
