@@ -77,7 +77,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
-            git add assets/models/blind_stalker.glb assets/models/prison_bed.glb assets/models/prison_toilet.glb assets/models/prison_sink.glb assets/models/prison_cell_wall.glb assets/models/prison_cell_door.glb assets/models/prison_toilet_sink.glb assets/models/haunted_portrait.glb assets/models/prison_wardrobe.glb assets/models/prison_drawer_chest.glb assets/models/louvered_utility_door.glb assets/models/old_wardrobe.glb assets/models/prison_toilet_sink_cc0.glb assets/textures
+            git add assets/models/blind_stalker.glb assets/models/prison_bed.glb assets/models/prison_toilet.glb assets/models/prison_sink.glb assets/models/prison_cell_wall.glb assets/models/prison_cell_door.glb assets/models/prison_toilet_sink.glb assets/models/haunted_portrait.glb assets/models/prison_wardrobe.glb assets/models/prison_drawer_chest.glb assets/models/louvered_utility_door.glb assets/models/old_wardrobe.glb assets/textures
             if ! git diff --cached --quiet; then
               git commit -m "Add licensed Stalker and CC0 horror-house textures"
               git push origin HEAD:main
