@@ -7,7 +7,7 @@
 - Replaced the Stalker's capsule placeholder visuals with the animated zombie model; idle, walk and sprint animations follow its AI state.
 - Fixed floating collectibles: initial items and dropped items now raycast to the nearest valid floor/table surface and align their mesh and pickup volume to that surface.
 - Added visible first-person item models for the key, fuses, archive card and case file, with pickup/drop scaling and subtle movement bob; the hand model is hidden while hiding.
-- Added automated checks for GLB imports and zombie animations, first-person item visuals on the live gameplay player, five collectible spawns, floor drops and desk-top drops.
+- Added automated checks for GLB imports and zombie animations, first-person item visuals on the live gameplay player, five collectible spawns, and realistic hand-height drops to the floor and desk top (ignoring the ceiling).
 - Grounded the fuse mesh to its actual 0.328 m model height so it rests on the surface instead of floating above it.
 - Updated the build workflow to package the complete 0.1.9 project and validate model imports before gameplay tests.
 

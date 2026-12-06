@@ -97,13 +97,13 @@ func _run_scene_collision_tests() -> void:
 				quit(1)
 				return
 
-	var floor_drop: Vector3 = game_instance.call("spawn_dropped_item", "fuse", "Test floor fuse", Vector3(0.0, 4.0, 0.0))
-	if floor_drop.y < 0.18 or floor_drop.y > 0.29:
+	var floor_drop: Vector3 = game_instance.call("spawn_dropped_item", "fuse", "Test floor fuse", Vector3(0.0, 1.5, 0.0))
+	if floor_drop.y < 0.14 or floor_drop.y > 0.18:
 		push_error("Dropped item did not settle on the floor: %.3f" % floor_drop.y)
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	var desk_drop: Vector3 = game_instance.call("spawn_dropped_item", "fuse", "Test desk fuse", Vector3(1.0, 4.0, 6.0))
+	var desk_drop: Vector3 = game_instance.call("spawn_dropped_item", "fuse", "Test desk fuse", Vector3(1.0, 1.5, 6.0))
 	if desk_drop.y < 1.20 or desk_drop.y > 1.40:
 		push_error("Dropped item did not settle on the lobby desk: %.3f" % desk_drop.y)
 		await _cleanup_collision_test(null, game_instance)
