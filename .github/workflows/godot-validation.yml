@@ -63,11 +63,15 @@ jobs:
           download_material WoodFloor003 wood_floor
           download_material Concrete036 concrete
           download_material Fabric022 carpet
+          curl -L --fail --retry 3 'https://3d-api.freegameui.net/files/materials/metal-hvac-louver-vent-matte-gray/4f7cc8dd689e/map_basecolor.png?dl=1' -o assets/textures/wardrobe_louver_basecolor.png
+          curl -L --fail --retry 3 'https://3d-api.freegameui.net/files/decals/blood-pool-small-skin-forming-pigment-night-20261011/ce5f6b40c951/image.png?dl=1' -o assets/textures/blood_pool_decal.png
           test -s assets/textures/plaster_color.jpg
           test -s assets/textures/cell_floor_color.jpg
           test -s assets/textures/wood_floor_color.jpg
           test -s assets/textures/concrete_color.jpg
           test -s assets/textures/carpet_color.jpg
+          test -s assets/textures/wardrobe_louver_basecolor.png
+          test -s assets/textures/blood_pool_decal.png
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
