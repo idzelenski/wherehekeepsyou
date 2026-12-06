@@ -156,8 +156,10 @@ func _build_materials_from_textures() -> void:
 
 func _build_ground_floor() -> void:
 	# Full replacement floor plan: central north-south hall + a cross-corridor.
-	# Four large wings open onto the corridor; no room-to-room chain.
-	_add_static_box("GroundFloorSlab", Vector3(0.0, -0.18, 5.0), Vector3(40.0, 0.36, 36.0), mat_floor)
+	_add_static_box("GroundFloorWest", Vector3(-10.8, -0.18, 5.0), Vector3(18.4, 0.36, 36.0), mat_floor)
+	_add_static_box("GroundFloorEast", Vector3(10.8, -0.18, 5.0), Vector3(18.4, 0.36, 36.0), mat_floor)
+	_add_static_box("GroundFloorNorth", Vector3(0.0, -0.18, -10.0), Vector3(3.2, 0.36, 6.0), mat_floor)
+	_add_static_box("GroundFloorSouth", Vector3(0.0, -0.18, 20.0), Vector3(3.2, 0.36, 6.0), mat_floor)
 	_add_static_box("GroundCeiling", Vector3(0.0, 3.2, 5.0), Vector3(40.0, 0.25, 36.0), mat_ceiling)
 	_add_static_box("GroundWestOuterWall", Vector3(-20.0, 1.5, 5.0), Vector3(0.3, 3.0, 36.0), mat_wall)
 	_add_static_box("GroundEastOuterWall", Vector3(20.0, 1.5, 5.0), Vector3(0.3, 3.0, 36.0), mat_wall)
@@ -165,36 +167,32 @@ func _build_ground_floor() -> void:
 	_add_static_box("GroundNorthOuterWallRight", Vector3(17.0, 1.5, -13.0), Vector3(6.0, 3.0, 0.3), mat_wall)
 	_add_static_box("GroundSouthOuterWall", Vector3(0.0, 1.5, 23.0), Vector3(40.0, 3.0, 0.3), mat_wall)
 
-	# Main corridor walls, interrupted by the cross-corridor opening.
+	# Main corridor walls leave the central cross-corridor completely open.
 	_add_static_box("MainHallWestNorth", Vector3(-1.8, 1.5, -7.5), Vector3(0.25, 3.0, 11.0), mat_wall)
 	_add_static_box("MainHallWestSouth", Vector3(-1.8, 1.5, 12.5), Vector3(0.25, 3.0, 21.0), mat_wall)
 	_add_static_box("MainHallEastNorth", Vector3(1.8, 1.5, -7.5), Vector3(0.25, 3.0, 11.0), mat_wall)
 	_add_static_box("MainHallEastSouth", Vector3(1.8, 1.5, 12.5), Vector3(0.25, 3.0, 21.0), mat_wall)
-	# Cross corridor walls are kept clear at the junction with the main hall.
 	_add_static_box("CrossHallNorthWest", Vector3(-11.0, 1.5, -1.8), Vector3(18.0, 3.0, 0.25), mat_wall)
 	_add_static_box("CrossHallNorthEast", Vector3(11.0, 1.5, -1.8), Vector3(18.0, 3.0, 0.25), mat_wall)
 	_add_static_box("CrossHallSouthWest", Vector3(-11.0, 1.5, 1.8), Vector3(18.0, 3.0, 0.25), mat_wall)
 	_add_static_box("CrossHallSouthEast", Vector3(11.0, 1.5, 1.8), Vector3(18.0, 3.0, 0.25), mat_wall)
 
-	# Four wings, each with a separate corridor-facing door.
-	_add_static_box("NWRoomSouthWallLeft", Vector3(-15.0, 1.5, -3.0), Vector3(10.0, 3.0, 0.25), mat_wall)
-	_add_static_box("NWRoomSouthWallRight", Vector3(-5.0, 1.5, -3.0), Vector3(6.0, 3.0, 0.25), mat_wall)
-	_add_static_box("NERoomSouthWallLeft", Vector3(5.0, 1.5, -3.0), Vector3(6.0, 3.0, 0.25), mat_wall)
-	_add_static_box("NERoomSouthWallRight", Vector3(15.0, 1.5, -3.0), Vector3(10.0, 3.0, 0.25), mat_wall)
-	_add_static_box("SWRoomNorthWallLeft", Vector3(-15.0, 1.5, 3.0), Vector3(10.0, 3.0, 0.25), mat_wall)
-	_add_static_box("SWRoomNorthWallRight", Vector3(-5.0, 1.5, 3.0), Vector3(6.0, 3.0, 0.25), mat_wall)
-	_add_static_box("SERoomNorthWallLeft", Vector3(5.0, 1.5, 3.0), Vector3(6.0, 3.0, 0.25), mat_wall)
-	_add_static_box("SERoomNorthWallRight", Vector3(15.0, 1.5, 3.0), Vector3(10.0, 3.0, 0.25), mat_wall)
+	# Four separate rooms open directly onto the cross-corridor.
+	_add_static_box("NWRoomSouthLeft", Vector3(-15.0, 1.5, -3.0), Vector3(10.0, 3.0, 0.25), mat_wall)
+	_add_static_box("NWRoomSouthRight", Vector3(-5.0, 1.5, -3.0), Vector3(6.0, 3.0, 0.25), mat_wall)
+	_add_static_box("NERoomSouthLeft", Vector3(5.0, 1.5, -3.0), Vector3(6.0, 3.0, 0.25), mat_wall)
+	_add_static_box("NERoomSouthRight", Vector3(15.0, 1.5, -3.0), Vector3(10.0, 3.0, 0.25), mat_wall)
+	_add_static_box("SWRoomNorthLeft", Vector3(-15.0, 1.5, 3.0), Vector3(10.0, 3.0, 0.25), mat_wall)
+	_add_static_box("SWRoomNorthRight", Vector3(-5.0, 1.5, 3.0), Vector3(6.0, 3.0, 0.25), mat_wall)
+	_add_static_box("SERoomNorthLeft", Vector3(5.0, 1.5, 3.0), Vector3(6.0, 3.0, 0.25), mat_wall)
+	_add_static_box("SERoomNorthRight", Vector3(15.0, 1.5, 3.0), Vector3(10.0, 3.0, 0.25), mat_wall)
 	_create_door(Vector3(-10.0, 1.1, -3.0), Vector3(1.6, 2.2, 0.18), "door", "key", "Кладовая")
 	_create_door(Vector3(10.0, 1.1, -3.0), Vector3(1.6, 2.2, 0.18), "door", "archive_pass", "Архив")
 	_create_door(Vector3(-10.0, 1.1, 3.0), Vector3(1.6, 2.2, 0.18), "door", "", "Столовая")
 	_create_door(Vector3(10.0, 1.1, 3.0), Vector3(1.6, 2.2, 0.18), "door", "", "Гостиная")
-
-	# Main exit and front entry.
-	_create_door(Vector3(0.0, 1.1, -13.0), Vector3(2.4, 2.2, 0.18), "exit", "", "Главный выход")
 	_create_door(Vector3(0.0, 1.1, 23.0), Vector3(2.4, 2.2, 0.18), "door", "", "Парадный вход")
+	_create_door(Vector3(0.0, 1.1, -13.0), Vector3(2.4, 2.2, 0.18), "exit", "", "Главный выход")
 
-	# Purposeful room dressing; clear circulation lanes are left from each door.
 	_add_model_box("StoreShelving", Vector3(-16.5, 0.0, -9.0), Vector3(0.75, 1.9, 0.85), MODEL_BOOKCASE, 2.0, Vector3(0.2, 0.0, -0.125))
 	_add_model_box("StoreCrates", Vector3(-6.0, 0.0, -9.0), Vector3(0.85, 0.95, 0.85), MODEL_BOX, 3.2, Vector3(0.10625, 0.0, -0.10625))
 	_add_model_box("ArchiveDesk", Vector3(14.5, 0.0, -9.0), Vector3(2.0, 1.0, 1.0), MODEL_DESK, 2.5, Vector3(0.355, 0.0, -0.185))
@@ -215,6 +213,8 @@ func _build_ground_floor() -> void:
 	_add_blood_pool("ArchiveBlood", Vector3(12.5, 0.0, -6.5), Vector2(0.9, 0.6))
 	_create_fusebox(Vector3(18.8, 1.25, -9.0))
 	_create_hide_spot(Vector3(17.5, 0.0, 16.0))
+	_add_corridor_stairs("StairsToUpper", 0.0, 13.0, 0.0, 3.2, 12, -1.0)
+	_add_corridor_stairs("StairsToBasement", 0.0, -4.0, 0.0, -3.2, 12, -1.0)
 	_add_wall_light(Vector3(0.0, 2.55, 10.0), 0.48)
 	_add_wall_light(Vector3(0.0, 2.55, -5.0), 0.36)
 	_add_wall_light(Vector3(-14.5, 2.55, 10.0), 0.32)
