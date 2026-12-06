@@ -69,7 +69,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 5. Add co-op for two players, capture/rescue flow and cooperative interactions.
 6. Add several endings and campaign progression.
 
-- The distributable ZIP must contain a single `Where_He_Keeps_You/` folder at its root, not a ZIP nested inside another ZIP.
+- The downloadable GitHub Actions artifact must contain the `Where_He_Keeps_You/` project folder directly at its root; do not upload a pre-zipped project that creates a ZIP inside the artifact ZIP.
 - Build geometry and gameplay first; defer full texture work until a later art pass.
 
 ## Working constraints
