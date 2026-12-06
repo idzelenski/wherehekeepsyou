@@ -156,6 +156,7 @@ func _toggle_wardrobe(player) -> void:
 		player.show_hint("Шкаф недоступен.")
 		return
 	var local_player_position: Vector3 = wardrobe_body.to_local(player.global_position)
+	print("WARDROBE_LOCAL_PLAYER ", local_player_position, " radius=", (player.get("body_collision") as CollisionShape3D).shape.radius if (player.get("body_collision") as CollisionShape3D).shape is CapsuleShape3D else -1.0, " root=", wardrobe_body.global_transform)
 	# A 0.25 m radius capsule must fit between the open door plane, back panel and side walls.
 	if local_player_position.z < -0.06 or local_player_position.z > 0.06 or absf(local_player_position.x) > 0.30:
 		player.show_hint("Сначала полностью зайди внутрь шкафа.")
