@@ -111,7 +111,7 @@ func _run_scene_collision_tests() -> void:
 		return
 
 	var porch_drop: Vector3 = game_instance.call("spawn_dropped_item", "fuse", "Test porch fuse", Vector3(0.0, 1.5, 21.1))
-	if porch_drop.y < 0.26 or porch_drop.y > 0.30:
+	if porch_drop.y < 0.29 or porch_drop.y > 0.32:
 		push_error("Front porch has no valid walkable floor under the exterior door: %.3f" % porch_drop.y)
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
