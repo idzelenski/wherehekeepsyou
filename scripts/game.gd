@@ -107,7 +107,9 @@ func _build_level() -> void:
 	# The east perimeter is split around the new passage into the isolation block.
 	_add_static_box("EastOuterWallNorth", Vector3(10.6, 1.5, -5.775), Vector3(0.35, 3.0, 10.45), mat_wall)
 	_add_static_box("EastOuterWallSouth", Vector3(10.6, 1.5, 5.975), Vector3(0.35, 3.0, 10.05), mat_wall)
-	_add_static_box("SouthOuterWall", Vector3(0, 1.5, 10.9), Vector3(21.2, 3.0, 0.35), mat_wall)
+	# Leave a centered opening from the lobby into the new entrance hall.
+	_add_static_box("SouthOuterWallLeft", Vector3(-5.925, 1.5, 10.9), Vector3(9.35, 3.0, 0.35), mat_wall)
+	_add_static_box("SouthOuterWallRight", Vector3(5.925, 1.5, 10.9), Vector3(9.35, 3.0, 0.35), mat_wall)
 	_add_static_box("NorthWallLeft", Vector3(-6.0, 1.5, -10.85), Vector3(9.2, 3.0, 0.35), mat_wall)
 	_add_static_box("NorthWallRight", Vector3(6.0, 1.5, -10.85), Vector3(9.2, 3.0, 0.35), mat_wall)
 
@@ -170,6 +172,27 @@ func _build_level() -> void:
 
 	# Keep the original route lit first, then illuminate the new wing.
 	_build_isolation_wing()
+	_build_entrance_hall()
+
+func _build_entrance_hall() -> void:
+	# A compact entrance vestibule extends south from the original lobby.
+	# Its own shell and floor keep the existing playable rooms unchanged.
+	_add_static_box("EntranceHallFloor", Vector3(0.0, -0.18, 15.0), Vector3(10.4, 0.36, 8.2), mat_floor)
+	_add_static_box("EntranceHallCeiling", Vector3(0.0, 3.2, 15.0), Vector3(10.4, 0.25, 8.2), mat_ceiling)
+	_add_static_box("EntranceHallWestWall", Vector3(-5.2, 1.5, 15.0), Vector3(0.25, 3.0, 8.2), mat_wall)
+	_add_static_box("EntranceHallEastWall", Vector3(5.2, 1.5, 15.0), Vector3(0.25, 3.0, 8.2), mat_wall)
+	_add_static_box("EntranceHallSouthWallLeft", Vector3(-3.15, 1.5, 19.1), Vector3(4.1, 3.0, 0.25), mat_wall)
+	_add_static_box("EntranceHallSouthWallRight", Vector3(3.15, 1.5, 19.1), Vector3(4.1, 3.0, 0.25), mat_wall)
+
+	_create_door(Vector3(0.0, 1.1, 10.9), Vector3(2.5, 2.2, 0.18), "door", "", "Вестибюль")
+	_create_door(Vector3(0.0, 1.1, 19.1), Vector3(2.5, 2.2, 0.18), "door", "", "Парадный вход")
+
+	# Furnish the vestibule with existing lightweight imported props.
+	_add_model_box("EntranceHallBench", Vector3(-3.75, 0.0, 15.2), Vector3(1.35, 0.82, 0.62), MODEL_DESK, 1.25, Vector3(0.355, 0.0, -0.185), PI * 0.5)
+	_add_model_box("EntranceHallCabinet", Vector3(3.85, 0.0, 16.0), Vector3(0.62, 1.9, 0.85), MODEL_BOOKCASE, 2.0, Vector3(0.2, 0.0, -0.125), -PI * 0.5)
+	_add_model_box("EntranceHallChair", Vector3(2.85, 0.0, 13.3), Vector3(0.52, 0.95, 0.52), MODEL_CHAIR, 1.8, Vector3(0.1, 0.0, -0.1))
+	_add_wall_light(Vector3(-4.95, 2.55, 13.0), 0.28)
+	_add_wall_light(Vector3(4.95, 2.55, 17.0), 0.28)
 
 func _build_isolation_wing() -> void:
 	_add_static_box("IsolationBlockFloor", Vector3(16.4, -0.18, 0.2), Vector3(11.6, 0.36, 14.2), mat_floor)
@@ -597,7 +620,7 @@ func _spawn_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(PLAYER_SCRIPT)
-	player.position = Vector3(0, 0.03, 8.3)
+	player.position = Vector3(0, 0.03, 15.8)
 	add_child(player)
 	player.set("game_manager", self)
 	player.connect("item_collected", _on_item_collected)
