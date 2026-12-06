@@ -1,0 +1,503 @@
+extends Node3D
+
+const PLAYER_SCRIPT := preload("res://scripts/player_controller.gd")
+const INTERACTABLE_SCRIPT := preload("res://scripts/interactable.gd")
+const STALKER_SCRIPT := preload("res://scripts/stalker.gd")
+
+var player
+var stalker
+var exit_powered := false
+var objective_label: Label
+var inventory_label: Label
+var prompt_label: Label
+var hint_label: Label
+var stamina_bar: ProgressBar
+var overlay: Control
+var overlay_title: Label
+var overlay_message: Label
+var resume_button: Button
+var retry_button: Button
+var hint_time_left := 0.0
+var world_lights: Array[OmniLight3D] = []
+
+var mat_floor: StandardMaterial3D
+var mat_wall: StandardMaterial3D
+var mat_ceiling: StandardMaterial3D
+var mat_door: StandardMaterial3D
+var mat_wood: StandardMaterial3D
+var mat_metal: StandardMaterial3D
+var mat_item: StandardMaterial3D
+var mat_dark: StandardMaterial3D
+
+func _ready() -> void:
+	add_to_group("game_manager")
+	_create_materials()
+	_build_environment()
+	_build_level()
+	_spawn_player()
+	_spawn_stalker()
+	_build_hud()
+	_update_objective()
+	_show_hint("Найди ключ. Не шуми без необходимости.", 4.0)
+
+func _create_materials() -> void:
+	mat_floor = _material(Color("#202a26"), 0.95)
+	mat_wall = _material(Color("#39433d"), 0.92)
+	mat_ceiling = _material(Color("#1a211e"), 1.0)
+	mat_door = _material(Color("#302a24"), 0.9)
+	mat_wood = _material(Color("#483a2d"), 0.9)
+	mat_metal = _material(Color("#4a5550"), 0.68)
+	mat_item = _material(Color("#bd9b55"), 0.48)
+	mat_dark = _material(Color("#101512"), 0.95)
+
+func _material(color: Color, roughness: float) -> StandardMaterial3D:
+	var result := StandardMaterial3D.new()
+	result.albedo_color = color
+	result.roughness = roughness
+	return result
+
+func _build_environment() -> void:
+	var world_environment := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color("#050908")
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("#8b9b8e")
+	environment.ambient_light_energy = 0.22 if GameState.modifiers.get("dark_night", false) else 0.38
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.fog_enabled = true
+	environment.fog_light_color = Color("#18231e")
+	environment.fog_density = 0.012
+	world_environment.environment = environment
+	add_child(world_environment)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation = Vector3(deg_to_rad(-58), deg_to_rad(-28), 0)
+	sun.light_color = Color("#b9c9b8")
+	sun.light_energy = 0.08
+	sun.shadow_enabled = false
+	add_child(sun)
+
+func _build_level() -> void:
+	_add_static_box("MainFloor", Vector3(0, -0.18, 0), Vector3(21.2, 0.36, 22.0), mat_floor)
+	_add_static_box("Ceiling", Vector3(0, 3.2, 0), Vector3(21.2, 0.25, 22.0), mat_ceiling)
+
+	# Exterior shell.
+	_add_static_box("WestOuterWall", Vector3(-10.6, 1.5, 0), Vector3(0.35, 3.0, 22.0), mat_wall)
+	_add_static_box("EastOuterWall", Vector3(10.6, 1.5, 0), Vector3(0.35, 3.0, 22.0), mat_wall)
+	_add_static_box("SouthOuterWall", Vector3(0, 1.5, 10.9), Vector3(21.2, 3.0, 0.35), mat_wall)
+	_add_static_box("NorthWallLeft", Vector3(-6.0, 1.5, -10.85), Vector3(9.2, 3.0, 0.35), mat_wall)
+	_add_static_box("NorthWallRight", Vector3(6.0, 1.5, -10.85), Vector3(9.2, 3.0, 0.35), mat_wall)
+
+	# Corridor walls and two side rooms.
+	_add_static_box("CorridorWestA", Vector3(-2.4, 1.5, -7.8), Vector3(0.25, 3.0, 5.6), mat_wall)
+	_add_static_box("CorridorWestB", Vector3(-2.4, 1.5, 3.6), Vector3(0.25, 3.0, 14.0), mat_wall)
+	_add_static_box("CorridorEastA", Vector3(2.4, 1.5, -9.0), Vector3(0.25, 3.0, 3.2), mat_wall)
+	_add_static_box("CorridorEastB", Vector3(2.4, 1.5, 2.4), Vector3(0.25, 3.0, 16.4), mat_wall)
+
+	# Storage room behind the key door.
+	_add_static_box("StorageNorthWall", Vector3(-6.5, 1.5, -6.0), Vector3(8.2, 3.0, 0.25), mat_wall)
+	_add_static_box("StorageSouthWall", Vector3(-6.5, 1.5, -2.4), Vector3(8.2, 3.0, 0.25), mat_wall)
+	_add_static_box("UtilityNorthWall", Vector3(6.5, 1.5, -8.0), Vector3(8.2, 3.0, 0.25), mat_wall)
+	_add_static_box("UtilitySouthWall", Vector3(6.5, 1.5, -5.0), Vector3(8.2, 3.0, 0.25), mat_wall)
+
+	_create_door(Vector3(-2.4, 1.1, -4.2), Vector3(0.18, 2.2, 1.5), "door", "key", "Кладовая")
+	_create_door(Vector3(2.4, 1.1, -6.6), Vector3(0.18, 2.2, 1.5), "door", "", "Техническая дверь")
+	_create_door(Vector3(0, 1.1, -10.85), Vector3(2.5, 2.2, 0.18), "exit", "", "Главный выход")
+
+	# Furniture and details.
+	_add_static_box("LobbyDesk", Vector3(1.0, 0.55, 6.0), Vector3(1.8, 1.1, 0.9), mat_wood)
+	_add_static_box("LobbyDeskTop", Vector3(1.0, 1.13, 6.0), Vector3(2.0, 0.12, 1.0), mat_wood)
+	_add_static_box("StorageShelf", Vector3(-8.8, 1.0, -4.2), Vector3(0.45, 2.0, 2.6), mat_wood)
+	_add_static_box("StorageCrates", Vector3(-5.3, 0.45, -5.1), Vector3(1.1, 0.9, 0.9), mat_wood)
+	_add_static_box("UtilityCabinet", Vector3(8.7, 1.1, -6.5), Vector3(0.55, 2.2, 1.8), mat_metal)
+	_add_static_box("CorridorCabinet", Vector3(-1.3, 0.75, 0.5), Vector3(0.8, 1.5, 0.65), mat_metal)
+
+	_create_item(Vector3(1.0, 1.35, 6.0), "key", "Старый ключ", Color("#d8ae5b"))
+	_create_item(Vector3(-6.4, 1.0, -4.2), "fuse", "Предохранитель", Color("#9dbb9a"))
+	_create_fusebox(Vector3(4.0, 1.25, -6.55))
+	_create_hide_spot(Vector3(8.7, 0.0, -6.55))
+
+	_add_wall_light(Vector3(0, 2.65, 5.0), 0.55)
+	_add_wall_light(Vector3(0, 2.65, -1.5), 0.42)
+	_add_wall_light(Vector3(0, 2.65, -7.4), 0.38)
+	_add_wall_light(Vector3(-6.5, 2.55, -4.2), 0.32)
+	_add_wall_light(Vector3(6.5, 2.55, -6.5), 0.32)
+
+func _add_static_box(box_name: String, position: Vector3, size: Vector3, material: Material) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = box_name
+	body.position = position
+	add_child(body)
+	var mesh := MeshInstance3D.new()
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = size
+	mesh.mesh = box_mesh
+	mesh.material_override = material
+	body.add_child(mesh)
+	var shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = size
+	shape.shape = box_shape
+	body.add_child(shape)
+	return body
+
+func _create_door(position: Vector3, size: Vector3, kind: String, required_item: String, door_title: String) -> void:
+	var body := StaticBody3D.new()
+	body.position = position
+	add_child(body)
+	var visual := Node3D.new()
+	body.add_child(visual)
+	var mesh := MeshInstance3D.new()
+	var door_mesh := BoxMesh.new()
+	door_mesh.size = size
+	mesh.mesh = door_mesh
+	mesh.material_override = mat_door
+	visual.add_child(mesh)
+	var shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = size
+	shape.shape = box_shape
+	body.add_child(shape)
+
+	var area_size := Vector3(2.2, 1.9, 2.0)
+	if absf(size.z) > absf(size.x):
+		area_size = Vector3(2.0, 1.9, 2.2)
+	var area := _create_interactable(kind, position, area_size, door_title)
+	area.set("required_item", required_item)
+	area.set("blocking_shape", shape)
+	area.set("door_visual", visual)
+	area.set("game_manager", self)
+
+func _create_item(position: Vector3, item_id: String, item_title: String, glow_color: Color) -> void:
+	var area := _create_interactable("item", position, Vector3(0.9, 0.9, 0.9), item_title)
+	area.set("item_id", item_id)
+	var mesh := MeshInstance3D.new()
+	var item_mesh := BoxMesh.new()
+	item_mesh.size = Vector3(0.24, 0.13, 0.36) if item_id == "key" else Vector3(0.18, 0.42, 0.18)
+	mesh.mesh = item_mesh
+	var material := _material(glow_color, 0.4)
+	material.emission_enabled = true
+	material.emission = glow_color * 0.28
+	mesh.material_override = material
+	mesh.position.y = 0.12
+	area.add_child(mesh)
+
+func _create_fusebox(position: Vector3) -> void:
+	var area := _create_interactable("fusebox", position, Vector3(1.6, 1.8, 1.2), "Электрощиток")
+	area.set("game_manager", self)
+	var panel := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.65, 0.9, 0.18)
+	panel.mesh = mesh
+	panel.material_override = mat_metal
+	area.add_child(panel)
+	panel.position.z = 0.28
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color("#b45f4d")
+	lamp.light_energy = 0.35
+	lamp.omni_range = 2.5
+	lamp.shadow_enabled = false
+	lamp.position = Vector3(0, 0.25, 0.5)
+	area.add_child(lamp)
+
+func _create_hide_spot(position: Vector3) -> void:
+	var area := _create_interactable("hide", position, Vector3(1.6, 2.0, 1.5), "Шкаф")
+	var locker := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(1.0, 2.0, 0.75)
+	locker.mesh = mesh
+	locker.material_override = mat_metal
+	area.add_child(locker)
+	locker.position.z = -0.2
+
+func _create_interactable(kind: String, position: Vector3, size: Vector3, title: String) -> Area3D:
+	var area := Area3D.new()
+	area.set_script(INTERACTABLE_SCRIPT)
+	area.position = position
+	area.collision_layer = 2
+	area.collision_mask = 0
+	area.set("kind", kind)
+	area.set("title", title)
+	add_child(area)
+	var shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = size
+	shape.shape = box_shape
+	area.add_child(shape)
+	return area
+
+func _add_wall_light(position: Vector3, energy: float) -> void:
+	var quality := str(GameState.graphics.get("quality", "low"))
+	var light_limit := 3 if quality == "low" else (4 if quality == "medium" else 5)
+	if world_lights.size() >= light_limit:
+		return
+	var fixture := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.12
+	sphere.height = 0.24
+	fixture.mesh = sphere
+	var bulb_material := _material(Color("#b4c6a9"), 0.4)
+	bulb_material.emission_enabled = true
+	bulb_material.emission = Color("#9eac87") * 0.6
+	fixture.material_override = bulb_material
+	fixture.position = position
+	add_child(fixture)
+	var light := OmniLight3D.new()
+	light.position = position
+	light.light_color = Color("#b5c5a8")
+	light.light_energy = energy if not GameState.modifiers.get("dark_night", false) else energy * 0.55
+	light.omni_range = 6.0 if quality == "low" else (8.0 if quality == "medium" else 10.0)
+	light.shadow_enabled = false
+	add_child(light)
+	world_lights.append(light)
+
+func _spawn_player() -> void:
+	player = CharacterBody3D.new()
+	player.name = "Player"
+	player.set_script(PLAYER_SCRIPT)
+	player.position = Vector3(0, 0.03, 8.3)
+	add_child(player)
+	player.set("game_manager", self)
+	player.connect("item_collected", _on_item_collected)
+	player.connect("hint_requested", _on_hint_requested)
+
+func _spawn_stalker() -> void:
+	stalker = CharacterBody3D.new()
+	stalker.name = "TheCaretaker"
+	stalker.set_script(STALKER_SCRIPT)
+	stalker.position = Vector3(0, 0.02, -8.6)
+	add_child(stalker)
+	stalker.set("target", player)
+	stalker.set("game_manager", self)
+
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.38
+	capsule.height = 2.1
+	var collision := CollisionShape3D.new()
+	collision.shape = capsule
+	collision.position.y = 1.05
+	stalker.add_child(collision)
+
+	var coat := MeshInstance3D.new()
+	var coat_mesh := CapsuleMesh.new()
+	coat_mesh.radius = 0.43
+	coat_mesh.height = 1.45
+	coat.mesh = coat_mesh
+	coat.material_override = mat_dark
+	coat.position.y = 1.15
+	stalker.add_child(coat)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.27
+	head_mesh.height = 0.54
+	head.mesh = head_mesh
+	head.material_override = _material(Color("#202725"), 0.9)
+	head.position = Vector3(0, 2.0, -0.02)
+	stalker.add_child(head)
+	for eye_x in [-0.105, 0.105]:
+		var eye := MeshInstance3D.new()
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 0.045
+		eye_mesh.height = 0.09
+		eye.mesh = eye_mesh
+		var eye_material := _material(Color("#a5312b"), 0.35)
+		eye_material.emission_enabled = true
+		eye_material.emission = Color("#8d1717") * 0.7
+		eye.material_override = eye_material
+		eye.position = Vector3(eye_x, 2.03, -0.255)
+		stalker.add_child(eye)
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(root)
+
+	objective_label = _hud_label(root, Vector2(24, 18), Vector2(620, 52), 18, Color("#e1e9df"))
+	inventory_label = _hud_label(root, Vector2(24, 76), Vector2(500, 35), 14, Color("#9eb8a5"))
+	var crosshair := _hud_label(root, Vector2(0, 0), Vector2(28, 28), 23, Color("#dce7dc"))
+	crosshair.text = "+"
+	crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	crosshair.set_anchors_preset(Control.PRESET_CENTER)
+	crosshair.position = Vector2(-14, -14)
+	prompt_label = _hud_label(root, Vector2(0, 0), Vector2(600, 32), 16, Color("#e5e9e3"))
+	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prompt_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	prompt_label.position = Vector2(-300, -92)
+	hint_label = _hud_label(root, Vector2(0, 0), Vector2(760, 36), 15, Color("#d4c49c"))
+	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	hint_label.position = Vector2(-380, -136)
+	stamina_bar = ProgressBar.new()
+	stamina_bar.position = Vector2(24, 116)
+	stamina_bar.size = Vector2(180, 8)
+	stamina_bar.min_value = 0
+	stamina_bar.max_value = 100
+	stamina_bar.show_percentage = false
+	root.add_child(stamina_bar)
+	var controls := _hud_label(root, Vector2(24, -34), Vector2(900, 24), 12, Color("#71877b"))
+	controls.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	controls.text = "WASD — движение   Shift — бег   Ctrl — пригнуться   F — фонарь   E — действие   Esc — пауза"
+
+	_build_overlay(layer)
+
+func _hud_label(parent: Control, pos: Vector2, dimensions: Vector2, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.position = pos
+	label.size = dimensions
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	label.add_theme_constant_override("shadow_offset_x", 1)
+	label.add_theme_constant_override("shadow_offset_y", 1)
+	parent.add_child(label)
+	return label
+
+func _build_overlay(layer: CanvasLayer) -> void:
+	overlay = Control.new()
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.visible = false
+	overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	layer.add_child(overlay)
+	var shade := ColorRect.new()
+	shade.color = Color(0.01, 0.025, 0.02, 0.88)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(480, 300)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#0b1915")
+	style.border_color = Color("#385746")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 28
+	style.content_margin_right = 28
+	style.content_margin_top = 25
+	style.content_margin_bottom = 25
+	panel.add_theme_stylebox_override("panel", style)
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	panel.add_child(box)
+	overlay_title = Label.new()
+	overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	overlay_title.add_theme_font_size_override("font_size", 26)
+	box.add_child(overlay_title)
+	overlay_message = Label.new()
+	overlay_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	overlay_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(overlay_message)
+	resume_button = Button.new()
+	resume_button.text = "ПРОДОЛЖИТЬ"
+	resume_button.pressed.connect(_resume_game)
+	box.add_child(resume_button)
+	retry_button = Button.new()
+	retry_button.text = "НАЧАТЬ ЗАНОВО"
+	retry_button.pressed.connect(_restart_game)
+	box.add_child(retry_button)
+	var menu_button := Button.new()
+	menu_button.text = "В ГЛАВНОЕ МЕНЮ"
+	menu_button.pressed.connect(_return_to_menu)
+	box.add_child(menu_button)
+
+func _process(delta: float) -> void:
+	if player == null or overlay == null:
+		return
+	prompt_label.text = player.get_interaction_prompt()
+	stamina_bar.value = player.stamina
+	var items: Array[String] = []
+	if player.has_item("key"):
+		items.append("Ключ")
+	if player.has_item("fuse"):
+		items.append("Предохранитель")
+	inventory_label.text = "ИНВЕНТАРЬ: " + (", ".join(PackedStringArray(items)) if not items.is_empty() else "пусто")
+	if hint_time_left > 0.0:
+		hint_time_left -= delta
+	else:
+		hint_label.text = ""
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") and not get_tree().paused:
+		_show_pause()
+		get_viewport().set_input_as_handled()
+
+func _update_objective() -> void:
+	if player == null:
+		return
+	if exit_powered:
+		objective_label.text = "ЦЕЛЬ: Доберись до главного выхода."
+	elif player.has_item("fuse"):
+		objective_label.text = "ЦЕЛЬ: Установи предохранитель в щиток справа."
+	elif player.has_item("key"):
+		objective_label.text = "ЦЕЛЬ: Открой кладовую слева и найди предохранитель."
+	else:
+		objective_label.text = "ЦЕЛЬ: Найди старый ключ в вестибюле."
+
+func _on_item_collected(_item_id: String, item_title: String) -> void:
+	_update_objective()
+	_show_hint("Получено: %s" % item_title, 2.8)
+
+func _on_hint_requested(message: String) -> void:
+	_show_hint(message, 3.0)
+
+func _show_hint(message: String, duration: float) -> void:
+	if GameState.modifiers.get("no_hints", false):
+		return
+	if hint_label != null:
+		hint_label.text = message
+		hint_time_left = duration
+
+func restore_power() -> void:
+	exit_powered = true
+	_update_objective()
+	for light in world_lights:
+		light.light_energy = minf(light.light_energy + 0.12, 0.8)
+
+func complete_escape() -> void:
+	_show_end_screen(true)
+
+func on_player_caught() -> void:
+	if get_tree().paused or overlay.visible:
+		return
+	_show_end_screen(false)
+
+func _show_pause() -> void:
+	overlay.visible = true
+	overlay_title.text = "ПАУЗА"
+	overlay_message.text = "Слушай внимательно. Смотритель всё ещё где-то рядом."
+	resume_button.visible = true
+	retry_button.visible = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _show_end_screen(won: bool) -> void:
+	overlay.visible = true
+	overlay_title.text = "ТЫ ВЫБРАЛСЯ" if won else "ТЕБЯ НАШЛИ"
+	overlay_message.text = "Ты покинул комплекс. Это только начало истории." if won else "Смотритель настиг тебя. Попробуй пройти этот участок иначе."
+	resume_button.visible = false
+	retry_button.visible = won or not GameState.modifiers.get("one_life", false)
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _resume_game() -> void:
+	get_tree().paused = false
+	overlay.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _restart_game() -> void:
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().change_scene_to_file("res://scenes/game.tscn")
+
+func _return_to_menu() -> void:
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")

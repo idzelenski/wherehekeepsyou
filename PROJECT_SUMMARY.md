@@ -1,0 +1,47 @@
+# PROJECT SUMMARY — Where He Keeps You
+
+## Identity
+- Название: **Where He Keeps You**.
+- GitHub: `https://github.com/idzelenski/wherehekeepsyou`.
+- Engine: Godot 4.7, GDScript.
+- Renderer: GL Compatibility для более широкой совместимости со слабыми GPU.
+- Visual target: гибридный стиль — атмосферные помещения и упрощённые оптимизированные модели.
+- Target hardware: старый Honor MagicBook с интегрированной Radeon Vega 8; ориентир около 60 FPS, но производительность не подтверждена реальными замерами.
+
+## Game concept
+Single-player survival horror от первого лица. Игрок исследует заброшенный загородный комплекс, решает цепочки предметных головоломок и скрывается от Смотрителя. Позднее планируется кооператив на двух игроков, дополнительные зоны, второй антагонист в отдельной зоне и несколько концовок.
+
+## Current implementation
+- Главное меню с выбором сложности и дополнительными усложнениями.
+- Графические настройки: качество, разрешение, полноэкранный режим, VSync.
+- Одиночный режим; кооператив явно отмечен как следующий этап и пока отключён.
+- Первый игровой участок из процедурной геометрии.
+- WASD, мышь, бег, приседание, фонарик, взаимодействие.
+- Инвентарь ключа и предохранителя.
+- Цепочка: ключ → кладовая → предохранитель → щиток → выход.
+- Укрытие в технической комнате.
+- Смотритель: патруль, обнаружение по направлению взгляда, реакция на бег поблизости, преследование и поимка.
+- Пауза, перезапуск, возврат в меню, экран победы/поражения.
+
+## Known limitations / not yet implemented
+- Godot executable was not available in the creation environment; the project has not yet been launched in the editor or engine.
+- No multiplayer/networking yet.
+- No final character/environment assets, animations, voice, music, or sound effects.
+- Enemy pathing is currently simple corridor movement, not full navigation around arbitrary obstacles.
+- Item placements are fixed in this vertical slice. Randomized, solvability-checked presets are planned.
+- Of the optional modifiers, dark night, faster Stalker, no-hints display, locked hiding and one-life retry lock currently have effects; fewer items, random traps and time limit are menu placeholders for a later pass.
+- No save/load, full campaign, or final endings yet.
+
+## Next priorities
+1. User opens project in Godot 4.7 and reports parser/runtime errors; fix those first.
+2. Improve level geometry, enemy navigation, audio cues, animation and interaction feedback.
+3. Build a dependency-validated item placement system with multiple guaranteed-solvable presets.
+4. Expand the facility and puzzle chain; implement full difficulty/modifier effects.
+5. Add co-op for two players, capture/rescue flow and cooperative interactions.
+6. Add several endings and campaign progression.
+
+## Working constraints
+- Keep the project inside free/open-source tooling; avoid paid dependencies/assets.
+- Preserve working systems when adding new features.
+- Verify syntax and execution before claiming a successful test; do not claim a Godot launch test until it has actually been run.
+- At the end of each development update, keep `CHANGELOG.md` and this file current and provide a complete ZIP matching the latest GitHub commit.
