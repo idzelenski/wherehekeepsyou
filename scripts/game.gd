@@ -291,103 +291,95 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 	wardrobe_root.add_to_group("hiding_wardrobe")
 	add_child(wardrobe_root)
 
-	var packed_wardrobe := load(MODEL_WARDROBE) as PackedScene
+	var packed_wardrobe := load(MODEL_OLD_WARDROBE) as PackedScene
 	if packed_wardrobe == null:
+		push_error("Missing imported CC0 old wardrobe model.")
 		return
 	var wardrobe_model := packed_wardrobe.instantiate() as Node3D
-	# Keep realistic 2.1 m height while widening the cabinet enough for the player's capsule.
-	wardrobe_model.scale = Vector3(1.45, 1.0, 1.45)
+	wardrobe_model.name = "ImportedOldWardrobe"
 	wardrobe_root.add_child(wardrobe_model)
 
-	var model_parts := wardrobe_model.find_child("Three door wardrobe - Original Interior Furnishing", true, false) as Node3D
+	var model_parts := wardrobe_model.find_child("old-wardrobe", true, false) as Node3D
 	if model_parts == null:
 		model_parts = wardrobe_model
-	for divider_name in ["Wardrobe internal partition", "Wardrobe internal partition_001"]:
-		var divider := model_parts.find_child(divider_name, true, false)
-		if divider != null:
-			divider.queue_free()
 
-	# Fixed cabinet shell collision, with a clear walk-in opening at the front.
+	# The antique wardrobe's original frame remains intact. Only the two original leaves move.
+	var left_leaf := model_parts.find_child("old-wardrobe_door_left", true, false) as MeshInstance3D
+	var right_leaf := model_parts.find_child("old-wardrobe_door_right", true, false) as MeshInstance3D
+	var wardrobe_doors: Array[Node3D] = []
+	var closed_angles: Array[float] = [deg_to_rad(2.5), deg_to_rad(-2.5)]
+	var open_angles: Array[float] = [deg_to_rad(88.0), deg_to_rad(-88.0)]
+
+	for leaf_index in range(2):
+		var source_leaf: MeshInstance3D = left_leaf if leaf_index == 0 else right_leaf
+		if source_leaf == null or source_leaf.mesh == null:
+			continue
+		var hinge_body := AnimatableBody3D.new()
+		hinge_body.name = "WardrobeDoorLeftPhysics" if leaf_index == 0 else "WardrobeDoorRightPhysics"
+		hinge_body.position = source_leaf.position
+		hinge_body.rotation = source_leaf.rotation
+		hinge_body.collision_layer = 1
+		hinge_body.collision_mask = 1
+		hinge_body.sync_to_physics = true
+		hinge_body.add_to_group("world_solid")
+		wardrobe_root.add_child(hinge_body)
+
+		source_leaf.reparent(hinge_body, true)
+		source_leaf.transform = Transform3D.IDENTITY
+
+		var leaf_bounds: AABB = source_leaf.mesh.get_aabb()
+		var leaf_shape := CollisionShape3D.new()
+		leaf_shape.name = "WardrobeDoorSolidCollision"
+		var leaf_box := BoxShape3D.new()
+		leaf_box.size = leaf_bounds.size + Vector3(0.012, 0.012, 0.025)
+		leaf_shape.shape = leaf_box
+		leaf_shape.position = leaf_bounds.position + leaf_bounds.size * 0.5
+		hinge_body.add_child(leaf_shape)
+		wardrobe_doors.append(hinge_body)
+
+	# Additional solid frame collision. The back is offset slightly away from the outer wall,
+	# leaving enough interior depth for the player's crouched capsule.
 	var shell_body := StaticBody3D.new()
 	shell_body.name = "WardrobeShellCollision"
 	shell_body.collision_layer = 1
 	shell_body.collision_mask = 1
 	shell_body.add_to_group("world_solid")
 	wardrobe_root.add_child(shell_body)
-	_add_collision_shape(shell_body, Vector3(-0.8875 * 1.45, 1.05, 0.0), Vector3(0.04 * 1.45, 2.1, 0.6 * 1.45))
-	_add_collision_shape(shell_body, Vector3(0.8875 * 1.45, 1.05, 0.0), Vector3(0.04 * 1.45, 2.1, 0.6 * 1.45))
-	_add_collision_shape(shell_body, Vector3(0.0, 1.05, -0.292 * 1.45), Vector3(1.76 * 1.45, 2.05, 0.04 * 1.45))
+	_add_collision_shape(shell_body, Vector3(-0.59, 1.03, -0.005), Vector3(0.055, 2.06, 0.70))
+	_add_collision_shape(shell_body, Vector3(0.59, 1.03, -0.005), Vector3(0.055, 2.06, 0.70))
+	_add_collision_shape(shell_body, Vector3(0.0, 1.03, -0.335), Vector3(1.18, 2.06, 0.055))
+	_add_collision_shape(shell_body, Vector3(0.0, 2.04, -0.005), Vector3(1.18, 0.05, 0.70))
+	_add_collision_shape(shell_body, Vector3(0.0, 0.025, -0.005), Vector3(1.18, 0.05, 0.70))
 
-	# Replace the original solid center panel with an imported CC0 louvered leaf.
-	var original_door := model_parts.find_child("Wardrobe door_001", true, false) as Node3D
-	if original_door != null:
-		original_door.queue_free()
-
-	var door_body := AnimatableBody3D.new()
-	door_body.name = "WardrobeHingedDoor"
-	door_body.position = Vector3(-0.282 * 1.45, 0.0, 0.318 * 1.45)
-	door_body.collision_layer = 1
-	door_body.collision_mask = 1
-	door_body.sync_to_physics = true
-	wardrobe_root.add_child(door_body)
-	var door_pivot := Node3D.new()
-	door_pivot.name = "WardrobeDoorPivot"
-	door_body.add_child(door_pivot)
-
-	var packed_louver := load(MODEL_LOUVERED_DOOR) as PackedScene
-	if packed_louver != null:
-		var louver_root := packed_louver.instantiate() as Node3D
-		louver_root.name = "ImportedLouveredLeaf"
-		louver_root.position = Vector3(0.282 * 1.45, 0.0, 0.0)
-		door_pivot.add_child(louver_root)
-		var louver_parts := louver_root.find_child("Louver", true, false) as Node3D
-		if louver_parts != null:
-			# Retain the imported stiles, rails and angled blades; discard the source door frame and handle.
-			for part in louver_parts.find_children("*", "MeshInstance3D", true, false):
-				var part_name := str(part.name)
-				if part_name.begins_with("Frame |") or part_name.begins_with("Door |") or part_name.begins_with("Latch |"):
-					part.queue_free()
-				elif part_name.begins_with("Ventilation | angled blade"):
-					var blade := part as MeshInstance3D
-					# Move the source model's unused latch-height blade into its old gap.
-					# Its removal leaves one real, see-through 12 cm viewing slit at 1.62 m eye height.
-					if absf(blade.position.y - 1.585539) < 0.015:
-						blade.position.y = 1.035
-	door_body.set_meta("eye_level_view_slit_y", 1.62)
-
-	var door_collision := CollisionShape3D.new()
-	var door_collision_box := BoxShape3D.new()
-	door_collision_box.size = Vector3(0.588 * 1.45, 2.02, 0.06 * 1.45)
-	door_collision.shape = door_collision_box
-	door_collision.position = Vector3(0.282 * 1.45, 1.05, 0.0)
-	door_body.add_child(door_collision)
-
-	var interactable := _create_interactable("wardrobe", position + Vector3(-0.46, 1.62, 0.0), Vector3(0.78, 2.2, 0.32), "Шкаф")
+	# A narrow gap between the two solid doors stays at eye level when shut.
+	var interactable := _create_interactable("wardrobe", wardrobe_root.to_global(Vector3(0.0, 1.12, 0.325)), Vector3(1.16, 1.48, 0.18), "Старый шкаф")
 	interactable.name = "WardrobeDoorInteraction"
 	interactable.rotation.y = -PI * 0.5
 	interactable.add_to_group("hiding_wardrobe")
-	interactable.set("wardrobe_door", door_body)
+	interactable.set("wardrobe_door", wardrobe_doors[0] if not wardrobe_doors.is_empty() else null)
+	interactable.set("wardrobe_doors", wardrobe_doors)
+	interactable.set("wardrobe_closed_angles", closed_angles)
+	interactable.set("wardrobe_open_angles", open_angles)
 	interactable.set("wardrobe_body", wardrobe_root)
-	interactable.set("hidden_position", wardrobe_root.to_global(Vector3(0.0, 0.03, 0.0)))
-	interactable.set("exit_position", wardrobe_root.to_global(Vector3(0.0, 0.03, 0.52 * 1.45)))
+	interactable.set("hidden_position", wardrobe_root.to_global(Vector3(0.0, 0.03, -0.02)))
+	interactable.set("exit_position", wardrobe_root.to_global(Vector3(0.0, 0.03, 0.48)))
 	wardrobe_root.set_meta("wardrobe_interactable", interactable)
-	wardrobe_root.set_meta("wardrobe_door", door_body)
+	wardrobe_root.set_meta("wardrobe_door_count", wardrobe_doors.size())
 
-	# Entry trigger records whether the Stalker had an unobstructed view while the player physically walked in.
+	# Witness detection uses the real entrance volume; doors and shell block sight and movement.
 	var entry_trigger := Area3D.new()
 	entry_trigger.name = "WardrobeEntryVisibilityTrigger"
 	entry_trigger.collision_layer = 0
 	entry_trigger.collision_mask = 1
 	entry_trigger.monitoring = true
-	entry_trigger.position = Vector3(0.0, 1.0, 0.29 * 1.45)
+	entry_trigger.position = Vector3(0.0, 1.0, 0.27)
 	wardrobe_root.add_child(entry_trigger)
 	var trigger_shape := CollisionShape3D.new()
 	var trigger_box := BoxShape3D.new()
-	trigger_box.size = Vector3(0.78 * 1.45, 1.9, 0.26 * 1.45)
+	trigger_box.size = Vector3(0.95, 1.75, 0.22)
 	trigger_shape.shape = trigger_box
 	entry_trigger.add_child(trigger_shape)
 	entry_trigger.body_entered.connect(_on_wardrobe_entry_body_entered.bind(interactable))
-
 
 func _on_wardrobe_entry_body_entered(body: Node3D, interactable: Area3D) -> void:
 	if body != player or interactable.get_meta("entry_was_seen", false):
