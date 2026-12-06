@@ -1,10 +1,10 @@
 # Changelog
 
-## 0.1.12 — Natural item throws
+## 0.1.12 — Entrance hall and natural item throws
 - Removed the exaggerated multi-axis spin from dropped and replaced items.
 - Throw rotation now uses one restrained continuous tumble around a single axis, relative to the item's starting orientation.
 - Removed the forced upright rotation at the end of the throw; the item keeps its landing orientation instead of visibly snapping.
-- Kept the hand-height throw arc, temporary pickup lock and one-item inventory behavior.
+- Kept the hand-height throw arc, temporary pickup lock and one-item inventory behavior.\n- Added a connected entrance hall south of the original lobby, with two working doors, imported furniture and lighting.\n- Moved the player start into the entrance hall; the original key/fuse puzzle and isolation/archive routes remain in place.
 
 # CHANGELOG
 
