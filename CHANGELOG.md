@@ -2,7 +2,7 @@
 
 ## 0.1.13 — Main-house study, exterior approach and horror atmosphere
 - Added a connected private study beside the entrance hall, with a working door, coherent desk/chair arrangement, bookcase, aged carpet, disturbing portraits and restrained blood stains.
-- Reworked the entrance hall as a deliberate foyer layout: runner carpet, bench, console, chair, wall portraits and localized blood stains.
+- Reworked the entrance hall as a deliberate foyer layout: runner carpet, bench, console, chair, wall portraits and localized blood stains. Added matching worn carpets, portraits and restrained environmental blood traces in the lobby, archive and one isolation cell.
 - Added a covered front porch, a step and a fenced approach outside the former exterior door so it no longer opens into empty space.
 - Extended Stalker navigation to cover the full entrance hall and study rather than clamping the player target to the old map edge.
 - Increased the no-shadow ambient point-light budget moderately for low-end settings to illuminate the new playable spaces without expensive dynamic shadows.
