@@ -30,6 +30,7 @@ const MODEL_CELL_WALL := "res://assets/models/prison_cell_wall.glb"
 const MODEL_CELL_DOOR := "res://assets/models/prison_cell_door.glb"
 const MODEL_TOILET_SINK := "res://assets/models/prison_toilet_sink.glb"
 const MODEL_WARDROBE := "res://assets/models/prison_wardrobe.glb"
+const MODEL_OLD_WARDROBE := "res://assets/models/old_wardrobe.glb"
 const MODEL_LOUVERED_DOOR := "res://assets/models/louvered_utility_door.glb"
 const MODEL_DRAWER_CHEST := "res://assets/models/prison_drawer_chest.glb"
 const MODEL_HAUNTED_PORTRAIT := "res://assets/models/haunted_portrait.glb"
@@ -106,23 +107,24 @@ func _build_environment() -> void:
 	var world_environment := WorldEnvironment.new()
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color("#050908")
+	environment.background_color = Color("#030504")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("#8b9b8e")
-	environment.ambient_light_energy = 0.22 if GameState.modifiers.get("dark_night", false) else 0.38
+	environment.ambient_light_color = Color("#485249")
+	environment.ambient_light_energy = 0.09 if GameState.modifiers.get("dark_night", false) else 0.15
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
-	environment.fog_light_color = Color("#18231e")
-	environment.fog_density = 0.012
+	environment.fog_light_color = Color("#0c120f")
+	environment.fog_density = 0.018
 	world_environment.environment = environment
 	add_child(world_environment)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(deg_to_rad(-58), deg_to_rad(-28), 0)
-	sun.light_color = Color("#b9c9b8")
-	sun.light_energy = 0.08
+	sun.light_color = Color("#68736a")
+	sun.light_energy = 0.015
 	sun.shadow_enabled = false
 	add_child(sun)
+
 
 func _build_level() -> void:
 	# This development slice contains exactly one playable prison cell.
@@ -130,11 +132,10 @@ func _build_level() -> void:
 	_build_prison_cell()
 
 func _build_prison_cell() -> void:
-	# Single 10 x 9 m cell. Visible walls, door and furniture use imported licensed assets.
 	_add_static_box("CellFloor", Vector3(0.0, -0.2, 0.0), Vector3(10.0, 0.4, 9.0), mat_floor)
 	_add_static_box("CellCeiling", Vector3(0.0, 3.25, 0.0), Vector3(10.0, 0.25, 9.0), mat_ceiling)
 
-	# Physical wall boundaries are separate from the imported visible wall modules.
+	# Physical walls. Their visible faces are supplied by imported wall and external CC0 textures.
 	_add_collision_only("CellWestWall", Vector3(-5.0, 1.5, 0.0), Vector3(0.25, 3.0, 9.0))
 	_add_collision_only("CellEastWall", Vector3(5.0, 1.5, 0.0), Vector3(0.25, 3.0, 9.0))
 	_add_collision_only("CellSouthWall", Vector3(0.0, 1.5, 4.5), Vector3(10.0, 3.0, 0.25))
@@ -143,42 +144,73 @@ func _build_prison_cell() -> void:
 	_add_collision_only("CellDoorLintel", Vector3(0.0, 2.8, -4.5), Vector3(2.0, 0.4, 0.25))
 	_add_collision_only("CellDoorJambLeft", Vector3(-0.88, 1.4, -4.5), Vector3(0.24, 2.8, 0.25))
 	_add_collision_only("CellDoorJambRight", Vector3(0.88, 1.4, -4.5), Vector3(0.24, 2.8, 0.25))
+
 	_create_imported_cell_walls()
 	_create_cell_lockpick_door()
 
-	# Exactly one real bed; collision is independent of the visible imported model.
-	var bed := _add_visual_model(self, MODEL_BED, Vector3(-2.8, 0.05, -1.6), 2.25, Vector3.ZERO, PI * 0.5)
+	# Kenney bed is already modelled near real-world scale. The collision follows its actual bounds.
+	var bed := _add_visual_model(self, MODEL_BED, Vector3(-2.8, 0.0, -1.6), 1.0, Vector3.ZERO, PI * 0.5)
 	if bed != null:
-		_add_collision_only("BedCollision", Vector3(-2.8, 0.4, -1.6), Vector3(1.25, 0.8, 2.15))
+		_add_collision_only("BedCollision", Vector3(-2.8, 0.265, -1.6), Vector3(1.18, 0.53, 1.68))
 
-	# One combined steel toilet/sink unit, placed clear of the walls and without an overlapping partition.
-	var toilet_sink := _add_visual_model(self, MODEL_TOILET_SINK, Vector3(4.18, 0.0, -3.1), 1.0, Vector3.ZERO, 0.0)
-	if toilet_sink != null:
-		_add_collision_only("ToiletSinkCollision", Vector3(4.18, 0.53, -3.1), Vector3(0.66, 1.08, 0.78))
+	# The combined steel basin/toilet model is turned toward the cell and kept clear of the wall.
+	var sanitary := _add_visual_model(self, MODEL_TOILET_SINK, Vector3(4.39, 0.0, -2.72), 1.0, Vector3.ZERO, -PI * 0.5)
+	if sanitary != null:
+		var sanitary_body := StaticBody3D.new()
+		sanitary_body.name = "ToiletSinkCollisionBody"
+		sanitary_body.position = Vector3(4.39, 0.0, -2.72)
+		sanitary_body.rotation.y = -PI * 0.5
+		sanitary_body.collision_layer = 1
+		sanitary_body.collision_mask = 1
+		sanitary_body.add_to_group("world_solid")
+		add_child(sanitary_body)
+		_add_collision_shape(sanitary_body, Vector3(0.0, 0.53, 0.0), Vector3(0.6, 1.06, 0.82))
 
-	_create_prison_wardrobe(Vector3(4.05, 0.0, 0.42))
-	_create_prison_drawers(Vector3(-3.85, 0.0, 2.72))
+	_create_prison_wardrobe(Vector3(4.42, 0.0, 0.45))
+	_create_prison_drawers(Vector3(-4.62, 0.0, 2.72))
 
-	# Blood and disturbing artwork are imported CC0 / CC BY source assets, not hand-painted geometry.
+	# Darkened externally sourced blood decal and an imported disturbing portrait.
 	_add_blood_decal("CellBloodDecal", Vector3(-1.0, 0.012, 2.15), Vector2(1.15, 1.0))
 	_add_visual_model(self, MODEL_HAUNTED_PORTRAIT, Vector3(4.79, 1.75, 0.15), 1.0, Vector3.ZERO, -PI * 0.5)
 
-	_add_wall_light(Vector3(-4.72, 2.65, -2.5), 0.16)
-	_add_wall_light(Vector3(4.72, 2.65, 2.6), 0.11)
+	_add_wall_light(Vector3(-4.72, 2.65, -2.5), 0.045)
+	_add_wall_light(Vector3(4.72, 2.65, 2.6), 0.035)
 	_create_cell_ceiling_light()
 	_create_cell_patrol_markers()
 
 func _create_imported_cell_walls() -> void:
-	# Three 3 m wall sections on each side.
-	for z_position in [-3.0, 0.0, 3.0]:
-		_add_visual_model(self, MODEL_CELL_WALL, Vector3(-4.84, 0.0, z_position), 1.0, Vector3.ZERO, PI * 0.5)
-		_add_visual_model(self, MODEL_CELL_WALL, Vector3(4.84, 0.0, z_position), 1.0, Vector3.ZERO, -PI * 0.5)
-	# Slight overlap prevents hairline gaps along the 10 m rear wall.
-	for x_position in [-3.2, 0.0, 3.2]:
-		_add_visual_model(self, MODEL_CELL_WALL, Vector3(x_position, 0.0, 4.36), 1.1, Vector3.ZERO, PI)
-	# Two wider imported sections leave the exact central doorway clear.
-	_add_visual_model(self, MODEL_CELL_WALL, Vector3(-3.0, 0.0, -4.36), 1.35, Vector3.ZERO, 0.0)
-	_add_visual_model(self, MODEL_CELL_WALL, Vector3(3.0, 0.0, -4.36), 1.35, Vector3.ZERO, 0.0)
+	# Exactly one barred window: the imported prison wall segment is used only opposite the entrance.
+	_add_visual_model(self, MODEL_CELL_WALL, Vector3(0.0, 0.0, 4.36), 1.0, Vector3.ZERO, PI)
+
+	# The other visible wall sections use externally sourced ambientCG plaster/concrete maps.
+	for wall_name in ["CellWestPlaster", "CellEastPlaster"]:
+		var x := -4.84 if wall_name == "CellWestPlaster" else 4.84
+		_add_textured_wall_panel(wall_name, Vector3(x, 1.5, 0.0), Vector3(0.22, 3.0, 9.0), "plaster_color.jpg")
+
+	_add_textured_wall_panel("CellSouthPlasterLeft", Vector3(-3.25, 1.5, 4.36), Vector3(3.5, 3.0, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellSouthPlasterRight", Vector3(3.25, 1.5, 4.36), Vector3(3.5, 3.0, 0.25), "plaster_color.jpg")
+
+	# Both panels meet the imported door-frame outer edges; there is no visible slit around the frame.
+	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.86, 1.5, -4.36), Vector3(4.28, 3.0, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthPlasterRight", Vector3(2.86, 1.5, -4.36), Vector3(4.28, 3.0, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthDoorLintelVisual", Vector3(0.0, 2.66, -4.36), Vector3(1.44, 0.68, 0.25), "concrete_color.jpg")
+
+func _add_textured_wall_panel(panel_name: String, panel_position: Vector3, panel_size: Vector3, texture_name: String) -> void:
+	var wall_mesh := MeshInstance3D.new()
+	wall_mesh.name = panel_name
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = panel_size
+	wall_mesh.mesh = box_mesh
+	wall_mesh.position = panel_position
+	var wall_material := StandardMaterial3D.new()
+	wall_material.albedo_texture = load("res://assets/textures/%s" % texture_name) as Texture2D
+	wall_material.albedo_color = Color("#514a40")
+	wall_material.roughness = 0.98
+	wall_material.uv1_triplanar = true
+	wall_material.uv1_scale = Vector3(1.1, 1.1, 1.1)
+	wall_mesh.material_override = wall_material
+	add_child(wall_mesh)
+
 
 func _create_cell_lockpick_door() -> void:
 	var body := AnimatableBody3D.new()
