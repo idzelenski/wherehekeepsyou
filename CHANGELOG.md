@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.15 — Reliable obstacle navigation and clear kitchen access
+- Corrected the AStarGrid2D half-cell offset so path waypoints align with the same cell centers used for obstacle sampling.
+- Increased the Stalker's navigation clearance to match its physical capsule, enabled partial paths, and refreshes the route immediately after wall contact.
+- Unlocked doors are no longer treated as permanent navigation walls: the Stalker can route toward them, stop for the door animation, and then continue; locked doors remain obstacles.
+- Moved the dining sideboard away from the kitchen door swing and shifted the kitchen island to leave a clear entry lane.
+- Lowered the exterior yard ground to avoid coplanar overlap with the front walkway and porch approach.
+- Added regression checks for obstacle detours, route continuity through unlocked doors, kitchen clearance and the exterior floor height.
+- Kept surface texturing deferred; this update is geometry, collision and navigation only.
+
+
 ## 0.1.14 — Physical item drops, Stalker door handling and house expansion
 - Replaced scripted drop animation with rigid-body physics; dropped keys use a wide, thin collider, high angular damping and low bounce so they settle naturally instead of balancing on their tip.
 - Added Stalker door awareness: it approaches eligible closed doors, pauses for 0.88 seconds while the door swings open, then resumes navigation. Locked doors remain locked until their required item has been used.
