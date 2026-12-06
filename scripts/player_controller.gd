@@ -203,6 +203,9 @@ func _process_spectator(delta: float) -> void:
 	global_position += direction * SPECTATOR_SPEED * delta
 	velocity = Vector3.ZERO
 
+func is_spectator() -> bool:
+	return spectator_mode
+
 func _update_movement_noise(input_vector: Vector2, wants_crouch: bool) -> void:
 	if spectator_mode or input_vector.length() < 0.1 or noise_cooldown > 0.0:
 		return
