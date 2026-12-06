@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 0.1.10 — Horror visual pass and wall-mounted fusebox
+- Replaced the bright, cartoon-like zombie mesh with a custom dark low-poly Caretaker silhouette: hunched torso, narrow bone mask, dim recessed eyes, elongated arms and hooked fingers. The model uses the same restrained low-poly visual language as the environment props and avoids bright toy-like colors.
+- Repositioned the fusebox onto the inside face of the utility room's east wall, rotated its interaction volume and panel to face into the room, and added a wall mounting plate. It is no longer placed in the middle of the room.
+- Kept the existing Stalker AI, collision capsule, interaction logic and room layout unchanged.
+- Bumped the automated validation artifact to version 0.1.10.
+
 ## 0.1.9 — Imported models, grounded items and smooth doors
 - Added smooth 0.72-second door swings. Door leaf collision stays enabled through the animation and remains solid when the door is open.
 - Added CC0 Kenney 3D assets: a fully rigged zombie for the Stalker, furniture, storage props, books, a radio, wall lamps and an archive keycard. Included the matching Graveyard Kit texture atlas so the zombie retains its original material.
