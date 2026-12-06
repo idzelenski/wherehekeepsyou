@@ -170,6 +170,9 @@ func _physics_process(delta: float) -> void:
 func _toggle_spectator_mode() -> void:
 	spectator_mode = not spectator_mode
 	is_hidden = false
+	hidden_from = null
+	if is_instance_valid(camera):
+		camera.position = Vector3.ZERO
 	velocity = Vector3.ZERO
 	body_collision.set_deferred("disabled", spectator_mode)
 	collision_layer = 0 if spectator_mode else 1
