@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.18 — Multi-level corridor wing and test controls
+- Added a connected east wing built around a long corridor with separate rooms branching off both sides; the old isolation block now opens into it.
+- Added upper-floor bedrooms, bathroom and locked room, a basement service corridor with generator/boiler/workshop/archive rooms, and an attic level.
+- Added broad walkable stair ramps and split floor slabs around stairwells to avoid overlapping floors.
+- Added X to toggle the flashlight and F to toggle a temporary free-fly spectator mode for map inspection (WASD + mouse, Space/Ctrl vertical movement).
+- Stabilized dropped items by locking uncontrolled rotation, enabling continuous collision detection and excluding the player and Stalker from dropped-item collisions, preventing hand/body overlap jitter.
+- Fixed CI packaging so the downloaded artifact is a ZIP containing the `Where_He_Keeps_You/` project folder directly, with no nested project ZIP.
+
+
 ## 0.1.17 — Flat project folder in artifact
 - Corrected the artifact upload path so the downloaded ZIP contains `Where_He_Keeps_You/` directly, with project files inside it. No nested project ZIP.
 
