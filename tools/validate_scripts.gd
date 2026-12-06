@@ -80,7 +80,7 @@ func _run_scene_collision_tests() -> void:
 	await physics_frame
 
 	# Only the prison cell is allowed in this phase.
-	var required_nodes := ["CellFloor", "CellCeiling", "CellWestWall", "CellEastWall", "CellSouthWall", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletSinkCollision", "WardrobeShellCollision", "WardrobeHingedDoor", "WardrobeDoorInteraction", "PrisonDoorInteraction", "CellDoorJambLeft", "CellDoorJambRight"]
+	var required_nodes := ["CellFloor", "CellCeiling", "CellWestWall", "CellEastWall", "CellSouthWall", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletSinkCollision", "PrisonWardrobe/WardrobeShellCollision", "PrisonWardrobe/WardrobeHingedDoor", "WardrobeDoorInteraction", "PrisonDoorInteraction", "CellDoorJambLeft", "CellDoorJambRight"]
 	for required_node in required_nodes:
 		if game_instance.get_node_or_null(required_node) == null:
 			push_error("Prison room is missing required object: " + required_node)
@@ -156,6 +156,13 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	if wardrobe_interaction.get("wardrobe_door") is AnimatableBody3D:
+		var wardrobe_leaf := wardrobe_interaction.get("wardrobe_door") as AnimatableBody3D
+		if wardrobe_leaf.get_node_or_null("CollisionShape3D") == null:
+			push_error("Wardrobe door leaf has no collision shape.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
 
 	var live_player := game_instance.get("player") as CharacterBody3D
 	var live_stalker := game_instance.get("stalker") as CharacterBody3D
