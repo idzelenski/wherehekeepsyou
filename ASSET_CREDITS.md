@@ -1,60 +1,45 @@
 # Asset credits
 
-Most environment and prop models in this project are from Kenney and Quaternius and are released under **Creative Commons CC0 1.0 Universal**. The Stalker character is a separate **CC BY 4.0** asset and requires attribution.
+## Assets used in the active prison cell
 
-- **Kenney Furniture Kit** — desk, bookcase, chair, cardboard box, radio, wall lamp and books.
-  - Source: https://kenney.nl/assets/furniture-kit
-- **Blind Stalker** by vinish.dev — imported animated horror creature used for the Stalker. Released under CC BY 4.0; credit is required.
-  - Source: https://vinish.dev/free-3d-models/monsters
-  - License: https://creativecommons.org/licenses/by/4.0/
-- **Quaternius Sci-Fi Essentials** — archive keycard model.
-  - Source: https://quaternius.com/
-
-CC0 license for the Kenney and Quaternius assets: https://creativecommons.org/publicdomain/zero/1.0/
-Blind Stalker license: https://creativecommons.org/licenses/by/4.0/
-
-- **Kenney Furniture Kit** — single bed, toilet and bathroom sink used in the prison-cell scene. CC0 1.0; no attribution required.
+- **Grab3D — Old Wardrobe** — antique two-door armoire with separate door leaves and cobweb detail. CC0 1.0; free for personal and commercial use, no attribution required.
+  - Source: https://grab3d.com/models/furniture/old-wardrobe/
+  - License: CC0 1.0
+- **Kenney Furniture Kit** — single bed, toilet, and bathroom sink. CC0 1.0.
   - Source: https://kenney.nl/assets/furniture-kit
   - Model mirrors: https://www.innerscene.com/tools/library/3d-parts/bed-single-7169beb8, https://www.innerscene.com/tools/library/3d-parts/toilet-3f1ac211, https://www.innerscene.com/tools/library/3d-parts/bathroom-sink-fd93773e
-- **ambientCG — Plaster007, Concrete021, WoodFloor003, Concrete036 and Fabric022** — CC0 1.0 surface textures, no attribution required.
+- **InnerScene — TIER 65 tall drawer chest** — imported wooden chest with separate drawer assemblies. CC0 1.0.
+  - Source: https://www.innerscene.com/tools/library/3d-parts/tier-65-tall-drawer-chest-8db735a7
+- **Vinish.dev Prison Kit** — imported cell-block wall section with barred window and steel cell door. CC BY 4.0; attribution: “Prison Cell” by vinish.dev.
+  - Source: https://vinish.dev/free-3d-models/
+  - License: https://creativecommons.org/licenses/by/4.0/
+- **Vinish.dev Horror Props** — Haunted Portrait model. CC BY 4.0.
+  - Source: https://vinish.dev/free-3d-models/
+  - License: https://creativecommons.org/licenses/by/4.0/
+- **Blind Stalker** by vinish.dev — imported animated horror creature. CC BY 4.0; attribution required.
+  - Source: https://vinish.dev/free-3d-models/monsters
+  - License: https://creativecommons.org/licenses/by/4.0/
+- **ambientCG — Plaster007, Concrete021, WoodFloor003, Concrete036 and Fabric022** — external CC0 1.0 surface textures.
   - Source: https://ambientcg.com/
-
-## Files included
-
-- `assets/models/blind_stalker.glb` (Blind Stalker, CC BY 4.0)
-- `assets/models/furniture_desk.glb`
-- `assets/models/furniture_bookcase.glb`
-- `assets/models/furniture_chair.glb`
-- `assets/models/furniture_box.glb`
-- `assets/models/furniture_radio.glb`
-- `assets/models/furniture_wall_lamp.glb`
-- `assets/models/furniture_books.glb`
-- `assets/models/archive_keycard.glb`
-- `assets/models/prison_bed.glb`
-- `assets/models/prison_toilet.glb`
-- `assets/models/prison_sink.glb`
-
-- **Vinish.dev Prison Kit** — imported cell-block wall, steel cell door and combined steel toilet/sink unit. CC BY 4.0; attribution: “Prison Cell” by vinish.dev.
-  - Source: https://vinish.dev/free-3d-models/
-  - License: https://creativecommons.org/licenses/by/4.0/
-- **Vinish.dev Horror Props** — Haunted Portrait model used on the cell wall. CC BY 4.0.
-  - Source: https://vinish.dev/free-3d-models/
-  - License: https://creativecommons.org/licenses/by/4.0/
-- **InnerScene — Three door wardrobe and TIER 65 tall drawer chest** — imported furniture models with separate wardrobe doors and five separately modelled drawer assemblies. CC0 1.0.
-  - Sources: https://www.innerscene.com/tools/library/3d-parts/three-door-wardrobe-original-interior-furnishing-4bc43436 and https://www.innerscene.com/tools/library/3d-parts/tier-65-tall-drawer-chest-8db735a7
-- **Free Game 3D Assets** — “Small Blood Pool with Drying Skin” decal and “Matte Gray HVAC Louver Vent” PBR base-color map. CC0 1.0.
-  - Sources: https://3d.freegameui.net/en/decals/blood-pool-small-skin-forming-pigment-night-20261011 and https://3d.freegameui.net/en/materials/metal-hvac-louver-vent-matte-gray
+  - License: https://creativecommons.org/publicdomain/zero/1.0/
+- **Free Game 3D Assets — Small Blood Pool with Drying Skin** — transparent floor decal, CC0 1.0.
+  - Source: https://3d.freegameui.net/en/decals/blood-pool-small-skin-forming-pigment-night-20261011
   - License: https://creativecommons.org/publicdomain/zero/1.0/
 
-- `assets/models/prison_cell_wall.glb` (Vinish.dev Prison Kit, CC BY 4.0)
-- `assets/models/prison_cell_door.glb` (Vinish.dev Prison Kit, CC BY 4.0)
-- `assets/models/prison_toilet_sink.glb` (Vinish.dev Prison Kit, CC BY 4.0)
-- `assets/models/prison_wardrobe.glb` (InnerScene wardrobe, CC0 1.0)
-- `assets/models/prison_drawer_chest.glb` (InnerScene drawer chest, CC0 1.0)
-- `assets/models/haunted_portrait.glb` (Vinish.dev Horror Props, CC BY 4.0)
-- `assets/textures/blood_pool_decal.png` (Free Game 3D Assets, CC0 1.0)
-- `assets/textures/wardrobe_louver_basecolor.png` (Free Game 3D Assets, CC0 1.0)
+## Files used by the active cell
 
-- **InnerScene — Louvered Utility Door** — imported CC0 leaf geometry with individually modeled angled blades. The leaf is used as the wardrobe center door; one source blade is repositioned to create a real viewing opening at eye height. CC0 1.0.
-  - Source: https://www.innerscene.com/tools/library/3d-parts/louver-louvered-utility-door-7d8616c6
-- `assets/models/louvered_utility_door.glb` (InnerScene louvered utility door, CC0 1.0)
+- `assets/models/old_wardrobe.glb` — Grab3D Old Wardrobe (CC0 1.0)
+- `assets/models/prison_bed.glb`, `assets/models/prison_toilet.glb`, `assets/models/prison_sink.glb` — Kenney (CC0 1.0)
+- `assets/models/prison_drawer_chest.glb` — InnerScene TIER 65 chest (CC0 1.0)
+- `assets/models/prison_cell_wall.glb`, `assets/models/prison_cell_door.glb`, `assets/models/haunted_portrait.glb`, `assets/models/blind_stalker.glb` — Vinish.dev (CC BY 4.0)
+- `assets/textures/plaster_color.jpg`, `concrete_color.jpg`, `cell_floor_color.jpg`, `wood_floor_color.jpg`, `carpet_color.jpg` — ambientCG (CC0 1.0)
+- `assets/textures/blood_pool_decal.png` — Free Game 3D Assets (CC0 1.0)
+
+## Legacy files kept in the repository
+
+The following downloaded assets are retained for reference but are **not instantiated in the active prison cell**:
+- The former modern wardrobe and louvered utility door from InnerScene.
+- The combined Vinish.dev steel toilet/sink prop (the active scene now uses separate Kenney toilet and sink models).
+- Earlier Kenney/Quaternius furniture and the old louver base-color texture.
+
+No custom-painted or generated textures are used. Visible surfaces are from externally sourced licensed textures or imported models.
