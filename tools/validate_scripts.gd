@@ -297,6 +297,8 @@ func _test_held_item_handling() -> bool:
 		game_state_node = game_state_script.new()
 		game_state_node.name = "GameState"
 		root.add_child(game_state_node)
+	if game_state_node.has_method("_ensure_input_actions"):
+		game_state_node.call("_ensure_input_actions")
 
 	if not InputMap.has_action("drop_item"):
 		push_error("Drop item input action is missing.")
