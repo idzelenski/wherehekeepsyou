@@ -140,7 +140,7 @@ func _physics_process(delta: float) -> void:
 	if target == null or base_speed <= 0.0:
 		velocity = Vector3.ZERO
 		return
-	var sees_player := not target.is_hidden and _can_see_target()
+	var sees_player: bool = not target.is_hidden and _can_see_target()
 	if sees_player:
 		state = "chase"
 		last_known_position = target.global_position
