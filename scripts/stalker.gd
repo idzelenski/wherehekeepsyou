@@ -21,7 +21,7 @@ var navigation_grid: AStarGrid2D = AStarGrid2D.new()
 var navigation_ready: bool = false
 var navigation_refresh_timer: float = 0.0
 const NAV_CELLS_X: int = 53
-const NAV_CELLS_Z: int = 33
+const NAV_CELLS_Z: int = 65
 const NAV_CELL_SIZE: float = 0.625
 const NAV_OFFSET: float = -10.0
 
