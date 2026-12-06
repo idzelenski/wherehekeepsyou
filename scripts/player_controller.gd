@@ -220,9 +220,14 @@ func _drop_held_item(show_message: bool = true) -> bool:
 	if is_inside_tree():
 		forward = -global_transform.basis.z
 		origin_position = global_position
+
 	var drop_position := origin_position + forward * 0.9
+	var throw_origin := origin_position + Vector3(0.0, 1.35, 0.0) + forward * 0.42
+	if is_instance_valid(camera):
+		throw_origin = camera.global_position + forward * 0.42
+
 	if game_manager != null and game_manager.has_method("spawn_dropped_item"):
-		var resolved_position: Variant = game_manager.spawn_dropped_item(dropped_id, dropped_title, drop_position)
+		var resolved_position: Variant = game_manager.spawn_dropped_item(dropped_id, dropped_title, drop_position, throw_origin)
 		if typeof(resolved_position) == TYPE_VECTOR3:
 			drop_position = resolved_position
 
@@ -230,7 +235,7 @@ func _drop_held_item(show_message: bool = true) -> bool:
 	held_item_id = ""
 	held_item_title = ""
 	_animate_held_item_exit()
-	# Dropping an object makes a sound; the Stalker can investigate its location.
+	# Throwing an object makes a sound; the Stalker can investigate its landing area.
 	noise_emitted.emit(drop_position, 8.0)
 	if show_message:
 		show_hint("Ты выбросил: %s. Смотритель мог услышать." % dropped_title)
