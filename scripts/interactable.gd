@@ -51,7 +51,11 @@ func interact(player) -> void:
 			if not already_used:
 				already_used = true
 				player.add_item(item_id, title)
-				queue_free()
+				var item_root := get_parent()
+				if item_root is RigidBody3D:
+					item_root.queue_free()
+				else:
+					queue_free()
 		"door":
 			_use_door(player)
 		"fusebox":
