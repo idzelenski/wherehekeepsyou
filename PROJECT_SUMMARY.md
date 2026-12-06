@@ -12,9 +12,9 @@
 Single-player survival horror от первого лица. Игрок исследует заброшенный загородный комплекс, решает цепочки предметных головоломок и скрывается от Смотрителя. Позднее планируется кооператив на двух игроков, дополнительные зоны, второй антагонист в отдельной зоне и несколько концовок.
 
 ## Current implementation
-- The playable map now includes an entrance hall south of the original lobby, a connected private study to its east, a covered porch and fenced exterior approach beyond the front door, plus the isolation block east of the original corridor. The study has a working door, a desk/chair arrangement, bookcase, portraits, worn rug and blood stains. The entrance hall has a runner, bench, console, wall portraits and localized stains; the lobby and archive have worn carpets and framed portraits, and the archive and one isolation cell contain localized blood traces; the exterior door opens onto an actual porch and path instead of empty space. The isolation block has three cell rooms and working cell doors.\n- The player now starts in the entrance hall, which connects to the original lobby through the vestibule door and to the study through a second interior door. The Stalker navigation grid now extends south far enough to pathfind into the entrance hall and study.
+- The playable map now includes an entrance hall south of the original lobby, a connected private study to its east, a dining room and kitchen to its west, a covered porch and fenced exterior approach beyond the front door, plus the isolation block east of the original corridor. The study has a working door, a desk/chair arrangement, bookcase, portraits, worn rug and blood stains. The dining room connects to the foyer and kitchen through working doors and uses a table, four chairs and wall sideboard; the kitchen has counters, island, fridge, stove and sink. The entrance hall has a runner, bench, console, wall portraits and localized stains; the lobby and archive have worn carpets and framed portraits, and the archive and one isolation cell contain localized blood traces; the exterior door opens onto an actual porch and path instead of empty space. The isolation block has three cell rooms and working cell doors.\n- The player now starts in the entrance hall, which connects to the original lobby through the vestibule door and to the study through a second interior door. The Stalker navigation grid now extends south far enough to pathfind into the entrance hall and study.
 - The Stalker uses the ready-made Blind Stalker model (vinish.dev, CC BY 4.0) with its supplied Idle, Walk, Run, Attack, Roar and Die animations; attribution is listed in `ASSET_CREDITS.md`.
-- Dropped and replaced held items travel from hand height along a short arc. Their visual rotates with a restrained, continuous single-axis tumble relative to its starting orientation; the landing orientation is preserved without a forced upright snap. Pickup is disabled during flight and restored on landing. The one-item hand slot remains in place, including for keys.
+- Dropped and replaced held items use rigid-body physics from hand height. Keys use a wide, thin collision shape, high angular damping and low-bounce material to prevent unrealistic tip-balancing; all dropped items settle through physics rather than a scripted end-of-flight flip. The one-item hand slot remains in place, including for keys.
 - Doors use offset hinge pivots and AnimatableBody3D bodies synchronized with physics; their visible mesh and physical blocker rotate together around the side edge. Door swings are eased over 0.72 seconds; interaction is locked while a door is moving.
 - Door blockers are padded across the full wall thickness and opening width; static wall collision is slightly larger than the render mesh, and the player capsule uses a larger safe margin to avoid clipping.
 - Opening a door no longer disables its collider: the AnimatableBody3D leaf swings out of the doorway but remains a solid obstacle at its new position.
@@ -22,7 +22,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 - The central corridor is wider; adjoining walls and doors are aligned to the new width, and the corridor cabinet is moved out of the walking line.
 - Interaction ray has a short, accurately aligned range, works from inside nearby collision Areas, and uses tighter item/fuse box/hiding spot hitboxes.
 - Reticle has a white center dot plus a visibly larger bright-green outline ring while a valid interactable is targeted.
-- Stalker uses a physics-tested A* grid around solid obstacles and rebuilds it after a door opens or closes. Its visual is the ready-made Blind Stalker GLB by vinish.dev (CC BY 4.0), with imported Idle, Walk, Run, Attack, Roar and Die clips; patrol and chase states use its imported movement animations.
+- Stalker uses a physics-tested A* grid around solid obstacles and rebuilds it after a door opens or closes. It can open unlocked doors itself, pauses for approximately 0.88 seconds while a door swings, and then resumes its route; doors requiring keys remain inaccessible until unlocked by the player. Its visual is the ready-made Blind Stalker GLB by vinish.dev (CC BY 4.0), with imported Idle, Walk, Run, Attack, Roar and Die clips; patrol and chase states use its imported movement animations.
 - Stalker movement now accelerates/decelerates smoothly and turns gradually; standard difficulty speed and sight range are reduced.
 - When the Stalker loses line of sight, it searches the last known player position for a short time rather than following the player through walls.
 - Small centered aiming dot; turns mint when the camera ray targets an interactable and is hidden while the player is inside a hiding spot.
@@ -53,7 +53,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 - Automated headless validation on Godot 4.7.2 passed: all six GDScript files loaded, the main menu started, and the gameplay scene started. The project still needs visual/input testing on the user's Windows PC.
 - No multiplayer/networking yet.
 - Thrown items currently use a lightweight scripted arc and restrained visual tumble, not full rigid-body simulation or surface rolling.
-- The environment still uses a greybox structure with imported furniture props; the new isolation block is an early playable expansion, not the finished facility.
+- The environment still uses a greybox structure with imported furniture props; final surface textures are intentionally deferred until the later art pass; the new isolation block is an early playable expansion, not the finished facility.
 - The Blind Stalker is a detailed pre-made imported character, but its proportions, facing and perceived scariness still need final visual tuning in the actual game.
 - Voice acting, music and a full set of environmental/interaction sound effects are not yet integrated.
 - Stalker navigation uses a coarse grid; tight corners and door transitions still need hands-on playtesting.
@@ -62,12 +62,15 @@ Single-player survival horror от первого лица. Игрок иссл�
 - No save/load, full campaign, or final endings yet.
 
 ## Next priorities
-1. Add the entrance hall and main house, then connect their puzzle progression to the existing isolation wing.
+1. Expand the main house beyond the new dining room and kitchen, then connect their puzzle progression to the existing isolation wing.
 2. Add environmental ambience and sounds for doors, footsteps, item throws and interactions.
 3. Tune the imported Blind Stalker model scale, facing, animations and attack after visual testing on Windows.
 4. Finish remaining difficulty modifiers and improve Stalker search behavior.
 5. Add co-op for two players, capture/rescue flow and cooperative interactions.
 6. Add several endings and campaign progression.
+
+- The distributable ZIP must contain a single `Where_He_Keeps_You/` folder at its root, not a ZIP nested inside another ZIP.
+- Build geometry and gameplay first; defer full texture work until a later art pass.
 
 ## Working constraints
 - Keep the project inside free/open-source tooling; avoid paid dependencies/assets.
