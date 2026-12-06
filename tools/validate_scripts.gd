@@ -151,7 +151,7 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-		var wardrobe_interaction := game_instance.get_node_or_null("WardrobeDoorInteraction") as Area3D
+	var wardrobe_interaction := game_instance.get_node_or_null("WardrobeDoorInteraction") as Area3D
 	if wardrobe_interaction == null or wardrobe_interaction.get("wardrobe_body") == null:
 		push_error("Antique wardrobe interaction is missing.")
 		await _cleanup_collision_test(null, game_instance)
@@ -198,7 +198,7 @@ func _run_scene_collision_tests() -> void:
 
 
 	# Only one wall may use the barred-window module; all other walls are textured plaster.
-	var windowed_walls := get_tree().get_nodes_in_group("single_barred_window_wall")
+	var windowed_walls := get_nodes_in_group("single_barred_window_wall")
 	if windowed_walls.size() != 1 or str(windowed_walls[0].name) != "CellWindowWallOppositeDoor":
 		push_error("There must be exactly one barred window, on the wall opposite the entrance.")
 		await _cleanup_collision_test(null, game_instance)
@@ -210,8 +210,8 @@ func _run_scene_collision_tests() -> void:
 	for index in range(1, sorted_drawers.size()):
 		var previous_area := sorted_drawers[index - 1] as Area3D
 		var current_area := sorted_drawers[index] as Area3D
-		var previous_shape := previous_area.find_child("*", "CollisionShape3D", true, false) as CollisionShape3D
-		var current_shape := current_area.find_child("*", "CollisionShape3D", true, false) as CollisionShape3D
+		var previous_shape := previous_area.find_children("*", "CollisionShape3D", true, false)[0] as CollisionShape3D
+		var current_shape := current_area.find_children("*", "CollisionShape3D", true, false)[0] as CollisionShape3D
 		var previous_box := previous_shape.shape as BoxShape3D
 		var current_box := current_shape.shape as BoxShape3D
 		var vertical_gap := current_area.global_position.y - previous_area.global_position.y
@@ -225,7 +225,7 @@ func _run_scene_collision_tests() -> void:
 	var bed_collision := game_instance.get_node_or_null("BedCollision/CollisionShape3D") as CollisionShape3D
 	if bed_collision == null:
 		var bed_body := game_instance.get_node_or_null("BedCollision") as StaticBody3D
-		bed_collision = bed_body.find_child("*", "CollisionShape3D", true, false) as CollisionShape3D if bed_body != null else null
+		bed_collision = bed_body.find_children("*", "CollisionShape3D", true, false)[0] as CollisionShape3D if bed_body != null and not bed_body.find_children("*", "CollisionShape3D", true, false).is_empty() else null if bed_body != null else null
 	if bed_collision == null or not (bed_collision.shape is BoxShape3D):
 		push_error("Bed collision shape is missing.")
 		await _cleanup_collision_test(null, game_instance)
