@@ -210,8 +210,11 @@ func _build_ground_floor() -> void:
 	_add_horror_painting("DiningPortrait", Vector3(-14.5, 2.0, 3.16), 0.0, Vector2(0.9, 1.1))
 	_add_horror_painting("LivingPortrait", Vector3(14.5, 2.0, 3.16), 0.0, Vector2(0.9, 1.1))
 	_add_blood_pool("KitchenBlood", Vector3(-17.0, 0.0, 18.0), Vector2(0.7, 0.45))
+	_add_static_box("ArchiveVaultDividerNorth", Vector3(14.0, 1.5, -10.5), Vector3(0.25, 3.0, 5.0), mat_wall)
+	_add_static_box("ArchiveVaultDividerSouth", Vector3(14.0, 1.5, -4.5), Vector3(0.25, 3.0, 3.0), mat_wall)
+	_create_door(Vector3(14.0, 1.1, -7.5), Vector3(0.18, 2.2, 1.6), "door", "archive_fuse", "Хранилище архива")
 	_add_blood_pool("ArchiveBlood", Vector3(12.5, 0.0, -6.5), Vector2(0.9, 0.6))
-	_create_fusebox(Vector3(18.8, 1.25, -9.0))
+	_create_fusebox(Vector3(18.8, 1.25, 10.0))
 	_create_hide_spot(Vector3(17.5, 0.0, 16.0))
 	_add_corridor_stairs("StairsToUpper", 0.0, 13.0, 0.0, 3.2, 12, -1.0)
 	_add_corridor_stairs("StairsToBasement", 0.0, -4.0, 0.0, -3.2, 12, -1.0)
@@ -227,6 +230,7 @@ func _build_upper_floor() -> void:
 	_add_static_box("UpperFloorWest", Vector3(-10.8, 3.35, 5.0), Vector3(18.4, 0.35, 36.0), mat_wood)
 	_add_static_box("UpperFloorEast", Vector3(10.8, 3.35, 5.0), Vector3(18.4, 0.35, 36.0), mat_wood)
 	_add_static_box("UpperFloorNorthCore", Vector3(0.0, 3.35, -10.0), Vector3(3.2, 0.35, 6.0), mat_wood)
+	_add_static_box("UpperFloorCenterCore", Vector3(0.0, 3.35, 2.0), Vector3(3.2, 0.35, 10.0), mat_wood)
 	_add_static_box("UpperFloorSouthCore", Vector3(0.0, 3.35, 18.0), Vector3(3.2, 0.35, 10.0), mat_wood)
 	_add_static_box("UpperCeiling", Vector3(0.0, 6.65, 5.0), Vector3(40.0, 0.25, 36.0), mat_ceiling)
 	_add_static_box("UpperWestOuterWall", Vector3(-20.0, 4.9, 5.0), Vector3(0.3, 3.0, 36.0), mat_wall)
@@ -662,7 +666,7 @@ func _spawn_collectibles_after_physics() -> void:
 	_create_item(active_item_layout["fuse_position"], "fuse", "Предохранитель", Color("#9dbb9a"))
 	_create_item(active_item_layout["archive_pass_position"], "archive_pass", "Пропуск в архив", Color("#91b8bd"))
 	_create_item(active_item_layout["archive_fuse_position"], "archive_fuse", "Резервный предохранитель", Color("#9dbb9a"))
-	_create_item(Vector3(-6.8, 1.1, 8.35), "archive_file", "Дело №17", Color("#c7c1a8"))
+	_create_item(Vector3(7.5, 1.1, -9.0), "archive_file", "Дело №17", Color("#c7c1a8"))
 
 func _create_door(position: Vector3, size: Vector3, kind: String, required_item: String, door_title: String) -> void:
 	var spans_z: bool = size.z > size.x
