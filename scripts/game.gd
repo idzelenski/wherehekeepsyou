@@ -105,12 +105,14 @@ func _material(color: Color, roughness: float) -> StandardMaterial3D:
 
 func _build_environment() -> void:
 	var world_environment := WorldEnvironment.new()
+	world_environment.name = "PrisonWorldEnvironment"
+	world_environment.add_to_group("prison_world_environment")
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("#030504")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("#485249")
-	environment.ambient_light_energy = 0.09 if GameState.modifiers.get("dark_night", false) else 0.15
+	environment.ambient_light_energy = 0.07 if GameState.modifiers.get("dark_night", false) else 0.12
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
 	environment.fog_light_color = Color("#0c120f")
