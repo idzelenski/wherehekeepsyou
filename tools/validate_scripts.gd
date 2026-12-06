@@ -41,8 +41,82 @@ func _initialize() -> void:
 		quit(1)
 		return
 
-	print("All GDScript files loaded; interaction, nine solvable item layouts and Stalker hearing tests passed.")
+	print("All GDScript files loaded; interaction, 81 solvable layouts and Stalker hearing tests passed.")
+	call_deferred("_run_scene_collision_tests")
+
+func _run_scene_collision_tests() -> void:
+	var game_scene := load("res://scenes/game.tscn") as PackedScene
+	if game_scene == null:
+		push_error("Could not load gameplay scene for collision tests.")
+		quit(1)
+		return
+	var game_instance := game_scene.instantiate()
+	root.add_child(game_instance)
+	await process_frame
+	await physics_frame
+	await physics_frame
+
+	var test_body := CharacterBody3D.new()
+	test_body.name = "CollisionRegressionBody"
+	test_body.collision_layer = 8
+	test_body.collision_mask = 1
+	test_body.safe_margin = 0.04
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.36
+	capsule.height = 1.85
+	var capsule_collision := CollisionShape3D.new()
+	capsule_collision.shape = capsule
+	capsule_collision.position.y = 0.93
+	test_body.add_child(capsule_collision)
+	root.add_child(test_body)
+	await physics_frame
+
+	var cases: Array[Dictionary] = [
+		{"title": "Кладовая", "start": Vector3(-3.65, 0.02, -4.2), "motion": Vector3(1.25, 0.0, 0.0)},
+		{"title": "Техническая дверь", "start": Vector3(3.65, 0.02, -6.6), "motion": Vector3(-1.25, 0.0, 0.0)},
+		{"title": "Главный выход", "start": Vector3(0.0, 0.02, -10.15), "motion": Vector3(0.0, 0.0, -1.25)},
+		{"title": "Архив", "start": Vector3(-2.3, 0.02, 4.8), "motion": Vector3(-1.25, 0.0, 0.0)},
+		{"title": "Хранилище архива", "start": Vector3(-6.8, 0.02, 5.65), "motion": Vector3(0.0, 0.0, 1.25)}
+	]
+	for test_case in cases:
+		var door_area := _find_door_area(str(test_case["title"]))
+		if door_area == null:
+			push_error("Missing door interaction area: " + str(test_case["title"]))
+			quit(1)
+			return
+		var blocker := door_area.get("blocking_shape") as CollisionShape3D
+		if blocker == null or blocker.disabled:
+			push_error("Door has no enabled physics blocker: " + str(test_case["title"]))
+			quit(1)
+			return
+		test_body.global_position = test_case["start"]
+		if not test_body.test_move(test_body.global_transform, test_case["motion"]):
+			push_error("Player capsule passed through closed door: " + str(test_case["title"]))
+			quit(1)
+			return
+
+	# Confirm that disabling the actual hinged leaf leaves a usable passage.
+	var storage_door := _find_door_area("Кладовая")
+	var storage_blocker := storage_door.get("blocking_shape") as CollisionShape3D
+	var storage_hinge := storage_door.get("door_visual") as Node3D
+	storage_blocker.disabled = true
+	storage_hinge.rotation.y = deg_to_rad(float(storage_door.get("door_open_angle")))
+	await physics_frame
+	await physics_frame
+	test_body.global_position = Vector3(-3.65, 0.02, -4.2)
+	if test_body.test_move(test_body.global_transform, Vector3(1.25, 0.0, 0.0)):
+		push_error("Open storage doorway remained blocked by invisible collision.")
+		quit(1)
+		return
+
+	print("Runtime collision tests passed: all five closed doors block the player capsule and the open storage door clears the passage.")
 	quit(0)
+
+func _find_door_area(door_title: String) -> Area3D:
+	for node in get_nodes_in_group("interactable_door"):
+		if node is Area3D and str(node.get_meta("door_title", "")) == door_title:
+			return node as Area3D
+	return null
 
 func _test_interaction_prompts() -> bool:
 	var interactable_script: Script = load("res://scripts/interactable.gd")
@@ -122,13 +196,15 @@ func _test_interaction_prompts() -> bool:
 
 func _test_item_layouts() -> bool:
 	var layouts: Array[Dictionary] = ITEM_LAYOUTS_SCRIPT.get_layouts()
-	if layouts.size() != 9:
+	if layouts.size() != 81:
 		push_error("Expected nine curated item layouts (3 key spots x 3 fuse spots).")
 		return false
 
 	var layout_ids: Dictionary = {}
 	var key_spawn_ids: Dictionary = {}
 	var fuse_spawn_ids: Dictionary = {}
+	var pass_spawn_ids: Dictionary = {}
+	var archive_fuse_spawn_ids: Dictionary = {}
 	for layout in layouts:
 		var layout_id := str(layout.get("id", ""))
 		if layout_id.is_empty() or layout_ids.has(layout_id):
@@ -140,9 +216,11 @@ func _test_item_layouts() -> bool:
 			return false
 		key_spawn_ids[str(layout.get("key_spawn_id", ""))] = true
 		fuse_spawn_ids[str(layout.get("fuse_spawn_id", ""))] = true
+		pass_spawn_ids[str(layout.get("pass_spawn_id", ""))] = true
+		archive_fuse_spawn_ids[str(layout.get("archive_fuse_spawn_id", ""))] = true
 
-	if key_spawn_ids.size() != 3 or fuse_spawn_ids.size() != 3:
-		push_error("Item layout catalogue does not expose three distinct key and fuse locations.")
+	if key_spawn_ids.size() != 3 or fuse_spawn_ids.size() != 3 or pass_spawn_ids.size() != 3 or archive_fuse_spawn_ids.size() != 3:
+		push_error("Item layout catalogue does not expose three distinct locations for all four collectibles.")
 		return false
 
 	for attempt in range(40):

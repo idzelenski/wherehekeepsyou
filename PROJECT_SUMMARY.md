@@ -12,7 +12,8 @@
 Single-player survival horror от первого лица. Игрок исследует заброшенный загородный комплекс, решает цепочки предметных головоломок и скрывается от Смотрителя. Позднее планируется кооператив на двух игроков, дополнительные зоны, второй антагонист в отдельной зоне и несколько концовок.
 
 ## Current implementation
-- Doors use offset hinge pivots; their mesh, collision shape and interaction Area3D rotate together around the side edge.
+- Doors use offset hinge pivots and AnimatableBody3D bodies synchronized with physics; their visible mesh and physical blocker rotate together around the side edge.
+- Door blockers are padded across the full wall thickness and opening width; static wall collision is slightly larger than the render mesh, and the player capsule uses a larger safe margin to avoid clipping.
 - Door interaction hitboxes are attached directly to the door leaf and closely match the visible panel, not the doorway opening.
 - The central corridor is wider; adjoining walls and doors are aligned to the new width, and the corridor cabinet is moved out of the walking line.
 - Interaction ray has a short, accurately aligned range, works from inside nearby collision Areas, and uses tighter item/fuse box/hiding spot hitboxes.
@@ -23,7 +24,8 @@ Single-player survival horror от первого лица. Игрок иссл�
 - Small centered aiming dot; turns mint when the camera ray targets an interactable and is hidden while the player is inside a hiding spot.
 - Contextual on-screen E prompts for items, locked/open doors, the fuse box, hiding spots and the exit.
 - The E key and the prompt use the same camera ray result so the indicator matches the object that will receive the interaction.
-- Item placement now selects among nine curated layouts (three starting-area key locations x three locked-storage fuse locations); all layouts are validated against the key-door dependency before use.
+- Item placement now selects among 81 curated layouts (three locations for each of the key, main fuse, archive pass and archive fuse); each location is validated against the access dependency chain.
+- A new optional archive wing connects to the west side of the corridor. The archive pass opens its entrance; a backup fuse found inside opens the inner vault, where the player can collect case file No. 17.
 - Stalker now investigates player movement noises: sprinting has the largest hearing radius, walking is moderate and crouch-walking is quiet.
 - Stalker visibility-check locals are explicitly typed (`Vector3` / `float`) to avoid Godot 4.7 parser inference errors when the target is dynamically typed.
 - Главное меню с выбором сложности и дополнительными усложнениями.
@@ -47,13 +49,13 @@ Single-player survival horror от первого лица. Игрок иссл�
 - No multiplayer/networking yet.
 - No final character/environment assets, animations, voice, music, or sound effects.
 - Stalker navigation uses a coarse grid; tight corners and door transitions still need hands-on playtesting.
-- The item layout system covers the current two-item puzzle chain; later rooms and puzzle chains still need their own validated placement rules.
+- The current main and archive item chains use 81 curated, dependency-validated layouts; any future zones will need their own spawn catalogue and access validation.
 - Of the optional modifiers, dark night, faster Stalker, no-hints display, locked hiding and one-life retry lock currently have effects; fewer items, random traps and time limit are menu placeholders for a later pass.
 - No save/load, full campaign, or final endings yet.
 
 ## Next priorities
-1. User tests the widened corridors, door targeting, Stalker behavior and randomized item placements on Windows.
-2. Expand the facility with a second connected area and a new puzzle chain.
+1. User tests door collision, archive access and Stalker behavior on Windows, especially at door edges and wall seams.
+2. Expand the facility beyond the archive wing with the main house and isolation block.
 3. Implement remaining difficulty/modifier effects and improve Stalker search behavior.
 4. Add co-op for two players, capture/rescue flow and cooperative interactions.
 5. Add several endings and campaign progression.

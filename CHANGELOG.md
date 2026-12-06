@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 0.1.7 — Collision rebuild and archive wing
+- Replaced swinging door StaticBody3D leaves with AnimatableBody3D bodies synchronized to physics; enlarged hidden blockers cover the doorway width and wall thickness.
+- Added small collision padding to solid walls and increased the player's capsule radius/safe margin to prevent clipping through wall seams.
+- Door collision changes are deferred safely during physics input; Stalker navigation refreshes when a door changes state.
+- Added a connected archive wing with an access-pass door, a second locked archive vault, randomized backup-fuse placement and collectible case file No. 17.
+- Expanded the dependency-checked item catalogue to 81 valid combinations (three locations for each of four collectibles).
+- Added automated runtime physics regression tests for all five doors, plus a test confirming that an opened door no longer blocks passage.
+- Updated the build workflow to package the complete 0.1.7 project.
+
 ## 0.1.6 — Solvability-checked randomized item layouts
 - Added a curated catalogue of nine layouts from three safe key locations and three fuse locations inside the key-locked storage room.
 - The key can only spawn in the starting area; the fuse can only spawn behind the storage door that consumes that key.

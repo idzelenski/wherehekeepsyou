@@ -29,8 +29,10 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _build_player_body() -> void:
+	# Extra clearance prevents grazing through thin wall seams at oblique angles.
+	safe_margin = 0.04
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.32
+	capsule.radius = 0.36
 	capsule.height = 1.85
 	body_collision = CollisionShape3D.new()
 	body_collision.shape = capsule

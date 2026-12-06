@@ -20,7 +20,7 @@ func get_prompt(player) -> String:
 			if door_open:
 				return "E — закрыть: %s" % title
 			if required_item != "" and not already_used and not player.has_item(required_item):
-				return "E — открыть: %s (нужен ключ)" % title
+				return "E — открыть: %s (нужен %s)" % [title, _required_item_label()]
 			return "E — открыть: %s" % title
 		"fusebox":
 			if already_used:
@@ -62,20 +62,34 @@ func _use_door(player) -> void:
 		return
 	if not door_open and required_item != "" and not already_used:
 		if not player.has_item(required_item):
-			player.show_hint("Дверь заперта. Нужен подходящий ключ.")
+			player.show_hint("Дверь заперта. Нужен %s." % _required_item_label())
 			return
 		player.consume_item(required_item)
 		already_used = true
-		player.show_hint("Ключ подошёл. Дверь открыта.")
+		player.show_hint("%s использован. Дверь открыта." % _required_item_label().capitalize())
 	if required_item != "" and not already_used:
 		return
 	door_open = not door_open
-	blocking_shape.disabled = door_open
+	# Defer shape changes because interaction is triggered from _physics_process.
+	blocking_shape.set_deferred("disabled", door_open)
 	if door_visual != null:
 		door_visual.rotation.y = deg_to_rad(door_open_angle) if door_open else 0.0
 	if game_manager != null and game_manager.has_method("refresh_stalker_navigation"):
 		game_manager.refresh_stalker_navigation()
+	if game_manager != null and game_manager.has_method("on_door_state_changed"):
+		game_manager.on_door_state_changed(title, door_open)
 	player.show_hint("Дверь открыта." if door_open else "Дверь закрыта.")
+
+func _required_item_label() -> String:
+	match required_item:
+		"key":
+			return "ключ"
+		"archive_pass":
+			return "пропуск в архив"
+		"archive_fuse":
+			return "резервный предохранитель"
+		_:
+			return "предмет"
 
 func _use_fusebox(player) -> void:
 	if already_used:

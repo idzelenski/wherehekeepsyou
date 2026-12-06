@@ -9,6 +9,8 @@ var player
 var stalker
 var active_item_layout: Dictionary = {}
 var exit_powered := false
+var archive_access_unlocked := false
+var archive_vault_open := false
 var objective_label: Label
 var inventory_label: Label
 var prompt_label: Label
@@ -98,23 +100,32 @@ func _build_level() -> void:
 	_add_static_box("NorthWallLeft", Vector3(-6.0, 1.5, -10.85), Vector3(9.2, 3.0, 0.35), mat_wall)
 	_add_static_box("NorthWallRight", Vector3(6.0, 1.5, -10.85), Vector3(9.2, 3.0, 0.35), mat_wall)
 
-	# Corridor walls and two side rooms.
+	# Corridor walls; the west segment has an opening into the new archive wing.
 	_add_static_box("CorridorWestA", Vector3(-2.9, 1.5, -7.8), Vector3(0.25, 3.0, 5.6), mat_wall)
-	_add_static_box("CorridorWestB", Vector3(-2.9, 1.5, 3.6), Vector3(0.25, 3.0, 14.0), mat_wall)
+	_add_static_box("CorridorWestBUpper", Vector3(-2.9, 1.5, 0.325), Vector3(0.25, 3.0, 7.45), mat_wall)
+	_add_static_box("CorridorWestBLower", Vector3(-2.9, 1.5, 8.075), Vector3(0.25, 3.0, 5.05), mat_wall)
 	_add_static_box("CorridorEastA", Vector3(2.9, 1.5, -9.0), Vector3(0.25, 3.0, 3.2), mat_wall)
 	_add_static_box("CorridorEastB", Vector3(2.9, 1.5, 2.4), Vector3(0.25, 3.0, 16.4), mat_wall)
 
-	# Storage room behind the key door.
+	# Original storage and technical rooms.
 	_add_static_box("StorageNorthWall", Vector3(-6.8, 1.5, -6.0), Vector3(8.2, 3.0, 0.25), mat_wall)
 	_add_static_box("StorageSouthWall", Vector3(-6.8, 1.5, -2.4), Vector3(8.2, 3.0, 0.25), mat_wall)
 	_add_static_box("UtilityNorthWall", Vector3(6.8, 1.5, -8.0), Vector3(8.2, 3.0, 0.25), mat_wall)
 	_add_static_box("UtilitySouthWall", Vector3(6.8, 1.5, -5.0), Vector3(8.2, 3.0, 0.25), mat_wall)
 
+	# Connected archive wing and its inner vault.
+	_add_static_box("ArchiveNorthWall", Vector3(-6.8, 1.5, 0.1), Vector3(7.4, 3.0, 0.25), mat_wall)
+	_add_static_box("ArchiveSouthWall", Vector3(-6.8, 1.5, 10.55), Vector3(7.4, 3.0, 0.25), mat_wall)
+	_add_static_box("ArchiveVaultWallWest", Vector3(-9.0375, 1.5, 6.4), Vector3(2.775, 3.0, 0.25), mat_wall)
+	_add_static_box("ArchiveVaultWallEast", Vector3(-4.4875, 1.5, 6.4), Vector3(2.925, 3.0, 0.25), mat_wall)
+
 	_create_door(Vector3(-2.9, 1.1, -4.2), Vector3(0.18, 2.2, 1.5), "door", "key", "Кладовая")
 	_create_door(Vector3(2.9, 1.1, -6.6), Vector3(0.18, 2.2, 1.5), "door", "", "Техническая дверь")
 	_create_door(Vector3(0, 1.1, -10.85), Vector3(2.5, 2.2, 0.18), "exit", "", "Главный выход")
+	_create_door(Vector3(-2.9, 1.1, 4.8), Vector3(0.18, 2.2, 1.5), "door", "archive_pass", "Архив")
+	_create_door(Vector3(-6.8, 1.1, 6.4), Vector3(1.5, 2.2, 0.18), "door", "archive_fuse", "Хранилище архива")
 
-	# Furniture and details.
+	# Furniture in the original rooms.
 	_add_static_box("LobbyDesk", Vector3(1.0, 0.55, 6.0), Vector3(1.8, 1.1, 0.9), mat_wood)
 	_add_static_box("LobbyDeskTop", Vector3(1.0, 1.13, 6.0), Vector3(2.0, 0.12, 1.0), mat_wood)
 	_add_static_box("StorageShelf", Vector3(-8.8, 1.0, -4.2), Vector3(0.45, 2.0, 2.6), mat_wood)
@@ -122,8 +133,17 @@ func _build_level() -> void:
 	_add_static_box("UtilityCabinet", Vector3(8.7, 1.1, -6.5), Vector3(0.55, 2.2, 1.8), mat_metal)
 	_add_static_box("CorridorCabinet", Vector3(-2.25, 0.75, 0.5), Vector3(0.45, 1.5, 0.65), mat_metal)
 
+	# Archive furniture; all collectible points remain on clear floor.
+	_add_static_box("ArchiveShelf", Vector3(-9.35, 1.0, 3.5), Vector3(0.4, 2.0, 2.2), mat_wood)
+	_add_static_box("ArchiveDesk", Vector3(-5.35, 0.55, 3.3), Vector3(1.4, 1.1, 0.85), mat_wood)
+	_add_static_box("ArchiveVaultCabinet", Vector3(-9.45, 1.0, 8.35), Vector3(0.45, 2.0, 2.2), mat_metal)
+	_add_static_box("ArchiveVaultCrates", Vector3(-4.15, 0.45, 8.5), Vector3(1.0, 0.9, 0.9), mat_wood)
+
 	_create_item(active_item_layout["key_position"], "key", "Старый ключ", Color("#d8ae5b"))
 	_create_item(active_item_layout["fuse_position"], "fuse", "Предохранитель", Color("#9dbb9a"))
+	_create_item(active_item_layout["archive_pass_position"], "archive_pass", "Пропуск в архив", Color("#91b8bd"))
+	_create_item(active_item_layout["archive_fuse_position"], "archive_fuse", "Резервный предохранитель", Color("#9dbb9a"))
+	_create_item(Vector3(-6.8, 1.1, 8.35), "archive_file", "Дело №17", Color("#c7c1a8"))
 	_create_fusebox(Vector3(4.0, 1.25, -6.55))
 	_create_hide_spot(Vector3(8.7, 0.0, -6.55))
 
@@ -132,11 +152,16 @@ func _build_level() -> void:
 	_add_wall_light(Vector3(0, 2.65, -7.4), 0.38)
 	_add_wall_light(Vector3(-6.5, 2.55, -4.2), 0.32)
 	_add_wall_light(Vector3(6.5, 2.55, -6.5), 0.32)
+	_add_wall_light(Vector3(-6.8, 2.65, 2.8), 0.3)
+	_add_wall_light(Vector3(-6.8, 2.65, 8.4), 0.28)
 
 func _add_static_box(box_name: String, position: Vector3, size: Vector3, material: Material) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = box_name
 	body.position = position
+	body.collision_layer = 1
+	body.collision_mask = 1
+	body.add_to_group("world_solid")
 	add_child(body)
 	var mesh := MeshInstance3D.new()
 	var box_mesh := BoxMesh.new()
@@ -146,7 +171,7 @@ func _add_static_box(box_name: String, position: Vector3, size: Vector3, materia
 	body.add_child(mesh)
 	var shape := CollisionShape3D.new()
 	var box_shape := BoxShape3D.new()
-	box_shape.size = size
+	box_shape.size = size + Vector3(0.04, 0.04, 0.04)
 	shape.shape = box_shape
 	body.add_child(shape)
 	return body
@@ -158,23 +183,26 @@ func _create_door(position: Vector3, size: Vector3, kind: String, required_item:
 	hinge_pivot.position = position
 	var body_offset := Vector3.ZERO
 	var open_angle := -90.0
-	var interaction_size: Vector3
-
 	if spans_z:
 		hinge_pivot.position.z -= size.z * 0.5
 		body_offset.z = size.z * 0.5
 		open_angle = 90.0 if position.x < 0.0 else -90.0
-		interaction_size = Vector3(0.52, size.y + 0.16, size.z + 0.18)
 	else:
 		hinge_pivot.position.x -= size.x * 0.5
 		body_offset.x = size.x * 0.5
 		open_angle = -90.0
-		interaction_size = Vector3(size.x + 0.18, size.y + 0.16, 0.52)
 
 	add_child(hinge_pivot)
 
-	var body := StaticBody3D.new()
+	# A physics-synchronized body is required for a leaf rotated by its hinge parent.
+	var body := AnimatableBody3D.new()
+	body.name = "DoorPhysicsBody"
 	body.position = body_offset
+	body.collision_layer = 1
+	body.collision_mask = 1
+	body.sync_to_physics = true
+	body.add_to_group("door_blocker")
+	body.set_meta("door_title", door_title)
 	hinge_pivot.add_child(body)
 
 	var mesh := MeshInstance3D.new()
@@ -185,8 +213,12 @@ func _create_door(position: Vector3, size: Vector3, kind: String, required_item:
 	body.add_child(mesh)
 
 	var shape := CollisionShape3D.new()
+	shape.name = "DoorBlockerShape"
 	var box_shape := BoxShape3D.new()
-	box_shape.size = size
+	if spans_z:
+		box_shape.size = Vector3(maxf(size.x, 0.38), size.y + 0.14, size.z + 0.28)
+	else:
+		box_shape.size = Vector3(size.x + 0.28, size.y + 0.14, maxf(size.z, 0.38))
 	shape.shape = box_shape
 	body.add_child(shape)
 
@@ -196,6 +228,8 @@ func _create_door(position: Vector3, size: Vector3, kind: String, required_item:
 	area.position = body_offset
 	area.collision_layer = 2
 	area.collision_mask = 0
+	area.add_to_group("interactable_door")
+	area.set_meta("door_title", door_title)
 	area.set("kind", kind)
 	area.set("title", door_title)
 	hinge_pivot.add_child(area)
@@ -212,8 +246,9 @@ func _create_door(position: Vector3, size: Vector3, kind: String, required_item:
 
 func _create_item(position: Vector3, item_id: String, item_title: String, glow_color: Color) -> void:
 	var key_item: bool = item_id == "key"
-	var visible_size := Vector3(0.24, 0.13, 0.36) if key_item else Vector3(0.18, 0.42, 0.18)
-	var hitbox_size := Vector3(0.36, 0.29, 0.48) if key_item else Vector3(0.32, 0.58, 0.32)
+	var document_item: bool = item_id == "archive_pass" or item_id == "archive_file"
+	var visible_size := Vector3(0.24, 0.13, 0.36) if key_item else (Vector3(0.28, 0.08, 0.22) if document_item else Vector3(0.18, 0.42, 0.18))
+	var hitbox_size := Vector3(0.36, 0.29, 0.48) if key_item else (Vector3(0.38, 0.24, 0.34) if document_item else Vector3(0.32, 0.58, 0.32))
 	var area := _create_interactable("item", position, hitbox_size, item_title)
 	area.set("item_id", item_id)
 
@@ -362,8 +397,8 @@ func _build_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(root)
 
-	objective_label = _hud_label(root, Vector2(24, 18), Vector2(620, 52), 18, Color("#e1e9df"))
-	inventory_label = _hud_label(root, Vector2(24, 76), Vector2(500, 35), 14, Color("#9eb8a5"))
+	objective_label = _hud_label(root, Vector2(24, 18), Vector2(920, 72), 18, Color("#e1e9df"))
+	inventory_label = _hud_label(root, Vector2(24, 94), Vector2(760, 35), 14, Color("#9eb8a5"))
 
 	crosshair_ring = Panel.new()
 	crosshair_ring.name = "CrosshairTargetRing"
@@ -517,6 +552,12 @@ func _process(delta: float) -> void:
 		items.append("Ключ")
 	if player.has_item("fuse"):
 		items.append("Предохранитель")
+	if player.has_item("archive_pass"):
+		items.append("Пропуск")
+	if player.has_item("archive_fuse"):
+		items.append("Архивный предохранитель")
+	if player.has_item("archive_file"):
+		items.append("Дело №17")
 	inventory_label.text = "ИНВЕНТАРЬ: " + (", ".join(PackedStringArray(items)) if not items.is_empty() else "пусто")
 	if hint_time_left > 0.0:
 		hint_time_left -= delta
@@ -531,14 +572,31 @@ func _unhandled_input(event: InputEvent) -> void:
 func _update_objective() -> void:
 	if player == null:
 		return
+	var main_objective := ""
 	if exit_powered:
-		objective_label.text = "ЦЕЛЬ: Доберись до главного выхода."
+		main_objective = "ЦЕЛЬ: Доберись до главного выхода."
 	elif player.has_item("fuse"):
-		objective_label.text = "ЦЕЛЬ: Установи предохранитель в щиток справа."
+		main_objective = "ЦЕЛЬ: Установи предохранитель в щиток справа."
 	elif player.has_item("key"):
-		objective_label.text = "ЦЕЛЬ: Открой кладовую слева и найди предохранитель."
+		main_objective = "ЦЕЛЬ: Открой кладовую слева и найди предохранитель."
 	else:
-		objective_label.text = "ЦЕЛЬ: Найди старый ключ в начальной зоне комплекса."
+		main_objective = "ЦЕЛЬ: Найди старый ключ в начальной зоне комплекса."
+
+	var archive_objective := ""
+	if player.has_item("archive_file"):
+		archive_objective = "АРХИВ: Дело №17 найдено."
+	elif archive_vault_open:
+		archive_objective = "АРХИВ: Забери документы из внутреннего хранилища."
+	elif player.has_item("archive_fuse"):
+		archive_objective = "АРХИВ: Открой дверь внутреннего хранилища."
+	elif archive_access_unlocked:
+		archive_objective = "АРХИВ: Найди резервный предохранитель в боковом крыле."
+	elif player.has_item("archive_pass"):
+		archive_objective = "АРХИВ: Пропуск найден. Открой боковую дверь в коридоре."
+	else:
+		archive_objective = "АРХИВ: Дополнительно — найди пропуск в кладовой."
+
+	objective_label.text = main_objective + "\n" + archive_objective
 
 func _on_item_collected(_item_id: String, item_title: String) -> void:
 	_update_objective()
@@ -557,6 +615,13 @@ func _show_hint(message: String, duration: float) -> void:
 func refresh_stalker_navigation() -> void:
 	if stalker != null and stalker.has_method("refresh_navigation"):
 		stalker.refresh_navigation()
+
+func on_door_state_changed(door_title: String, is_open: bool) -> void:
+	if door_title == "Архив" and is_open:
+		archive_access_unlocked = true
+	elif door_title == "Хранилище архива" and is_open:
+		archive_vault_open = true
+	_update_objective()
 
 func restore_power() -> void:
 	exit_powered = true

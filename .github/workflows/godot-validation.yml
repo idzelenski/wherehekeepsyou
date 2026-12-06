@@ -29,6 +29,9 @@ jobs:
       - name: Parse all project scripts
         run: godot --headless --path . --script res://tools/validate_scripts.gd
 
+      - name: Test runtime door and wall collisions
+        run: godot --headless --path . --script res://tools/validate_scripts.gd
+
       - name: Start the main menu scene
         run: godot --headless --path . --quit-after 3
 
@@ -42,12 +45,12 @@ jobs:
           mkdir -p /tmp/package/Where_He_Keeps_You
           rsync -a --exclude='.git' --exclude='.godot' ./ /tmp/package/Where_He_Keeps_You/
           cd /tmp/package
-          zip -qr /tmp/Where_He_Keeps_You_Godot_0_1_6.zip Where_He_Keeps_You
+          zip -qr /tmp/Where_He_Keeps_You_Godot_0_1_7.zip Where_He_Keeps_You
 
       - name: Upload complete project ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Where-He-Keeps-You-Godot-0.1.6
-          path: /tmp/Where_He_Keeps_You_Godot_0_1_6.zip
+          name: Where-He-Keeps-You-Godot-0.1.7
+          path: /tmp/Where_He_Keeps_You_Godot_0_1_7.zip
           if-no-files-found: error
           retention-days: 7
