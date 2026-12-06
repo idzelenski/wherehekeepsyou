@@ -14,7 +14,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 ## Current implementation
 - The playable map now includes a connected isolation block east of the original corridor, with three cell rooms, working cell doors, imported furniture, lighting and expanded Stalker navigation coverage.
 - The Stalker uses the ready-made Blind Stalker model (vinish.dev, CC BY 4.0) with its supplied Idle, Walk, Run, Attack, Roar and Die animations; attribution is listed in `ASSET_CREDITS.md`.
-- Dropped and replaced held items are visibly thrown from hand height in an arc with a short spin before landing. Pickup is disabled during flight and restored on landing. The one-item hand slot remains in place, and the same behavior applies to keys and all other item IDs.
+- Dropped and replaced held items travel from hand height along a short arc. Their visual rotates with a restrained, continuous single-axis tumble relative to its starting orientation; the landing orientation is preserved without a forced upright snap. Pickup is disabled during flight and restored on landing. The one-item hand slot remains in place, including for keys.
 - Doors use offset hinge pivots and AnimatableBody3D bodies synchronized with physics; their visible mesh and physical blocker rotate together around the side edge. Door swings are eased over 0.72 seconds; interaction is locked while a door is moving.
 - Door blockers are padded across the full wall thickness and opening width; static wall collision is slightly larger than the render mesh, and the player capsule uses a larger safe margin to avoid clipping.
 - Opening a door no longer disables its collider: the AnimatableBody3D leaf swings out of the doorway but remains a solid obstacle at its new position.
@@ -52,7 +52,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 ## Known limitations / not yet implemented
 - Automated headless validation on Godot 4.7.2 passed: all six GDScript files loaded, the main menu started, and the gameplay scene started. The project still needs visual/input testing on the user's Windows PC.
 - No multiplayer/networking yet.
-- Items snap to a detected floor or tabletop when spawned or dropped; physical throwing/rolling is not implemented yet.
+- Thrown items currently use a lightweight scripted arc and restrained visual tumble, not full rigid-body simulation or surface rolling.
 - The environment still uses a greybox structure with imported furniture props; the new isolation block is an early playable expansion, not the finished facility.
 - The Blind Stalker is a detailed pre-made imported character, but its proportions, facing and perceived scariness still need final visual tuning in the actual game.
 - Voice acting, music and a full set of environmental/interaction sound effects are not yet integrated.
