@@ -85,7 +85,7 @@ func _ready() -> void:
 	call_deferred("_build_navigation_grid")
 
 func hear_noise(noise_position: Vector3, hearing_radius: float) -> void:
-	if target == null or base_speed <= 0.0 or state == "chase":
+	if target == null or bool(target.get("spectator_mode")) or base_speed <= 0.0 or state == "chase":
 		return
 
 	var noise_distance: float = global_position.distance_to(noise_position)
@@ -218,7 +218,7 @@ func _try_open_nearby_door() -> bool:
 	return false
 
 func _physics_process(delta: float) -> void:
-	if target == null or base_speed <= 0.0:
+	if target == null or bool(target.get("spectator_mode")) or base_speed <= 0.0:
 		velocity = Vector3.ZERO
 		return
 	if door_pause_timer > 0.0:
@@ -230,7 +230,20 @@ func _physics_process(delta: float) -> void:
 		_update_visual_animation("idle")
 		return
 	var sees_player: bool = not target.is_hidden and _can_see_target()
-	if sees_player:
+	if target.is_hidden and target.hidden_from != null and bool(target.hidden_from.get_meta("entry_was_seen", false)):
+		var hiding_spot: Node = target.hidden_from
+		var hiding_position: Vector3 = hiding_spot.global_position
+		var to_wardrobe := hiding_position - global_position
+		to_wardrobe.y = 0.0
+		if to_wardrobe.length() < 1.25:
+			if hiding_spot.has_method("open_wardrobe_for_stalker"):
+				hiding_spot.open_wardrobe_for_stalker()
+			if game_manager != null:
+				game_manager.on_player_caught()
+			return
+		state = "chase"
+		last_known_position = hiding_position
+	elif sees_player:
 		state = "chase"
 		last_known_position = target.global_position
 		chase_lost_sight_time = CHASE_MEMORY_SECONDS
@@ -298,6 +311,8 @@ func _physics_process(delta: float) -> void:
 			game_manager.on_player_caught()
 
 func _can_see_target() -> bool:
+	if target == null or bool(target.get("spectator_mode")) or target.is_hidden:
+		return false
 	var from := global_position + Vector3(0, 1.55, 0)
 	var to: Vector3 = target.global_position + Vector3(0, 1.35, 0)
 	var direction: Vector3 = to - from
