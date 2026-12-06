@@ -30,6 +30,7 @@ const MODEL_CELL_WALL := "res://assets/models/prison_cell_wall.glb"
 const MODEL_CELL_DOOR := "res://assets/models/prison_cell_door.glb"
 const MODEL_TOILET_SINK := "res://assets/models/prison_toilet_sink.glb"
 const MODEL_WARDROBE := "res://assets/models/prison_wardrobe.glb"
+const MODEL_LOUVERED_DOOR := "res://assets/models/louvered_utility_door.glb"
 const MODEL_DRAWER_CHEST := "res://assets/models/prison_drawer_chest.glb"
 const MODEL_HAUNTED_PORTRAIT := "res://assets/models/haunted_portrait.glb"
 
@@ -262,13 +263,13 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 	if packed_wardrobe == null:
 		return
 	var wardrobe_model := packed_wardrobe.instantiate() as Node3D
-	wardrobe_model.scale = Vector3.ONE * 1.45
+	# Keep realistic 2.1 m height while widening the cabinet enough for the player's capsule.
+	wardrobe_model.scale = Vector3(1.45, 1.0, 1.0)
 	wardrobe_root.add_child(wardrobe_model)
 
 	var model_parts := wardrobe_model.find_child("Three door wardrobe - Original Interior Furnishing", true, false) as Node3D
 	if model_parts == null:
 		model_parts = wardrobe_model
-	# Remove the two interior dividers; this is a hiding wardrobe, not three unusable narrow cubbies.
 	for divider_name in ["Wardrobe internal partition", "Wardrobe internal partition_001"]:
 		var divider := model_parts.find_child(divider_name, true, false)
 		if divider != null:
@@ -281,15 +282,18 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 	shell_body.collision_mask = 1
 	shell_body.add_to_group("world_solid")
 	wardrobe_root.add_child(shell_body)
-	_add_collision_shape(shell_body, Vector3(-0.8875 * 1.45, 1.05 * 1.45, 0.0), Vector3(0.04, 2.1 * 1.45, 0.6 * 1.45))
-	_add_collision_shape(shell_body, Vector3(0.8875 * 1.45, 1.05 * 1.45, 0.0), Vector3(0.04, 2.1 * 1.45, 0.6 * 1.45))
-	_add_collision_shape(shell_body, Vector3(0.0, 1.05 * 1.45, -0.292 * 1.45), Vector3(1.76 * 1.45, 2.05 * 1.45, 0.04))
+	_add_collision_shape(shell_body, Vector3(-0.8875 * 1.45, 1.05, 0.0), Vector3(0.04, 2.1, 0.6))
+	_add_collision_shape(shell_body, Vector3(0.8875 * 1.45, 1.05, 0.0), Vector3(0.04, 2.1, 0.6))
+	_add_collision_shape(shell_body, Vector3(0.0, 1.05, -0.292), Vector3(1.76 * 1.45, 2.05, 0.04))
 
-	# Move the center imported door leaf onto a hinged AnimatableBody3D so its mesh and collision swing together.
+	# Replace the original solid center panel with an imported CC0 louvered leaf.
 	var original_door := model_parts.find_child("Wardrobe door_001", true, false) as Node3D
+	if original_door != null:
+		original_door.queue_free()
+
 	var door_body := AnimatableBody3D.new()
 	door_body.name = "WardrobeHingedDoor"
-	door_body.position = Vector3(-0.282 * 1.45, 0.0, 0.318 * 1.45)
+	door_body.position = Vector3(-0.282 * 1.45, 0.0, 0.318)
 	door_body.collision_layer = 1
 	door_body.collision_mask = 1
 	door_body.sync_to_physics = true
@@ -297,29 +301,34 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 	var door_pivot := Node3D.new()
 	door_pivot.name = "WardrobeDoorPivot"
 	door_body.add_child(door_pivot)
-	if original_door != null:
-		original_door.reparent(door_pivot, true)
+
+	var packed_louver := load(MODEL_LOUVERED_DOOR) as PackedScene
+	if packed_louver != null:
+		var louver_root := packed_louver.instantiate() as Node3D
+		louver_root.name = "ImportedLouveredLeaf"
+		louver_root.position = Vector3(0.282 * 1.45, 0.0, 0.0)
+		door_pivot.add_child(louver_root)
+		var louver_parts := louver_root.find_child("Louver", true, false) as Node3D
+		if louver_parts != null:
+			# Retain the imported stiles, rails and angled blades; discard the source door frame and handle.
+			for part in louver_parts.find_children("*", "MeshInstance3D", true, false):
+				var part_name := str(part.name)
+				if part_name.begins_with("Frame |") or part_name.begins_with("Door |") or part_name.begins_with("Latch |"):
+					part.queue_free()
+				elif part_name.begins_with("Ventilation | angled blade"):
+					var blade := part as MeshInstance3D
+					# Move the source model's unused latch-height blade into its old gap.
+					# Its removal leaves one real, see-through 12 cm viewing slit at 1.62 m eye height.
+					if absf(blade.position.y - 1.585539) < 0.015:
+						blade.position.y = 1.035
+	door_body.set_meta("eye_level_view_slit_y", 1.62)
+
 	var door_collision := CollisionShape3D.new()
 	var door_collision_box := BoxShape3D.new()
-	door_collision_box.size = Vector3(0.588 * 1.45, 2.02 * 1.45, 0.06)
+	door_collision_box.size = Vector3(0.588 * 1.45, 2.02, 0.06)
 	door_collision.shape = door_collision_box
-	door_collision.position = Vector3(0.282 * 1.45, 1.05 * 1.45, 0.0)
+	door_collision.position = Vector3(0.282 * 1.45, 1.05, 0.0)
 	door_body.add_child(door_collision)
-
-	# External CC0 louver texture forms a real grille at the player's 1.62 m eye line.
-	var louver_texture := load("res://assets/textures/wardrobe_louver_basecolor.png") as Texture2D
-	if louver_texture != null:
-		var louver_material := StandardMaterial3D.new()
-		louver_material.albedo_texture = louver_texture
-		louver_material.roughness = 0.82
-		var grille := MeshInstance3D.new()
-		grille.name = "ImportedEyeLevelLouverGrille"
-		var grille_mesh := QuadMesh.new()
-		grille_mesh.size = Vector2(0.46, 0.105)
-		grille.mesh = grille_mesh
-		grille.position = Vector3(0.282 * 1.45, 1.62, 0.045)
-		grille.material_override = louver_material
-		door_pivot.add_child(grille)
 
 	var interactable := _create_interactable("wardrobe", position + Vector3(-0.46, 1.62, 0.0), Vector3(0.78, 2.2, 0.32), "Шкаф")
 	interactable.name = "WardrobeDoorInteraction"
@@ -346,6 +355,7 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 	trigger_shape.shape = trigger_box
 	entry_trigger.add_child(trigger_shape)
 	entry_trigger.body_entered.connect(_on_wardrobe_entry_body_entered.bind(interactable))
+
 
 func _on_wardrobe_entry_body_entered(body: Node3D, interactable: Area3D) -> void:
 	if body != player or interactable.get_meta("entry_was_seen", false):
