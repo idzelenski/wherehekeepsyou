@@ -131,6 +131,30 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 
+	# A point in each drawer's target volume must hit only that drawer, never its neighbour.
+	var drawer_space: PhysicsDirectSpaceState3D = game_instance.get_world_3d().direct_space_state
+	for drawer_area in drawers:
+		var drawer_point := PhysicsPointQueryParameters3D.new()
+		drawer_point.position = drawer_area.global_position
+		drawer_point.collision_mask = 2
+		drawer_point.collide_with_areas = true
+		drawer_point.collide_with_bodies = false
+		var point_hits: Array[Dictionary] = drawer_space.intersect_point(drawer_point, 16)
+		var matching_drawer_hits := 0
+		for point_hit in point_hits:
+			if point_hit.get("collider") in drawers:
+				matching_drawer_hits += 1
+				if point_hit.get("collider") != drawer_area:
+					push_error("One drawer interaction point overlaps a neighbouring drawer target.")
+					await _cleanup_collision_test(null, game_instance)
+					quit(1)
+					return
+		if matching_drawer_hits != 1:
+			push_error("Aiming at a single drawer target does not resolve to exactly one drawer.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+
 	var keyhole := game_instance.get_meta("cell_door_area", null) as Area3D
 	if keyhole == null or str(keyhole.get("kind")) != "lockpick":
 		push_error("The door does not expose a dedicated keyhole interaction target.")
@@ -148,6 +172,26 @@ func _run_scene_collision_tests() -> void:
 	var door_shape := door_interaction.get("blocking_shape") as CollisionShape3D
 	if door_shape == null or door_shape.disabled:
 		push_error("The locked door must keep its physical collision enabled.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+
+	# Both plaster panels must overlap the imported steel-door bounds slightly; no daylight slit.
+	var door_mesh := game_instance.get_node("PrisonCellDoor").find_child("Cell_Door", true, false) as MeshInstance3D
+	var north_left := game_instance.get_node("CellNorthPlasterLeft") as MeshInstance3D
+	var north_right := game_instance.get_node("CellNorthPlasterRight") as MeshInstance3D
+	if door_mesh == null or north_left == null or north_right == null:
+		push_error("The steel door or its adjacent wall panels are missing.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var door_bounds: AABB = door_mesh.global_transform * door_mesh.get_aabb()
+	var left_wall_bounds: AABB = north_left.global_transform * north_left.get_aabb()
+	var right_wall_bounds: AABB = north_right.global_transform * north_right.get_aabb()
+	var left_overlap := left_wall_bounds.intersection(door_bounds)
+	var right_overlap := right_wall_bounds.intersection(door_bounds)
+	if left_overlap.size.x < 0.02 or right_overlap.size.x < 0.02:
+		push_error("A visible gap remains between the steel door frame and the north wall.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -196,6 +240,21 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 
+
+	# The cell must remain genuinely dim; no broad ambient wash or bright ceiling lamp.
+	var world_environment := game_instance.get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if world_environment == null or world_environment.environment.ambient_light_energy > 0.20:
+		push_error("Prison cell ambient light is too bright for the intended horror mood.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var ceiling_lights := game_instance.find_children("*", "OmniLight3D", true, false)
+	for ceiling_light in ceiling_lights:
+		if ceiling_light.light_energy > 0.30:
+			push_error("A prison-cell light exceeds the intended low-light atmosphere.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
 
 	# Only one wall may use the barred-window module; all other walls are textured plaster.
 	var windowed_walls: Array = get_nodes_in_group("single_barred_window_wall")
@@ -263,6 +322,15 @@ func _run_scene_collision_tests() -> void:
 	var sink_shapes: Array = sink_body.find_children("*", "CollisionShape3D", true, false)
 	if toilet_shapes.is_empty() or sink_shapes.is_empty():
 		push_error("Separate sanitary fixture collision shapes are missing.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var toilet_collision_shape := toilet_shapes[0] as CollisionShape3D
+	var sink_collision_shape := sink_shapes[0] as CollisionShape3D
+	var toilet_aabb: AABB = toilet_collision_shape.global_transform * (toilet_collision_shape.shape as BoxShape3D).get_debug_mesh().get_aabb()
+	var sink_aabb: AABB = sink_collision_shape.global_transform * (sink_collision_shape.shape as BoxShape3D).get_debug_mesh().get_aabb()
+	if toilet_aabb.intersects(sink_aabb):
+		push_error("The toilet and sink collision bounds overlap.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
