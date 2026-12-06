@@ -14,6 +14,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 ## Current implementation
 - Doors use offset hinge pivots and AnimatableBody3D bodies synchronized with physics; their visible mesh and physical blocker rotate together around the side edge.
 - Door blockers are padded across the full wall thickness and opening width; static wall collision is slightly larger than the render mesh, and the player capsule uses a larger safe margin to avoid clipping.
+- Opening a door no longer disables its collider: the AnimatableBody3D leaf swings out of the doorway but remains a solid obstacle at its new position.
 - Door interaction hitboxes are attached directly to the door leaf and closely match the visible panel, not the doorway opening.
 - The central corridor is wider; adjoining walls and doors are aligned to the new width, and the corridor cabinet is moved out of the walking line.
 - Interaction ray has a short, accurately aligned range, works from inside nearby collision Areas, and uses tighter item/fuse box/hiding spot hitboxes.
@@ -25,6 +26,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 - Contextual on-screen E prompts for items, locked/open doors, the fuse box, hiding spots and the exit.
 - The E key and the prompt use the same camera ray result so the indicator matches the object that will receive the interaction.
 - Item placement now selects among 81 curated layouts (three locations for each of the key, main fuse, archive pass and archive fuse); each location is validated against the access dependency chain.
+- The player can hold exactly one item. Picking up another item drops the previous item into the world; Q drops the held item manually. Dropped items can be collected again and their impact sound can attract the Stalker.
 - A new optional archive wing connects to the west side of the corridor. The archive pass opens its entrance; a backup fuse found inside opens the inner vault, where the player can collect case file No. 17.
 - Stalker now investigates player movement noises: sprinting has the largest hearing radius, walking is moderate and crouch-walking is quiet.
 - Stalker visibility-check locals are explicitly typed (`Vector3` / `float`) to avoid Godot 4.7 parser inference errors when the target is dynamically typed.
@@ -47,6 +49,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 ## Known limitations / not yet implemented
 - Automated headless validation on Godot 4.7.2 passed: all six GDScript files loaded, the main menu started, and the gameplay scene started. The project still needs visual/input testing on the user's Windows PC.
 - No multiplayer/networking yet.
+- Items currently drop directly onto a nearby surface; physical throwing/rolling and a visible first-person hand model are not implemented yet.
 - No final character/environment assets, animations, voice, music, or sound effects.
 - Stalker navigation uses a coarse grid; tight corners and door transitions still need hands-on playtesting.
 - The current main and archive item chains use 81 curated, dependency-validated layouts; any future zones will need their own spawn catalogue and access validation.
@@ -54,11 +57,12 @@ Single-player survival horror от первого лица. Игрок иссл�
 - No save/load, full campaign, or final endings yet.
 
 ## Next priorities
-1. User tests door collision, archive access and Stalker behavior on Windows, especially at door edges and wall seams.
-2. Expand the facility beyond the archive wing with the main house and isolation block.
-3. Implement remaining difficulty/modifier effects and improve Stalker search behavior.
-4. Add co-op for two players, capture/rescue flow and cooperative interactions.
-5. Add several endings and campaign progression.
+1. User tests open-door leaf collision, one-item replacement, Q drops and item-noise attraction on Windows.
+2. Add smooth door opening/closing animation and a visible first-person held-item model with pickup/drop feedback.
+3. Expand the facility beyond the archive wing with the main house and isolation block.
+4. Implement remaining difficulty/modifier effects and improve Stalker search behavior.
+5. Add co-op for two players, capture/rescue flow and cooperative interactions.
+6. Add several endings and campaign progression.
 
 ## Working constraints
 - Keep the project inside free/open-source tooling; avoid paid dependencies/assets.

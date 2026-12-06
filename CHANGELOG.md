@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 0.1.8 — Solid open doors and one-item hand slot
+- Fixed open door leaves: opening now rotates the synchronized AnimatableBody3D but never disables its collision; the doorway clears while the physical leaf remains solid in its swung position.
+- Added a one-item hand slot. Picking up another item drops the previous one back into the world instead of carrying several at once.
+- Added Q to drop the held item; dropped objects can be picked up again.
+- Dropping/replacing an item emits a sound event at the drop location so the Stalker can investigate it.
+- Added an item-drop spawn resolver that places dropped objects on the nearest surface below the player.
+- Updated interaction prompts and HUD to show the held item and explain when a pickup will replace it.
+- Added regression checks for the open door's retained leaf collision, free doorway clearance, Q binding, one-item replacement, world drops and noise emission.
+- Updated the build workflow to package the complete 0.1.8 project.
+
 ## 0.1.7 — Collision rebuild and archive wing
 - Replaced swinging door StaticBody3D leaves with AnimatableBody3D bodies synchronized to physics; enlarged hidden blockers cover the doorway width and wall thickness.
 - Added small collision padding to solid walls and increased the player's capsule radius/safe margin to prevent clipping through wall seams.

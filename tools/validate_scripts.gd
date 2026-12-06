@@ -9,9 +9,17 @@ class PromptTestPlayer:
 	func has_item(item_id: String) -> bool:
 		return bool(items.get(item_id, false))
 
+	func has_held_item() -> bool:
+		return not items.is_empty()
+
 class PromptTestGameManager:
 	extends RefCounted
 	var exit_powered: bool = false
+	var dropped_items: Array[Dictionary] = []
+
+	func spawn_dropped_item(item_id: String, item_title: String, world_position: Vector3) -> Vector3:
+		dropped_items.append({"id": item_id, "title": item_title, "position": world_position})
+		return world_position
 
 const SCRIPT_PATHS := [
 	"res://scripts/game_state.gd",
@@ -37,7 +45,10 @@ func _initialize() -> void:
 	if not _test_item_layouts():
 		quit(1)
 		return
-	print("All GDScript files loaded; interaction, 81 solvable layouts and Stalker hearing tests passed.")
+	if not _test_held_item_handling():
+		quit(1)
+		return
+	print("All GDScript files loaded; interaction, 81 solvable layouts and one-item hand/drop tests passed.")
 	call_deferred("_run_scene_collision_tests")
 
 func _cleanup_collision_test(test_body: Node, game_instance: Node) -> void:
@@ -122,17 +133,32 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 
-	# Confirm that disabling the actual hinged leaf leaves a usable passage.
+	# Open the hinge without disabling its collider: the doorway must clear,
+	# while the rotated physical leaf must still stop the player capsule.
 	var storage_door := _find_door_area("Кладовая")
 	var storage_blocker := storage_door.get("blocking_shape") as CollisionShape3D
 	var storage_hinge := storage_door.get("door_visual") as Node3D
-	storage_blocker.disabled = true
+	storage_blocker.set_deferred("disabled", false)
 	storage_hinge.rotation.y = deg_to_rad(float(storage_door.get("door_open_angle")))
 	await physics_frame
 	await physics_frame
+	await physics_frame
+	if storage_blocker.disabled:
+		push_error("Opening the storage door disabled its physical leaf collider.")
+		await _cleanup_collision_test(test_body, game_instance)
+		quit(1)
+		return
+
 	test_body.global_position = Vector3(-3.65, 0.02, -4.2)
 	if test_body.test_move(test_body.global_transform, Vector3(1.25, 0.0, 0.0)):
-		push_error("Open storage doorway remained blocked by invisible collision.")
+		push_error("Open storage door did not swing clear of its doorway.")
+		await _cleanup_collision_test(test_body, game_instance)
+		quit(1)
+		return
+
+	test_body.global_position = Vector3(-2.15, 0.02, -4.0)
+	if not test_body.test_move(test_body.global_transform, Vector3(0.0, 0.0, -1.25)):
+		push_error("Opened door leaf has no collision at its rotated position.")
 		await _cleanup_collision_test(test_body, game_instance)
 		quit(1)
 		return
@@ -141,7 +167,7 @@ func _run_scene_collision_tests() -> void:
 	storage_blocker = null
 	storage_door = null
 	await _cleanup_collision_test(test_body, game_instance)
-	print("Runtime collision tests passed: all five closed doors and both solid-wall samples block the player capsule; the opened door clears the passage.")
+	print("Runtime collision tests passed: all five closed doors block the player; the opened door clears the doorway but its rotated leaf remains solid.")
 	quit(0)
 
 func _find_door_area(door_title: String) -> Area3D:
@@ -262,6 +288,75 @@ func _test_item_layouts() -> bool:
 			push_error("Random item layout selection returned an invalid layout.")
 			return false
 
+	return true
+
+func _test_held_item_handling() -> bool:
+	var game_state_node: Node = root.get_node_or_null("GameState")
+	if game_state_node == null:
+		var game_state_script: Script = load("res://scripts/game_state.gd")
+		game_state_node = game_state_script.new()
+		game_state_node.name = "GameState"
+		root.add_child(game_state_node)
+
+	if not InputMap.has_action("drop_item"):
+		push_error("Drop item input action is missing.")
+		return false
+	var q_is_bound := false
+	for input_event in InputMap.action_get_events("drop_item"):
+		if input_event is InputEventKey and input_event.physical_keycode == KEY_Q:
+			q_is_bound = true
+	if not q_is_bound:
+		push_error("Drop item action is not bound to Q.")
+		return false
+
+	var player_script: Script = load("res://scripts/player_controller.gd")
+	var test_player: CharacterBody3D = player_script.new()
+	var test_manager := PromptTestGameManager.new()
+	root.add_child(test_player)
+	test_player.set("game_manager", test_manager)
+	var noises: Array[Dictionary] = []
+	test_player.noise_emitted.connect(func(noise_position: Vector3, hearing_radius: float) -> void:
+		noises.append({"position": noise_position, "radius": hearing_radius})
+	)
+
+	test_player.add_item("key", "Старый ключ")
+	if not test_player.has_item("key"):
+		push_error("First picked-up item was not stored.")
+		test_player.free()
+		return false
+
+	test_player.add_item("fuse", "Предохранитель")
+	if test_player.has_item("key") or not test_player.has_item("fuse") or test_player.inventory.size() != 1:
+		push_error("Picking up a second item did not replace the first hand slot.")
+		test_player.free()
+		return false
+	if test_manager.dropped_items.size() != 1 or str(test_manager.dropped_items[0].get("id", "")) != "key":
+		push_error("Previous held item was not spawned back into the world.")
+		test_player.free()
+		return false
+	if noises.size() != 1 or float(noises[0].get("radius", 0.0)) < 7.5:
+		push_error("Replacing the held item did not emit a detectable drop noise.")
+		test_player.free()
+		return false
+
+	if not bool(test_player.call("_drop_held_item")):
+		push_error("Q drop handler did not drop the held item.")
+		test_player.free()
+		return false
+	if not test_player.inventory.is_empty() or test_player.held_item_id != "":
+		push_error("Q drop did not clear the held item slot.")
+		test_player.free()
+		return false
+	if test_manager.dropped_items.size() != 2 or str(test_manager.dropped_items[1].get("id", "")) != "fuse":
+		push_error("Q drop did not return the held item to the world.")
+		test_player.free()
+		return false
+	if noises.size() != 2:
+		push_error("Q drop did not emit an item-drop sound.")
+		test_player.free()
+		return false
+
+	test_player.free()
 	return true
 
 func _test_stalker_hearing() -> bool:

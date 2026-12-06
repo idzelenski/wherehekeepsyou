@@ -15,6 +15,8 @@ var body_collision: CollisionShape3D
 var interaction_ray: RayCast3D
 var flashlight: SpotLight3D
 var inventory: Dictionary = {}
+var held_item_id: String = ""
+var held_item_title: String = ""
 var is_hidden: bool = false
 var is_sprinting: bool = false
 var hidden_from: Node3D
@@ -82,6 +84,8 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
+	if Input.is_action_just_pressed("drop_item"):
+		_drop_held_item()
 	if Input.is_action_just_pressed("flashlight"):
 		flashlight.visible = not flashlight.visible
 	if Input.is_action_just_pressed("interact"):
@@ -160,16 +164,57 @@ func get_interaction_prompt() -> String:
 	return ""
 
 func add_item(item_id: String, item_title: String) -> void:
+	var replaced_title := ""
+	if held_item_id != "":
+		replaced_title = held_item_title
+		_drop_held_item(false)
+
+	inventory.clear()
+	held_item_id = item_id
+	held_item_title = item_title
 	inventory[item_id] = true
 	item_collected.emit(item_id, item_title)
+	if replaced_title != "":
+		show_hint("%s выпал из рук. Ты подобрал: %s." % [replaced_title, item_title])
 
 func has_item(item_id: String) -> bool:
 	return bool(inventory.get(item_id, false))
+
+func has_held_item() -> bool:
+	return held_item_id != ""
+
+func get_held_item_title() -> String:
+	return held_item_title if held_item_id != "" else "пусто"
 
 func consume_item(item_id: String) -> bool:
 	if not has_item(item_id):
 		return false
 	inventory.erase(item_id)
+	if held_item_id == item_id:
+		held_item_id = ""
+		held_item_title = ""
+	return true
+
+func _drop_held_item(show_message: bool = true) -> bool:
+	if held_item_id == "":
+		return false
+
+	var dropped_id := held_item_id
+	var dropped_title := held_item_title
+	var forward: Vector3 = -global_transform.basis.z
+	var drop_position := global_position + forward * 0.9
+	if game_manager != null and game_manager.has_method("spawn_dropped_item"):
+		var resolved_position: Variant = game_manager.spawn_dropped_item(dropped_id, dropped_title, drop_position)
+		if typeof(resolved_position) == TYPE_VECTOR3:
+			drop_position = resolved_position
+
+	inventory.erase(dropped_id)
+	held_item_id = ""
+	held_item_title = ""
+	# Dropping an object makes a sound; the Stalker can investigate its location.
+	noise_emitted.emit(drop_position, 8.0)
+	if show_message:
+		show_hint("Ты выбросил: %s. Смотритель мог услышать." % dropped_title)
 	return true
 
 func show_hint(message: String) -> void:

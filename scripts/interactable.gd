@@ -15,6 +15,8 @@ var already_used := false
 func get_prompt(player) -> String:
 	match kind:
 		"item":
+			if player.has_method("has_held_item") and player.has_held_item():
+				return "E — взять: %s (предмет в руке выпадет)" % title
 			return "E — взять: %s" % title
 		"door":
 			if door_open:
@@ -70,8 +72,9 @@ func _use_door(player) -> void:
 	if required_item != "" and not already_used:
 		return
 	door_open = not door_open
-	# Defer shape changes because interaction is triggered from _physics_process.
-	blocking_shape.set_deferred("disabled", door_open)
+	# The leaf remains solid after opening; its synchronized AnimatableBody3D
+	# rotates out of the doorway and still blocks anyone walking into the panel.
+	blocking_shape.set_deferred("disabled", false)
 	if door_visual != null:
 		door_visual.rotation.y = deg_to_rad(door_open_angle) if door_open else 0.0
 	if game_manager != null and game_manager.has_method("refresh_stalker_navigation"):

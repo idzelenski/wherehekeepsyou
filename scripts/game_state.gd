@@ -36,6 +36,7 @@ func _ensure_input_actions() -> void:
 		"crouch": KEY_CTRL,
 		"interact": KEY_E,
 		"flashlight": KEY_F,
+		"drop_item": KEY_Q,
 		"pause": KEY_ESCAPE
 	}
 	for action_name in bindings.keys():

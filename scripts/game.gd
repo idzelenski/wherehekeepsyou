@@ -244,6 +244,39 @@ func _create_door(position: Vector3, size: Vector3, kind: String, required_item:
 	area.set("door_open_angle", open_angle)
 	area.set("game_manager", self)
 
+func spawn_dropped_item(item_id: String, item_title: String, world_position: Vector3) -> Vector3:
+	var resolved_position := world_position
+	var ray_from := world_position + Vector3(0.0, 2.5, 0.0)
+	var ray_to := world_position + Vector3(0.0, -2.0, 0.0)
+	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1)
+	var excluded: Array[RID] = []
+	if player != null:
+		excluded.append(player.get_rid())
+	if stalker != null:
+		excluded.append(stalker.get_rid())
+	query.exclude = excluded
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		resolved_position = hit["position"] + Vector3(0.0, 0.14, 0.0)
+	else:
+		resolved_position.y = 0.22
+
+	_create_item(to_local(resolved_position), item_id, item_title, _item_glow_color(item_id))
+	return resolved_position
+
+func _item_glow_color(item_id: String) -> Color:
+	match item_id:
+		"key":
+			return Color("#d8ae5b")
+		"archive_pass":
+			return Color("#91b8bd")
+		"archive_file":
+			return Color("#c7c1a8")
+		"fuse", "archive_fuse":
+			return Color("#9dbb9a")
+		_:
+			return Color("#bd9b55")
+
 func _create_item(position: Vector3, item_id: String, item_title: String, glow_color: Color) -> void:
 	var key_item: bool = item_id == "key"
 	var document_item: bool = item_id == "archive_pass" or item_id == "archive_file"
@@ -468,7 +501,7 @@ func _build_hud() -> void:
 	root.add_child(stamina_bar)
 	var controls := _hud_label(root, Vector2(24, -34), Vector2(900, 24), 12, Color("#71877b"))
 	controls.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	controls.text = "WASD — движение   Shift — бег   Ctrl — пригнуться   F — фонарь   E — действие   Esc — пауза"
+	controls.text = "WASD — движение   Shift — бег   Ctrl — присесть   F — фонарь   E — действие   Q — выбросить   Esc — пауза"
 
 	_build_overlay(layer)
 
@@ -547,18 +580,7 @@ func _process(delta: float) -> void:
 	crosshair_dot.position = Vector2(-4, -4) if has_aim_target else Vector2(-2.5, -2.5)
 	crosshair_dot.modulate = Color("#65ff91") if has_aim_target else Color("#f0f3ed")
 	stamina_bar.value = player.stamina
-	var items: Array[String] = []
-	if player.has_item("key"):
-		items.append("Ключ")
-	if player.has_item("fuse"):
-		items.append("Предохранитель")
-	if player.has_item("archive_pass"):
-		items.append("Пропуск")
-	if player.has_item("archive_fuse"):
-		items.append("Архивный предохранитель")
-	if player.has_item("archive_file"):
-		items.append("Дело №17")
-	inventory_label.text = "ИНВЕНТАРЬ: " + (", ".join(PackedStringArray(items)) if not items.is_empty() else "пусто")
+	inventory_label.text = "В РУКЕ: %s   |   Q — выбросить" % player.get_held_item_title()
 	if hint_time_left > 0.0:
 		hint_time_left -= delta
 	else:
