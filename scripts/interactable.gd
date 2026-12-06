@@ -149,6 +149,8 @@ func _toggle_wardrobe(player) -> void:
 	if not wardrobe_open:
 		wardrobe_open = true
 		_animate_wardrobe_doors(true)
+		if player.has_method("set_wardrobe_entry_clearance"):
+			player.set_wardrobe_entry_clearance(self, true)
 		player.show_hint("Дверцы шкафа открыты. Зайди внутрь и наведи на дверцу, чтобы закрыться.")
 		return
 
