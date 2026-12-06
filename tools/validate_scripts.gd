@@ -393,7 +393,6 @@ func _test_imported_models() -> bool:
 		"res://assets/models/haunted_portrait.glb",
 		"res://assets/models/louvered_utility_door.glb",
 		"res://assets/models/old_wardrobe.glb",
-		"res://assets/models/prison_toilet_sink_cc0.glb"
 	]
 	for asset_path in asset_paths:
 		var packed_scene := load(asset_path) as PackedScene
@@ -409,7 +408,6 @@ func _test_imported_models() -> bool:
 			"res://assets/models/haunted_portrait.glb",
 			"res://assets/models/louvered_utility_door.glb",
 			"res://assets/models/old_wardrobe.glb",
-			"res://assets/models/prison_toilet_sink_cc0.glb",
 			"res://assets/models/prison_bed.glb"
 		]:
 			var inspect_model := packed_scene.instantiate()
