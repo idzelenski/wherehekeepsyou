@@ -152,16 +152,19 @@ func _build_prison_cell() -> void:
 	# including the mattress and pillow, so the shape cannot drift away from the visible model.
 	var bed := _add_visual_model(self, MODEL_BED, Vector3(-2.8, 0.0, -1.6), 1.0, Vector3.ZERO, PI * 0.5)
 	if bed != null:
+		bed.name = "ImportedCellBed"
 		var bed_bounds := _combined_mesh_bounds(bed, self)
 		var bed_body := _add_collision_only("BedCollision", bed_bounds.get_center(), bed_bounds.size + Vector3(0.025, 0.025, 0.025))
 		bed_body.set_meta("source_model", MODEL_BED)
 		bed_body.set_meta("model_bounds_size", bed_bounds.size)
+		bed_body.set_meta("model_bounds_center", bed_bounds.get_center())
 
 	# Toilet and sink are separate imported Kenney models. They are placed on different
 	# sections of the east wall, with a visible gap and independent fitted colliders.
 	var toilet_center := Vector3(4.51, 0.475, -3.2)
 	var toilet := _add_visual_model(self, MODEL_TOILET, toilet_center, 1.0, Vector3(0.5023, 0.4747, -0.329), PI * 0.5)
 	if toilet != null:
+		toilet.name = "ToiletVisual"
 		var toilet_body := StaticBody3D.new()
 		toilet_body.name = "ToiletCollisionBody"
 		toilet_body.position = toilet_center
@@ -175,6 +178,7 @@ func _build_prison_cell() -> void:
 	var sink_center := Vector3(4.66, 0.28, -2.0)
 	var sink := _add_visual_model(self, MODEL_SINK, sink_center, 1.0, Vector3(0.17, -0.12, -0.145), PI * 0.5)
 	if sink != null:
+		sink.name = "SinkVisual"
 		var sink_body := StaticBody3D.new()
 		sink_body.name = "SinkCollisionBody"
 		sink_body.position = sink_center
