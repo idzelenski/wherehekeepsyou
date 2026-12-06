@@ -2,13 +2,14 @@
 
 ## 0.1.9 — Imported models, grounded items and smooth doors
 - Added smooth 0.72-second door swings. Door leaf collision stays enabled through the animation and remains solid when the door is open.
-- Added CC0 Kenney 3D assets: a fully rigged zombie for the Stalker, furniture, storage props, books, a radio, wall lamps and an archive keycard.
+- Added CC0 Kenney 3D assets: a fully rigged zombie for the Stalker, furniture, storage props, books, a radio, wall lamps and an archive keycard. Included the matching Graveyard Kit texture atlas so the zombie retains its original material.
 - Replaced most primitive furniture visuals with real 3D models while preserving simplified collision boxes and the existing room layout.
 - Replaced the Stalker's capsule placeholder visuals with the animated zombie model; idle, walk and sprint animations follow its AI state.
 - Fixed floating collectibles: initial items and dropped items now raycast to the nearest valid floor/table surface and align their mesh and pickup volume to that surface.
 - Added visible first-person item models for the key, fuses, archive card and case file, with pickup/drop scaling and subtle movement bob; the hand model is hidden while hiding.
-- Added automated checks for GLB imports and zombie animations, first-person item visuals, five collectible spawns, floor drops and desk-top drops.
-- Updated the build workflow to package the complete 0.1.9 project.
+- Added automated checks for GLB imports and zombie animations, first-person item visuals on the live gameplay player, five collectible spawns, floor drops and desk-top drops.
+- Grounded the fuse mesh to its actual 0.328 m model height so it rests on the surface instead of floating above it.
+- Updated the build workflow to package the complete 0.1.9 project and validate model imports before gameplay tests.
 
 
 ## 0.1.8 — Solid open doors and one-item hand slot

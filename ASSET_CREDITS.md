@@ -14,6 +14,7 @@ License: https://creativecommons.org/publicdomain/zero/1.0/
 ## Files included
 
 - `assets/models/stalker_zombie.glb`
+- `assets/models/Textures/colormap.png` (shared Kenney Graveyard Kit texture atlas)
 - `assets/models/furniture_desk.glb`
 - `assets/models/furniture_bookcase.glb`
 - `assets/models/furniture_chair.glb`

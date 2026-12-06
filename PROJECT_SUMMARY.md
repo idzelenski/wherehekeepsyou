@@ -19,7 +19,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 - The central corridor is wider; adjoining walls and doors are aligned to the new width, and the corridor cabinet is moved out of the walking line.
 - Interaction ray has a short, accurately aligned range, works from inside nearby collision Areas, and uses tighter item/fuse box/hiding spot hitboxes.
 - Reticle has a white center dot plus a visibly larger bright-green outline ring while a valid interactable is targeted.
-- Stalker uses a physics-tested A* grid around solid obstacles and rebuilds it after a door opens or closes. Its placeholder body has been replaced with a CC0 Kenney zombie GLB; idle, walk and sprint animations follow patrol/chase movement.
+- Stalker uses a physics-tested A* grid around solid obstacles and rebuilds it after a door opens or closes. Its placeholder body has been replaced with a CC0 Kenney zombie GLB; idle, walk and sprint animations follow patrol/chase movement. Its shared Kenney Graveyard texture atlas is bundled in the matching relative `Textures/` path so the character imports with its intended materials.
 - Stalker movement now accelerates/decelerates smoothly and turns gradually; standard difficulty speed and sight range are reduced.
 - When the Stalker loses line of sight, it searches the last known player position for a short time rather than following the player through walls.
 - Small centered aiming dot; turns mint when the camera ray targets an interactable and is hidden while the player is inside a hiding spot.
@@ -50,7 +50,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 - Automated headless validation on Godot 4.7.2 passed: all six GDScript files loaded, the main menu started, and the gameplay scene started. The project still needs visual/input testing on the user's Windows PC.
 - No multiplayer/networking yet.
 - Items snap to a detected floor or tabletop when spawned or dropped; physical throwing/rolling is not implemented yet.
-- The current greybox now uses CC0 Kenney furniture props and an animated zombie character, but cohesive custom art for the complete facility is still outstanding.
+- The current greybox now uses CC0 Kenney furniture props and an animated zombie character with its original texture atlas; cohesive custom art for the complete facility is still outstanding.
 - Voice acting, music and a full set of environmental/interaction sound effects are not yet integrated.
 - Stalker navigation uses a coarse grid; tight corners and door transitions still need hands-on playtesting.
 - The current main and archive item chains use 81 curated, dependency-validated layouts; any future zones will need their own spawn catalogue and access validation.

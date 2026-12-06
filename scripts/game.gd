@@ -327,7 +327,7 @@ func _create_item(position: Vector3, item_id: String, item_title: String, glow_c
 	var key_item: bool = item_id == "key"
 	var archive_pass_item: bool = item_id == "archive_pass"
 	var archive_file_item: bool = item_id == "archive_file"
-	var visible_size := Vector3(0.28, 0.12, 0.38) if key_item else (Vector3(0.15, 0.32, 0.05) if archive_pass_item else (Vector3(0.3, 0.21, 0.19) if archive_file_item else Vector3(0.18, 0.42, 0.18)))
+	var visible_size := Vector3(0.28, 0.12, 0.38) if key_item else (Vector3(0.15, 0.32, 0.05) if archive_pass_item else (Vector3(0.3, 0.21, 0.19) if archive_file_item else Vector3(0.18, 0.328, 0.18)))
 	var hitbox_size := Vector3(0.38, 0.28, 0.48) if key_item else (Vector3(0.22, 0.38, 0.12) if archive_pass_item else (Vector3(0.36, 0.28, 0.26) if archive_file_item else Vector3(0.32, 0.58, 0.32)))
 	var requested_world_position := to_global(position)
 	var resolved_world_position := _resolve_item_surface_position(requested_world_position, visible_size.y)
@@ -382,6 +382,7 @@ func _create_item(position: Vector3, item_id: String, item_title: String, glow_c
 		cylinder.bottom_radius = 0.055
 		cylinder.height = 0.3
 		main_mesh.mesh = cylinder
+		main_mesh.position.y = -0.01375
 		main_mesh.material_override = _material(glow_color, 0.36)
 		visual_root.add_child(main_mesh)
 		var cap := MeshInstance3D.new()
@@ -390,7 +391,7 @@ func _create_item(position: Vector3, item_id: String, item_title: String, glow_c
 		cap_mesh.bottom_radius = 0.062
 		cap_mesh.height = 0.035
 		cap.mesh = cap_mesh
-		cap.position.y = 0.16
+		cap.position.y = 0.14625
 		cap.material_override = _material(Color("#737f7a"), 0.25)
 		visual_root.add_child(cap)
 	return resolved_world_position
