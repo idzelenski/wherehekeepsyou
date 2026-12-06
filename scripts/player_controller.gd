@@ -448,7 +448,7 @@ func set_wardrobe_entry_clearance(spot: Node3D, enabled: bool) -> void:
 	if enabled:
 		wardrobe_entry_clearance_spot = spot
 		if body_collision.shape is CapsuleShape3D:
-			(body_collision.shape as CapsuleShape3D).radius = 0.25
+			(body_collision.shape as CapsuleShape3D).radius = 0.18
 		return
 	wardrobe_entry_clearance_spot = null
 	if not is_hidden and body_collision.shape is CapsuleShape3D:
