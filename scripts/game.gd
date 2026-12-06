@@ -318,7 +318,7 @@ func _create_prison_drawers(position: Vector3) -> void:
 		pull.material_override = brass_material()
 		cabinet.add_child(pull)
 		var drawer_target_position := cabinet.to_global(Vector3(0.0, 0.2 + float(index) * 0.25, 0.52))
-		var area := _create_interactable("drawer", drawer_target_position, Vector3(1.45, 0.22, 0.24), "Ящик %d" % (index + 1))
+		var area := _create_interactable("drawer", drawer_target_position, Vector3(0.24, 0.22, 1.45), "Ящик %d" % (index + 1))
 		area.add_to_group("prison_drawer")
 		area.set("drawer_visual", drawer)
 		area.set("drawer_contains_lockpick", index == random_lockpick_drawer)
@@ -617,7 +617,7 @@ func _spawn_collectibles_after_physics() -> void:
 	pass
 
 func spawn_lockpick(drawer_position: Vector3) -> void:
-	_create_item(to_local(drawer_position + Vector3(0.0, 0.08, 0.36)), "lockpick", "Отмычка", Color("#bca06b"))
+	_create_item(to_local(drawer_position + Vector3(0.36, 0.08, 0.0)), "lockpick", "Отмычка", Color("#bca06b"))
 
 func _create_door(position: Vector3, size: Vector3, kind: String, required_item: String, door_title: String) -> void:
 	var spans_z: bool = size.z > size.x
