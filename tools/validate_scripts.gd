@@ -198,7 +198,7 @@ func _run_scene_collision_tests() -> void:
 
 
 	# Only one wall may use the barred-window module; all other walls are textured plaster.
-	var windowed_walls := get_nodes_in_group("single_barred_window_wall")
+	var windowed_walls: Array = get_nodes_in_group("single_barred_window_wall")
 	if windowed_walls.size() != 1 or str(windowed_walls[0].name) != "CellWindowWallOppositeDoor":
 		push_error("There must be exactly one barred window, on the wall opposite the entrance.")
 		await _cleanup_collision_test(null, game_instance)
@@ -339,7 +339,7 @@ func _run_scene_collision_tests() -> void:
 			return
 
 	# Raycast each closed leaf from outside to inside. The right leaf must not be a pass-through.
-	var ward_space := game_instance.get_world_3d().direct_space_state
+	var ward_space: PhysicsDirectSpaceState3D = game_instance.get_world_3d().direct_space_state
 	for leaf_index in range(2):
 		var local_leaf_x := -0.28 if leaf_index == 0 else 0.28
 		var ray_start: Vector3 = wardrobe_body.to_global(Vector3(local_leaf_x, 1.10, 0.66))
@@ -347,7 +347,7 @@ func _run_scene_collision_tests() -> void:
 		var leaf_query := PhysicsRayQueryParameters3D.create(ray_start, ray_end, 1)
 		var excluded_rids: Array[RID] = [live_player.get_rid(), live_stalker.get_rid()]
 		leaf_query.exclude = excluded_rids
-		var leaf_hit := ward_space.intersect_ray(leaf_query)
+		var leaf_hit: Dictionary = ward_space.intersect_ray(leaf_query)
 		if leaf_hit.is_empty() or leaf_hit.get("collider") != wardrobe_doors[leaf_index]:
 			push_error("Wardrobe door %d does not physically block the doorway." % leaf_index)
 			await _cleanup_collision_test(null, game_instance)
