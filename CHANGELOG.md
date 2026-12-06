@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.17 — Flat project folder in artifact
+- Corrected the artifact upload path so the downloaded ZIP contains `Where_He_Keeps_You/` directly, with project files inside it. No nested project ZIP.
+
+
 ## 0.1.16 — Correct project archive structure
 - Fixed the GitHub Actions artifact packaging: the downloaded artifact now contains the `Where_He_Keeps_You/` project folder directly, instead of a ZIP file nested inside the artifact ZIP.
 - No gameplay or map changes in this packaging-only release.
