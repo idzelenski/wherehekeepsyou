@@ -317,8 +317,13 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 
-	# The antique wardrobe doors open first; the player must enter manually.
+	# The antique wardrobe doors open first; the player must enter from outside under their own movement.
 	live_player.global_position = Vector3(3.0, 0.03, 0.42)
+	live_player.rotation.y = -PI * 0.5
+	live_stalker.set_physics_process(false)
+	live_player.set("spectator_mode", false)
+	live_player.collision_layer = 1
+	live_player.collision_mask = 1
 	wardrobe_interaction.call("interact", live_player)
 	if not bool(wardrobe_interaction.get("wardrobe_open")) or bool(live_player.get("is_hidden")):
 		push_error("Wardrobe auto-hid the player instead of opening its doors first.")
@@ -327,27 +332,30 @@ func _run_scene_collision_tests() -> void:
 		return
 	await create_timer(0.38).timeout
 
-	# The player crosses the doorway under their own movement; no scripted position snap is allowed.
-	live_player.global_position = wardrobe_interaction.get("hidden_position")
-	live_player.rotation.y = -PI * 0.5
-	live_stalker.set_physics_process(false)
-	live_player.set("spectator_mode", false)
-	live_player.collision_layer = 1
-	live_player.collision_mask = 1
+	# Move forward from the cell into the cabinet. No hidden_position teleport is permitted.
 	var entry_position: Vector3 = live_player.global_position
-	Input.action_press("move_right")
+	Input.action_press("move_forward")
+	for entry_frame in range(24):
+		await physics_frame
+	Input.action_release("move_forward")
+	var entry_local_position: Vector3 = wardrobe_body.to_local(live_player.global_position)
+	if live_player.global_position.distance_to(entry_position) < 0.75 or entry_local_position.z < -0.13 or entry_local_position.z > 0.11 or absf(entry_local_position.x) > 0.35:
+		push_error("Player could not physically walk through the open wardrobe doors into the cabinet interior.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+
+	# Face the actual door and use the exact camera ray target to close it.
+	live_player.rotation.y = PI * 0.5
 	await physics_frame
-	await physics_frame
-	await physics_frame
-	Input.action_release("move_right")
-	if live_player.global_position.distance_to(entry_position) < 0.10:
-		push_error("Player movement is frozen while standing inside the wardrobe.")
+	if live_player.call("get_aimed_interactable") != wardrobe_interaction:
+		push_error("Aiming from inside the cabinet does not target the real wardrobe doors.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	wardrobe_interaction.call("interact", live_player)
 	if not bool(live_player.get("is_hidden")) or bool(wardrobe_interaction.get("wardrobe_open")):
-		push_error("The wardrobe could not close after the player moved inside.")
+		push_error("The wardrobe could not close after the player physically entered.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -384,7 +392,14 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 
-	# E while aiming at the door opens both leaves only. It must not teleport or push the player.
+	# E while aiming at the actual door opens both leaves only. It must not teleport or push the player.
+	live_player.rotation.y = PI * 0.5
+	await physics_frame
+	if live_player.call("get_aimed_interactable") != wardrobe_interaction:
+		push_error("Aiming from inside the wardrobe does not reacquire its actual door.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 	var position_before_exit: Vector3 = live_player.global_position
 	wardrobe_interaction.call("interact", live_player)
 	if bool(live_player.get("is_hidden")):
