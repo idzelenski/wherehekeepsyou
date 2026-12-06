@@ -1,3 +1,11 @@
+# Changelog
+
+## 0.1.12 — Natural item throws
+- Removed the exaggerated multi-axis spin from dropped and replaced items.
+- Throw rotation now uses one restrained continuous tumble around a single axis, relative to the item's starting orientation.
+- Removed the forced upright rotation at the end of the throw; the item keeps its landing orientation instead of visibly snapping.
+- Kept the hand-height throw arc, temporary pickup lock and one-item inventory behavior.
+
 # CHANGELOG
 
 ## 0.1.11 — Licensed horror creature, throwing items and isolation wing
