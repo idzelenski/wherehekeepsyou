@@ -176,6 +176,9 @@ func _toggle_spectator_mode() -> void:
 	collision_mask = 0 if spectator_mode else 1
 	if spectator_mode:
 		is_hidden = false
+		if is_instance_valid(game_manager) and is_instance_valid(game_manager.stalker):
+			game_manager.stalker.set("state", "patrol")
+			game_manager.stalker.set("chase_lost_sight_time", 0.0)
 		set_physics_process(true)
 		noise_cooldown = 999999.0
 	else:
