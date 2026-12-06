@@ -109,7 +109,7 @@ func _build_environment() -> void:
 	add_child(sun)
 
 func _build_level() -> void:
-	_add_static_box("MainFloor", Vector3(0, -0.18, 0), Vector3(21.2, 0.36, 22.0), mat_floor)
+	_add_static_box("MainFloor", Vector3(0, -0.18, 0), Vector3(21.2, 0.36, 21.8), mat_floor)
 	_add_static_box("Ceiling", Vector3(0, 3.2, 0), Vector3(21.2, 0.25, 22.0), mat_ceiling)
 
 	# Exterior shell.
@@ -186,6 +186,8 @@ func _build_level() -> void:
 	_add_wall_light(Vector3(0, 2.65, -7.4), 0.38)
 	_build_entrance_hall()
 	_build_study()
+	_build_dining_room()
+	_build_kitchen()
 	_build_isolation_wing()
 
 	# Secondary rooms receive the remaining lights on higher graphics budgets.
@@ -199,7 +201,8 @@ func _build_entrance_hall() -> void:
 	# a bench sits against one wall, and a console and portrait balance it opposite.
 	_add_static_box("EntranceHallFloor", Vector3(0.0, -0.18, 15.0), Vector3(10.4, 0.36, 8.2), mat_floor)
 	_add_static_box("EntranceHallCeiling", Vector3(0.0, 3.2, 15.0), Vector3(10.4, 0.25, 8.2), mat_ceiling)
-	_add_static_box("EntranceHallWestWall", Vector3(-5.2, 1.5, 15.0), Vector3(0.25, 3.0, 8.2), mat_wall)
+	_add_static_box("EntranceHallWestWallNorth", Vector3(-5.2, 1.5, 12.4), Vector3(0.25, 3.0, 3.0), mat_wall)
+	_add_static_box("EntranceHallWestWallSouth", Vector3(-5.2, 1.5, 17.6), Vector3(0.25, 3.0, 3.0), mat_wall)
 	# The east wall has a real opening into the new study.
 	_add_static_box("EntranceHallEastWallNorth", Vector3(5.2, 1.5, 12.45), Vector3(0.25, 3.0, 3.1), mat_wall)
 	_add_static_box("EntranceHallEastWallSouth", Vector3(5.2, 1.5, 17.55), Vector3(0.25, 3.0, 3.1), mat_wall)
@@ -209,6 +212,7 @@ func _build_entrance_hall() -> void:
 	_create_door(Vector3(0.0, 1.1, 10.9), Vector3(2.5, 2.2, 0.18), "door", "", "Вестибюль")
 	_create_door(Vector3(0.0, 1.1, 19.1), Vector3(2.5, 2.2, 0.18), "door", "", "Парадный вход")
 	_create_door(Vector3(5.2, 1.1, 15.0), Vector3(0.18, 2.2, 1.7), "door", "", "Кабинет")
+	_create_door(Vector3(-5.2, 1.1, 15.0), Vector3(0.18, 2.2, 1.7), "door", "", "Столовая")
 
 	_add_model_box("EntranceHallBench", Vector3(-4.35, 0.0, 15.1), Vector3(0.72, 0.82, 1.8), MODEL_DESK, 1.25, Vector3(0.355, 0.0, -0.185), PI * 0.5)
 	_add_model_box("EntranceHallBookcase", Vector3(4.45, 0.0, 12.45), Vector3(0.72, 1.9, 0.92), MODEL_BOOKCASE, 2.0, Vector3(0.2, 0.0, -0.125), -PI * 0.5)
@@ -224,6 +228,49 @@ func _build_entrance_hall() -> void:
 	_add_wall_light(Vector3(-4.95, 2.55, 13.0), 0.28)
 	_add_wall_light(Vector3(4.95, 2.55, 17.0), 0.28)
 	_build_front_approach()
+
+func _build_dining_room() -> void:
+	# A formal dining room attached to the foyer, with the kitchen through a second door.
+	_add_static_box("DiningRoomFloor", Vector3(-10.35, -0.18, 15.0), Vector3(10.3, 0.36, 8.2), mat_floor)
+	_add_static_box("DiningRoomCeiling", Vector3(-10.35, 3.2, 15.0), Vector3(10.3, 0.25, 8.2), mat_ceiling)
+	_add_static_box("DiningRoomNorthWall", Vector3(-10.35, 1.5, 10.9), Vector3(10.3, 3.0, 0.25), mat_wall)
+	_add_static_box("DiningRoomSouthWall", Vector3(-10.35, 1.5, 19.1), Vector3(10.3, 3.0, 0.25), mat_wall)
+	_add_static_box("DiningRoomWestWallNorth", Vector3(-15.5, 1.5, 12.4), Vector3(0.25, 3.0, 3.0), mat_wall)
+	_add_static_box("DiningRoomWestWallSouth", Vector3(-15.5, 1.5, 17.6), Vector3(0.25, 3.0, 3.0), mat_wall)
+	_create_door(Vector3(-15.5, 1.1, 15.0), Vector3(0.18, 2.2, 1.7), "door", "", "Кухня")
+
+	# The table and chairs form one intentional dining arrangement; storage stays against the wall.
+	_add_model_box("DiningTable", Vector3(-10.35, 0.0, 15.0), Vector3(2.2, 1.05, 1.25), MODEL_DESK, 2.7, Vector3(0.355, 0.0, -0.185))
+	_add_model_box("DiningChairNorth", Vector3(-10.35, 0.0, 13.55), Vector3(0.58, 0.95, 0.58), MODEL_CHAIR, 1.85, Vector3(0.1, 0.0, -0.1))
+	_add_model_box("DiningChairSouth", Vector3(-10.35, 0.0, 16.45), Vector3(0.58, 0.95, 0.58), MODEL_CHAIR, 1.85, Vector3(0.1, 0.0, -0.1), PI)
+	_add_model_box("DiningChairWest", Vector3(-12.0, 0.0, 15.0), Vector3(0.58, 0.95, 0.58), MODEL_CHAIR, 1.85, Vector3(0.1, 0.0, -0.1), PI * 0.5)
+	_add_model_box("DiningChairEast", Vector3(-8.7, 0.0, 15.0), Vector3(0.58, 0.95, 0.58), MODEL_CHAIR, 1.85, Vector3(0.1, 0.0, -0.1), -PI * 0.5)
+	_add_model_box("DiningSideboard", Vector3(-14.65, 0.0, 15.0), Vector3(0.72, 1.65, 1.25), MODEL_BOOKCASE, 1.85, Vector3(0.2, 0.0, -0.125), PI * 0.5)
+	_add_area_rug("DiningRoomRug", Vector3(-10.35, 0.0, 15.0), Vector2(5.2, 4.1))
+	_add_horror_painting("DiningRoomPortrait", Vector3(-10.35, 2.0, 18.94), PI, Vector2(1.0, 1.25))
+	_add_blood_pool("DiningRoomBlood", Vector3(-12.7, 0.0, 17.6), Vector2(0.72, 0.42))
+	_add_wall_light(Vector3(-10.35, 2.55, 11.15), 0.27)
+
+func _build_kitchen() -> void:
+	# Compact working kitchen: counters follow two walls, with a clear central route to the door.
+	_add_static_box("KitchenFloor", Vector3(-20.65, -0.18, 15.0), Vector3(10.3, 0.36, 8.2), mat_floor)
+	_add_static_box("KitchenCeiling", Vector3(-20.65, 3.2, 15.0), Vector3(10.3, 0.25, 8.2), mat_ceiling)
+	_add_static_box("KitchenNorthWall", Vector3(-20.65, 1.5, 10.9), Vector3(10.3, 3.0, 0.25), mat_wall)
+	_add_static_box("KitchenSouthWall", Vector3(-20.65, 1.5, 19.1), Vector3(10.3, 3.0, 0.25), mat_wall)
+	_add_static_box("KitchenWestWall", Vector3(-25.8, 1.5, 15.0), Vector3(0.25, 3.0, 8.2), mat_wall)
+
+	_add_static_box("KitchenCounterNorth", Vector3(-21.0, 0.48, 11.65), Vector3(7.7, 0.96, 0.82), mat_wood)
+	_add_static_box("KitchenCounterWest", Vector3(-25.0, 0.48, 15.0), Vector3(0.82, 0.96, 5.2), mat_wood)
+	_add_static_box("KitchenIsland", Vector3(-19.1, 0.48, 15.8), Vector3(2.4, 0.96, 1.1), mat_wood)
+	_add_static_box("KitchenFridge", Vector3(-17.2, 1.0, 17.55), Vector3(0.95, 2.0, 0.88), mat_metal)
+	_add_static_box("KitchenStoveTop", Vector3(-22.8, 1.0, 11.65), Vector3(1.2, 0.06, 0.9), mat_metal)
+	_add_static_box("KitchenSink", Vector3(-18.9, 1.0, 11.65), Vector3(1.0, 0.06, 0.7), mat_metal)
+	_add_model_box("KitchenPantry", Vector3(-24.9, 0.0, 17.9), Vector3(0.72, 1.9, 0.92), MODEL_BOOKCASE, 2.0, Vector3(0.2, 0.0, -0.125))
+	_add_area_rug("KitchenWornRunner", Vector3(-21.4, 0.0, 15.9), Vector2(1.35, 3.5))
+	_add_horror_painting("KitchenWallPicture", Vector3(-20.5, 1.95, 18.94), PI, Vector2(0.72, 0.9))
+	_add_blood_pool("KitchenBloodTrail", Vector3(-23.6, 0.0, 16.8), Vector2(0.62, 0.34))
+	_add_wall_light(Vector3(-23.5, 2.55, 11.15), 0.26)
+	_add_wall_light(Vector3(-25.55, 2.55, 16.5), 0.24)
 
 func _build_front_approach() -> void:
 	# The outer door now opens onto a complete porch and a fenced approach,
@@ -537,6 +584,7 @@ func _create_door(position: Vector3, size: Vector3, kind: String, required_item:
 	area.collision_layer = 2
 	area.collision_mask = 0
 	area.add_to_group("interactable_door")
+	area.add_to_group("stalker_door")
 	area.set_meta("door_title", door_title)
 	area.set("kind", kind)
 	area.set("title", door_title)
@@ -601,7 +649,7 @@ func _create_item(position: Vector3, item_id: String, item_title: String, glow_c
 		ring_mesh.rings = 12
 		var ring := MeshInstance3D.new()
 		ring.mesh = ring_mesh
-		ring.rotation.x = PI * 0.5
+		ring.rotation.x = 0.0
 		ring.position = Vector3(-0.09, 0.0, 0.0)
 		ring.material_override = metal_material
 		visual_root.add_child(ring)
@@ -619,7 +667,7 @@ func _create_item(position: Vector3, item_id: String, item_title: String, glow_c
 		var tooth_mesh := BoxMesh.new()
 		tooth_mesh.size = Vector3(0.045, 0.018, 0.04)
 		tooth.mesh = tooth_mesh
-		tooth.position = Vector3(0.105, -0.045, 0.0)
+		tooth.position = Vector3(0.105, 0.0, -0.045)
 		tooth.material_override = metal_material
 		visual_root.add_child(tooth)
 	else:
@@ -646,41 +694,56 @@ func _create_item(position: Vector3, item_id: String, item_title: String, glow_c
 	return resolved_world_position
 
 func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vector3, end_position: Vector3) -> void:
-	# Keep the existing item orientation and give it one restrained forward tumble.
-	# The rotation is continuous through the flight and is never snapped upright on landing.
-	area.monitoring = false
-	area.collision_layer = 0
-	var initial_rotation: Quaternion = visual_root.quaternion
-	var throw_direction: Vector3 = (end_position - start_position).normalized()
-	var spin_axis: Vector3 = Vector3.RIGHT.cross(throw_direction).normalized()
-	if spin_axis.length_squared() < 0.01:
-		spin_axis = Vector3.RIGHT
-	var tumble_angle: float = deg_to_rad(105.0)
-	var flight := create_tween()
-	flight.set_trans(Tween.TRANS_LINEAR)
-	flight.set_ease(Tween.EASE_IN_OUT)
-	flight.tween_method(
-		func(progress: float) -> void:
-			if not is_instance_valid(area):
-				return
-			var flight_position := start_position.lerp(end_position, progress)
-			# A modest ballistic arc; the object slows naturally into the landing point.
-			flight_position.y += sin(progress * PI) * 0.48
-			area.global_position = flight_position,
-		0.0, 1.0, 0.48
-	)
-	flight.parallel().tween_method(
-		func(progress: float) -> void:
-			if is_instance_valid(visual_root):
-				visual_root.quaternion = initial_rotation * Quaternion(spin_axis, tumble_angle * progress),
-		0.0, 1.0, 0.48
-	)
-	flight.finished.connect(func() -> void:
-		if is_instance_valid(area):
-			area.global_position = end_position
-			area.monitoring = true
-			area.collision_layer = 2
-	)
+	# Dropped items become real rigid bodies. A wide, thin key collider makes
+	# balancing on the key's tiny tip physically unstable, so it settles flat.
+	var body := RigidBody3D.new()
+	body.name = "DroppedItemPhysics"
+	body.global_position = start_position
+	body.collision_layer = 1
+	body.collision_mask = 1
+	body.mass = 0.28 if area.get("item_id") == "key" else 0.42
+	body.linear_damp = 0.72
+	body.angular_damp = 7.0 if area.get("item_id") == "key" else 4.5
+	body.can_sleep = true
+	body.contact_monitor = true
+	body.max_contacts_reported = 4
+	var physics_material := PhysicsMaterial.new()
+	physics_material.friction = 0.92
+	physics_material.bounce = 0.015
+	body.physics_material_override = physics_material
+	add_child(body)
+
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	match str(area.get("item_id")):
+		"key":
+			box.size = Vector3(0.34, 0.045, 0.15)
+		"archive_pass":
+			box.size = Vector3(0.18, 0.025, 0.11)
+		"archive_file":
+			box.size = Vector3(0.3, 0.075, 0.22)
+		_:
+			box.size = Vector3(0.18, 0.34, 0.18)
+	shape.shape = box
+	body.add_child(shape)
+
+	var original_basis := area.global_basis
+	area.reparent(body)
+	area.transform = Transform3D.IDENTITY
+	area.global_basis = original_basis
+	body.global_position = start_position
+
+	var direction := end_position - start_position
+	direction.y = 0.0
+	if direction.length_squared() > 0.001:
+		direction = direction.normalized()
+	else:
+		direction = Vector3.FORWARD
+	body.linear_velocity = direction * 1.55 + Vector3.UP * 0.9
+	# Only yaw spin is applied: it cannot balance a thin key upright on its tip.
+	body.angular_velocity = Vector3(0.0, 0.85, 0.0)
+	area.monitoring = true
+	area.collision_layer = 2
 
 func _resolve_item_surface_position(requested_position: Vector3, item_height: float) -> Vector3:
 	var world := get_world_3d()
