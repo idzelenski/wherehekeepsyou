@@ -293,10 +293,10 @@ func _run_scene_collision_tests() -> void:
 		return
 
 	# Holding on the exact keyhole displays a proportional ring; lockpicking only unlocks.
-	var progress_ring := game_instance.find_child("LockpickCircularProgress", true, false) as Control
 	live_player.set("lockpick_target", keyhole)
 	live_player.set("lockpick_progress", 0.5)
-	await process_frame
+	game_instance.call("_process", 0.0)
+	var progress_ring := game_instance.get("lockpick_ring") as Control
 	if progress_ring == null or not progress_ring.visible or absf(float(progress_ring.get("progress")) - 0.5) > 0.01:
 		push_error("Lockpick circular progress ring did not reflect the held-button progress.")
 		await _cleanup_collision_test(null, game_instance)
