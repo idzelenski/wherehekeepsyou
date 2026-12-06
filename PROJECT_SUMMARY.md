@@ -10,23 +10,33 @@
 ## Current development slice
 The active map is **one prison cell only**. No previous house, corridor, upper floor, basement, attic, archive, kitchen, or exterior areas are instantiated.
 
-The cell now uses imported, licensed assets for visible walls, the steel door, furniture and horror details:
-- Imported Vinish.dev cell-block wall sections with separate wall collision volumes.
-- Imported Kenney single bed (only one bed in the scene) with a fitted floor-standing collision volume.
-- One imported steel toilet/sink combination, placed clear of the walls and with a fitted collision volume.
-- Imported CC0 three-door wardrobe. The center door is hinged on an AnimatableBody3D and remains physically solid while it swings. The player opens the door, walks inside, then aims at the door and presses E to close it and hide. To leave, aim at the same leaf and press E to open it. The center panel is replaced with an imported CC0 louvered utility-door leaf. Its angled blades form a real 12 cm through-opening centered at 1.62 m, aligned with the player camera; the collision volume continues to block the door leaf itself.
-- Imported CC0 TIER 65 drawer chest. Four of its five imported drawer assemblies are active; each group of component meshes moves together as one drawer. E toggles each drawer open/closed. Exactly one of the four active drawers randomly contains the lockpick each run.
-- Imported Vinish.dev steel cell door with solid moving-door collision and collision-only door jambs. A broad E target prompts on the door; pressing E while locked only rattles it. The exact keyhole target is separate.
-- Holding right mouse while precisely aiming at the keyhole with the lockpick draws a circular progress arc around the reticle. Completing the hold unlocks the door but does not open it or disable its collision. E then opens and closes the door without needing another lockpick.
-- External CC0 transparent blood-pool decal, eye-level louver PBR texture, ambientCG plaster/concrete/wood/fabric textures, and an imported haunted portrait.
-- The Blind Stalker character from vinish.dev (CC BY 4.0), with its supplied animation clips.
+### Cell architecture and atmosphere
+- The imported Vinish.dev steel exit door has a fitted physical leaf and jambs. The adjacent north-wall plaster panels overlap its frame bounds slightly, eliminating visible daylight gaps.
+- There is exactly one barred window, on the wall opposite the exit. Other wall faces use externally sourced ambientCG plaster/concrete textures.
+- Ambient light is deliberately low; a weak central fixture and very weak local wall lights retain enough visibility without washing out the room. The transparent blood-pool decal is tinted deep red/near-black.
+- Furniture is pressed close to the side walls while retaining a small clearance from wall collision; no large model is embedded in the wall.
+
+### Furniture and interaction
+- **Bed:** one imported Kenney bed. Its floor-standing collision box is calculated from the combined AABB of all imported bed meshes (frame, mattress and pillow) rather than guessed dimensions.
+- **Toilet and sink:** separate imported Kenney models, on different sections of the east wall, with a visible gap and independent collision volumes.
+- **Wardrobe:** imported antique Grab3D two-door wardrobe, CC0 1.0, with its worn finish and cobweb. Each of the two original leaves is independently hinged on an AnimatableBody3D and has its own fitted solid collision. The right-hand leaf is checked by a physical ray test.
+  - E on the aimed wardrobe opens both leaves first. The player's capsule narrows before entry; the player then physically walks through the opening.
+  - The player remains movable while hidden; their body remains physical. Aimed E from inside only opens the doors and does not teleport or push the player forward. The player exits by walking.
+  - The Stalker opens the wardrobe only if it witnessed the player enter; otherwise it does not search that wardrobe.
+- **Drawer chest:** imported CC0 TIER 65 chest. Four of its five imported drawer assemblies are active. Each drawer has its own physics body, moving component group and narrow ray-interaction Area3D. A point query must resolve to exactly one drawer. One randomly selected drawer contains the lockpick each run.
+- **Blood and wall details:** externally sourced, licensed textures/decals and imported portrait only. No custom-painted or generated textures.
+
+### Exit-door lock
+- The broad door-panel E target gives a locked-door rattle before lockpicking. A separate exact keyhole target handles the lock.
+- Holding right mouse while precisely aiming at the keyhole with the lockpick draws a circular progress arc around the reticle.
+- Completing the hold unlocks the door but does not open it or disable its collision. E then opens and closes the door without needing another lockpick.
 
 ## Controls
 - WASD — movement; mouse — look.
 - Shift — sprint; Ctrl — crouch.
 - X — flashlight on/off.
 - F — temporary spectator free-fly mode. WASD + mouse to fly; Space/Ctrl vertical movement.
-- E — open/close wardrobe; close/open drawers; open/close unlocked cell door.
+- E — open/close wardrobe; open/close drawers; open/close unlocked cell door.
 - Hold right mouse while precisely aiming at the keyhole with the lockpick — pick the lock.
 - Esc — pause.
 
@@ -40,22 +50,20 @@ The cell now uses imported, licensed assets for visible walls, the steel door, f
 - Stalker uses its imported animated model, physics collision and A* navigation.
 - Interactions use short camera raycasts against dedicated Area3D targets.
 - Lockpicking target is an exact keyhole Area3D. A separate door-panel Area3D handles E prompts and open/close interaction.
-- Door leaf, door jambs, wardrobe shell, hinged wardrobe leaf, bed, toilet/sink and drawer chest have physical collision.
+- Door leaf, door jambs, both wardrobe leaves, wardrobe shell, bed, toilet, sink and drawer assemblies have physical collision.
 - Four independent drawer interaction Areas are attached to the imported chest's actual drawer mesh groups; one random drawer spawns the lockpick once.
-- Wardrobe entry stores whether the Stalker saw the player pass through its entry trigger; only witnessed entry can be discovered.
-- Automated Godot 4.7.2 CI imports models and textures, loads scripts, starts menu/game scenes, validates room layout/interactions/collision and packages the project.
+- Automated Godot 4.7.2 CI imports models and textures, loads scripts, starts menu/game scenes, validates the room layout, wall seams, furniture bounds, individual drawer aim targets, wardrobe entry/movement/exit and all related collisions before packaging the project.
 
 ## Asset licensing
-- Kenney Furniture Kit bed and lamps: CC0 1.0.
-- InnerScene wardrobe, TIER 65 chest and louvered utility door: CC0 1.0.
-- Vinish.dev prison kit walls, cell door, toilet/sink and haunted portrait: CC BY 4.0; attribution recorded in ASSET_CREDITS.md.
-- Free Game 3D Assets blood decal: CC0 1.0.
-- ambientCG Plaster007, Concrete021, WoodFloor003, Concrete036 and Fabric022: CC0 1.0.
-- Blind Stalker by vinish.dev: CC BY 4.0.
-- Quaternius and earlier models remain in the repository but are not used in the active one-room cell.
+- Grab3D Old Wardrobe: CC0 1.0.
+- Kenney Furniture Kit bed, toilet and bathroom sink: CC0 1.0.
+- InnerScene TIER 65 drawer chest: CC0 1.0.
+- Vinish.dev prison wall, steel door, haunted portrait and Blind Stalker: CC BY 4.0; attribution recorded in ASSET_CREDITS.md.
+- ambientCG surface textures and Free Game 3D Assets blood decal: CC0 1.0.
+- Older wardrobe/louver models remain as legacy files but are not instantiated in the active cell.
 
 ## Next priorities
-1. Inspect runtime alignment of the imported model meshes and their collision shapes in the actual game window.
+1. Inspect runtime prop scale and the room's horror lighting in the actual game window.
 2. Refine the Stalker's approach and wardrobe investigation without changing the one-room scope.
 3. Only after this room is approved, design and build the next room as a separate stage.
 
