@@ -352,7 +352,7 @@ func _run_scene_collision_tests() -> void:
 	await create_timer(0.42).timeout
 
 	var hidden_capsule := (live_player.get("body_collision") as CollisionShape3D).shape as CapsuleShape3D
-	if absf(hidden_capsule.radius - 0.25) > 0.01:
+	if absf(hidden_capsule.radius - 0.18) > 0.01:
 		push_error("Player capsule was not fitted to the antique wardrobe interior.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
