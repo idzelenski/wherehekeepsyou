@@ -4,7 +4,7 @@ const PLAYER_SCRIPT := preload("res://scripts/player_controller.gd")
 const INTERACTABLE_SCRIPT := preload("res://scripts/interactable.gd")
 const STALKER_SCRIPT := preload("res://scripts/stalker.gd")
 const ITEM_LAYOUTS_SCRIPT := preload("res://scripts/item_layouts.gd")
-const MODEL_STALKER := "res://assets/models/stalker_zombie.glb"
+const MODEL_STALKER := "res://assets/models/blind_stalker.glb"
 const MODEL_DESK := "res://assets/models/furniture_desk.glb"
 const MODEL_BOOKCASE := "res://assets/models/furniture_bookcase.glb"
 const MODEL_CHAIR := "res://assets/models/furniture_chair.glb"
@@ -104,7 +104,9 @@ func _build_level() -> void:
 
 	# Exterior shell.
 	_add_static_box("WestOuterWall", Vector3(-10.6, 1.5, 0), Vector3(0.35, 3.0, 22.0), mat_wall)
-	_add_static_box("EastOuterWall", Vector3(10.6, 1.5, 0), Vector3(0.35, 3.0, 22.0), mat_wall)
+	# The east perimeter is split around the new passage into the isolation block.
+	_add_static_box("EastOuterWallNorth", Vector3(10.6, 1.5, -5.775), Vector3(0.35, 3.0, 10.45), mat_wall)
+	_add_static_box("EastOuterWallSouth", Vector3(10.6, 1.5, 5.975), Vector3(0.35, 3.0, 10.05), mat_wall)
 	_add_static_box("SouthOuterWall", Vector3(0, 1.5, 10.9), Vector3(21.2, 3.0, 0.35), mat_wall)
 	_add_static_box("NorthWallLeft", Vector3(-6.0, 1.5, -10.85), Vector3(9.2, 3.0, 0.35), mat_wall)
 	_add_static_box("NorthWallRight", Vector3(6.0, 1.5, -10.85), Vector3(9.2, 3.0, 0.35), mat_wall)
@@ -153,6 +155,9 @@ func _build_level() -> void:
 	_add_model_box("ArchiveVaultCabinet", Vector3(-9.8, 0.0, 8.25), Vector3(0.62, 1.9, 0.85), MODEL_BOOKCASE, 2.1, Vector3(0.2, 0.0, -0.125), PI * 0.5)
 	_add_model_box("ArchiveVaultCrates", Vector3(-4.15, 0.0, 8.5), Vector3(0.85, 0.95, 0.85), MODEL_BOX, 3.2, Vector3(0.10625, 0.0, -0.10625))
 
+	# New playable wing: isolation corridor and three former patient cells.
+	_build_isolation_wing()
+
 	# Static furniture must enter the physics world before item placement rays run.
 	call_deferred("_spawn_collectibles_after_physics")
 	_create_fusebox(Vector3(4.0, 1.25, -6.55))
@@ -165,6 +170,39 @@ func _build_level() -> void:
 	_add_wall_light(Vector3(6.5, 2.55, -6.5), 0.32)
 	_add_wall_light(Vector3(-6.8, 2.65, 2.8), 0.3)
 	_add_wall_light(Vector3(-6.8, 2.65, 8.4), 0.28)
+
+func _build_isolation_wing() -> void:
+	_add_static_box("IsolationBlockFloor", Vector3(16.4, -0.18, 0.2), Vector3(11.6, 0.36, 14.2), mat_floor)
+	_add_static_box("IsolationBlockCeiling", Vector3(16.4, 3.2, 0.2), Vector3(11.6, 0.25, 14.2), mat_ceiling)
+	_add_static_box("IsolationBlockEastWall", Vector3(22.2, 1.5, 0.2), Vector3(0.35, 3.0, 14.2), mat_wall)
+	_add_static_box("IsolationBlockNorthWall", Vector3(16.4, 1.5, -6.9), Vector3(11.6, 3.0, 0.25), mat_wall)
+	_add_static_box("IsolationBlockSouthWall", Vector3(16.4, 1.5, 7.3), Vector3(11.6, 3.0, 0.25), mat_wall)
+
+	_create_door(Vector3(10.6, 1.1, 0.2), Vector3(0.18, 2.2, 1.5), "door", "", "Изолятор")
+
+	# A long dividing wall separates the service corridor from three cells.
+	_add_static_box("IsolationCellsWestA", Vector3(15.2, 1.5, -5.925), Vector3(0.25, 3.0, 1.7), mat_wall)
+	_add_static_box("IsolationCellsWestB", Vector3(15.2, 1.5, -2.15), Vector3(0.25, 3.0, 3.55), mat_wall)
+	_add_static_box("IsolationCellsWestC", Vector3(15.2, 1.5, 2.55), Vector3(0.25, 3.0, 3.55), mat_wall)
+	_add_static_box("IsolationCellsWestD", Vector3(15.2, 1.5, 6.325), Vector3(0.25, 3.0, 1.7), mat_wall)
+	_add_static_box("IsolationCellDividerNorth", Vector3(18.7, 1.5, -2.15), Vector3(7.0, 3.0, 0.25), mat_wall)
+	_add_static_box("IsolationCellDividerSouth", Vector3(18.7, 1.5, 2.55), Vector3(7.0, 3.0, 0.25), mat_wall)
+
+	_create_door(Vector3(15.2, 1.1, -4.5), Vector3(0.18, 2.2, 1.15), "door", "", "Камера №1")
+	_create_door(Vector3(15.2, 1.1, 0.2), Vector3(0.18, 2.2, 1.15), "door", "", "Камера №2")
+	_create_door(Vector3(15.2, 1.1, 4.9), Vector3(0.18, 2.2, 1.15), "door", "", "Камера №3")
+
+	# Reuse imported furniture so the new wing matches the existing rooms.
+	_add_model_box("IsolationCellDesk1", Vector3(18.1, 0.0, -5.8), Vector3(1.35, 0.9, 0.72), MODEL_DESK, 1.8, Vector3(0.355, 0.0, -0.185))
+	_add_model_box("IsolationCellCabinet1", Vector3(21.0, 0.0, -5.6), Vector3(0.62, 1.9, 0.85), MODEL_BOOKCASE, 2.1, Vector3(0.2, 0.0, -0.125))
+	_add_model_box("IsolationCellDesk2", Vector3(18.1, 0.0, 0.2), Vector3(1.35, 0.9, 0.72), MODEL_DESK, 1.8, Vector3(0.355, 0.0, -0.185))
+	_add_model_box("IsolationCellCabinet2", Vector3(21.0, 0.0, 0.2), Vector3(0.62, 1.9, 0.85), MODEL_BOOKCASE, 2.1, Vector3(0.2, 0.0, -0.125))
+	_add_model_box("IsolationCellDesk3", Vector3(18.1, 0.0, 5.0), Vector3(1.35, 0.9, 0.72), MODEL_DESK, 1.8, Vector3(0.355, 0.0, -0.185))
+	_add_model_box("IsolationCellCabinet3", Vector3(21.0, 0.0, 5.0), Vector3(0.62, 1.9, 0.85), MODEL_BOOKCASE, 2.1, Vector3(0.2, 0.0, -0.125))
+
+	_add_wall_light(Vector3(18.4, 2.65, -6.65), 0.32)
+	_add_wall_light(Vector3(18.4, 2.65, 0.2), 0.3)
+	_add_wall_light(Vector3(18.4, 2.65, 7.05), 0.32)
 
 func _add_static_box(box_name: String, position: Vector3, size: Vector3, material: Material) -> StaticBody3D:
 	var body := StaticBody3D.new()
@@ -307,8 +345,9 @@ func _create_door(position: Vector3, size: Vector3, kind: String, required_item:
 	area.set("door_open_angle", open_angle)
 	area.set("game_manager", self)
 
-func spawn_dropped_item(item_id: String, item_title: String, world_position: Vector3) -> Vector3:
-	return _create_item(to_local(world_position), item_id, item_title, _item_glow_color(item_id))
+func spawn_dropped_item(item_id: String, item_title: String, world_position: Vector3, throw_origin: Vector3 = Vector3.ZERO) -> Vector3:
+	var animate_throw := throw_origin != Vector3.ZERO
+	return _create_item(to_local(world_position), item_id, item_title, _item_glow_color(item_id), throw_origin, animate_throw)
 
 func _item_glow_color(item_id: String) -> Color:
 	match item_id:
@@ -323,7 +362,7 @@ func _item_glow_color(item_id: String) -> Color:
 		_:
 			return Color("#bd9b55")
 
-func _create_item(position: Vector3, item_id: String, item_title: String, glow_color: Color) -> Vector3:
+func _create_item(position: Vector3, item_id: String, item_title: String, glow_color: Color, throw_origin: Vector3 = Vector3.ZERO, animate_throw: bool = false) -> Vector3:
 	var key_item: bool = item_id == "key"
 	var archive_pass_item: bool = item_id == "archive_pass"
 	var archive_file_item: bool = item_id == "archive_file"
@@ -331,7 +370,8 @@ func _create_item(position: Vector3, item_id: String, item_title: String, glow_c
 	var hitbox_size := Vector3(0.38, 0.28, 0.48) if key_item else (Vector3(0.22, 0.38, 0.12) if archive_pass_item else (Vector3(0.36, 0.28, 0.26) if archive_file_item else Vector3(0.32, 0.58, 0.32)))
 	var requested_world_position := to_global(position)
 	var resolved_world_position := _resolve_item_surface_position(requested_world_position, visible_size.y)
-	var area := _create_interactable("item", to_local(resolved_world_position), hitbox_size, item_title)
+	var spawn_world_position := throw_origin if animate_throw else resolved_world_position
+	var area := _create_interactable("item", to_local(spawn_world_position), hitbox_size, item_title)
 	area.add_to_group("world_item")
 	area.set("item_id", item_id)
 
@@ -394,7 +434,30 @@ func _create_item(position: Vector3, item_id: String, item_title: String, glow_c
 		cap.position.y = 0.14625
 		cap.material_override = _material(Color("#737f7a"), 0.25)
 		visual_root.add_child(cap)
+	if animate_throw:
+		_animate_thrown_item(area, visual_root, throw_origin, resolved_world_position)
 	return resolved_world_position
+
+func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vector3, end_position: Vector3) -> void:
+	area.monitoring = false
+	var flight := create_tween()
+	flight.set_trans(Tween.TRANS_QUAD)
+	flight.set_ease(Tween.EASE_OUT)
+	flight.tween_method(func(progress: float) -> void:
+		if not is_instance_valid(area):
+			return
+		var flight_position := start_position.lerp(end_position, progress)
+		flight_position.y += sin(progress * PI) * 0.62
+		area.global_position = flight_position
+	, 0.0, 1.0, 0.52)
+	flight.parallel().tween_property(visual_root, "rotation", Vector3(PI * 1.4, PI * 2.0, PI * 0.65), 0.52)
+	flight.finished.connect(func() -> void:
+		if is_instance_valid(area):
+			area.global_position = end_position
+			area.monitoring = true
+		if is_instance_valid(visual_root):
+			var settle := create_tween()
+			settle.tween_property(visual_root, "rotation", Vector3.ZERO, 0.12)
 
 func _resolve_item_surface_position(requested_position: Vector3, item_height: float) -> Vector3:
 	var world := get_world_3d()
