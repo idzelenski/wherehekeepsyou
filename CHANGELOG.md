@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.14 — Physical item drops, Stalker door handling and house expansion
+- Replaced scripted drop animation with rigid-body physics; dropped keys use a wide, thin collider, high angular damping and low bounce so they settle naturally instead of balancing on their tip.
+- Added Stalker door awareness: it approaches eligible closed doors, pauses for 0.88 seconds while the door swings open, then resumes navigation. Locked doors remain locked until their required item has been used.
+- Extended A* navigation westward and added a connected dining room and kitchen with a deliberate furniture layout and new door connections.
+- Removed the coplanar overlap between the original floor and the entrance/study floors to eliminate floor z-fighting.
+- Kept the environment geometry-first; final textures are deferred until the planned art pass.
+- The distributable ZIP contains one `Where_He_Keeps_You/` project folder directly at its root.
+
+
 ## 0.1.13 — Main-house study, exterior approach and horror atmosphere
 - Added a connected private study beside the entrance hall, with a working door, coherent desk/chair arrangement, bookcase, aged carpet, disturbing portraits and restrained blood stains.
 - Reworked the entrance hall as a deliberate foyer layout: runner carpet, bench, console, chair, wall portraits and localized blood stains. Added matching worn carpets, portraits and restrained environmental blood traces in the lobby, archive and one isolation cell.
