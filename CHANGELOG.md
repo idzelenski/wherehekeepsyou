@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.16 — Correct project archive structure
+- Fixed the GitHub Actions artifact packaging: the downloaded artifact now contains the `Where_He_Keeps_You/` project folder directly, instead of a ZIP file nested inside the artifact ZIP.
+- No gameplay or map changes in this packaging-only release.
+
+
 ## 0.1.15 — Reliable obstacle navigation and clear kitchen access
 - Corrected the AStarGrid2D half-cell offset so path waypoints align with the same cell centers used for obstacle sampling.
 - Increased the Stalker's navigation clearance to match its physical capsule, enabled partial paths, and refreshes the route immediately after wall contact.
