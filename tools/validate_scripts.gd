@@ -334,9 +334,11 @@ func _run_scene_collision_tests() -> void:
 	live_player.set("spectator_mode", false)
 	live_player.collision_layer = 1
 	live_player.collision_mask = 1
-	Input.action_press("move_right")
 	var entry_position: Vector3 = live_player.global_position
-	live_player.call("_physics_process", 0.12)
+	Input.action_press("move_right")
+	await physics_frame
+	await physics_frame
+	await physics_frame
 	Input.action_release("move_right")
 	if live_player.global_position.distance_to(entry_position) < 0.10:
 		push_error("Player movement is frozen while standing inside the wardrobe.")
