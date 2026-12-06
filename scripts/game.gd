@@ -10,6 +10,8 @@ var exit_powered := false
 var objective_label: Label
 var inventory_label: Label
 var prompt_label: Label
+var interaction_prompt_panel: PanelContainer
+var crosshair_dot: Panel
 var hint_label: Label
 var stamina_bar: ProgressBar
 var overlay: Control
@@ -270,6 +272,7 @@ func _spawn_stalker() -> void:
 	add_child(stalker)
 	stalker.set("target", player)
 	stalker.set("game_manager", self)
+	player.noise_emitted.connect(stalker.hear_noise)
 
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.38
@@ -319,16 +322,47 @@ func _build_hud() -> void:
 
 	objective_label = _hud_label(root, Vector2(24, 18), Vector2(620, 52), 18, Color("#e1e9df"))
 	inventory_label = _hud_label(root, Vector2(24, 76), Vector2(500, 35), 14, Color("#9eb8a5"))
-	var crosshair := _hud_label(root, Vector2(0, 0), Vector2(28, 28), 23, Color("#dce7dc"))
-	crosshair.text = "+"
-	crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	crosshair.set_anchors_preset(Control.PRESET_CENTER)
-	crosshair.position = Vector2(-14, -14)
-	prompt_label = _hud_label(root, Vector2(0, 0), Vector2(600, 32), 16, Color("#e5e9e3"))
+
+	crosshair_dot = Panel.new()
+	crosshair_dot.name = "CrosshairDot"
+	crosshair_dot.set_anchors_preset(Control.PRESET_CENTER)
+	crosshair_dot.position = Vector2(-3.5, -3.5)
+	crosshair_dot.size = Vector2(7, 7)
+	crosshair_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dot_style := StyleBoxFlat.new()
+	dot_style.bg_color = Color("#f0f3ed")
+	dot_style.border_color = Color("#101612")
+	dot_style.set_border_width_all(1)
+	dot_style.set_corner_radius_all(4)
+	crosshair_dot.add_theme_stylebox_override("panel", dot_style)
+	root.add_child(crosshair_dot)
+
+	interaction_prompt_panel = PanelContainer.new()
+	interaction_prompt_panel.name = "InteractionPrompt"
+	interaction_prompt_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	interaction_prompt_panel.position = Vector2(-210, -102)
+	interaction_prompt_panel.size = Vector2(420, 42)
+	interaction_prompt_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	interaction_prompt_panel.visible = false
+	var prompt_style := StyleBoxFlat.new()
+	prompt_style.bg_color = Color(0.025, 0.045, 0.035, 0.88)
+	prompt_style.border_color = Color("#526e5d")
+	prompt_style.set_border_width_all(1)
+	prompt_style.set_corner_radius_all(6)
+	prompt_style.content_margin_left = 12
+	prompt_style.content_margin_right = 12
+	prompt_style.content_margin_top = 5
+	prompt_style.content_margin_bottom = 5
+	interaction_prompt_panel.add_theme_stylebox_override("panel", prompt_style)
+	root.add_child(interaction_prompt_panel)
+
+	prompt_label = Label.new()
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	prompt_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	prompt_label.position = Vector2(-300, -92)
+	prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	prompt_label.add_theme_font_size_override("font_size", 15)
+	prompt_label.add_theme_color_override("font_color", Color("#e6eee7"))
+	interaction_prompt_panel.add_child(prompt_label)
+
 	hint_label = _hud_label(root, Vector2(0, 0), Vector2(760, 36), 15, Color("#d4c49c"))
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -411,7 +445,11 @@ func _build_overlay(layer: CanvasLayer) -> void:
 func _process(delta: float) -> void:
 	if player == null or overlay == null:
 		return
-	prompt_label.text = player.get_interaction_prompt()
+	var prompt_text: String = player.get_interaction_prompt()
+	prompt_label.text = prompt_text
+	interaction_prompt_panel.visible = not prompt_text.is_empty()
+	crosshair_dot.visible = not player.is_hidden
+	crosshair_dot.modulate = Color("#91e6a8") if not prompt_text.is_empty() else Color("#f0f3ed")
 	stamina_bar.value = player.stamina
 	var items: Array[String] = []
 	if player.has_item("key"):

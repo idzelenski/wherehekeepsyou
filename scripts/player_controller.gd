@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 signal item_collected(item_id: String, item_title: String)
 signal hint_requested(message: String)
+signal noise_emitted(noise_position: Vector3, hearing_radius: float)
 
 const WALK_SPEED := 3.7
 const SPRINT_SPEED := 5.1
@@ -21,6 +22,7 @@ var game_manager
 var pitch := 0.0
 var stamina := 100.0
 var gravity := 9.8
+var noise_cooldown := 0.0
 
 func _ready() -> void:
 	_build_player_body()
@@ -67,6 +69,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera.rotation.x = pitch
 
 func _physics_process(delta: float) -> void:
+	noise_cooldown = maxf(noise_cooldown - delta, 0.0)
+
 	if is_hidden:
 		velocity = Vector3.ZERO
 		if Input.is_action_just_pressed("interact"):
@@ -108,22 +112,48 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_direction.x * speed
 	velocity.z = move_direction.z * speed
 	move_and_slide()
+	_update_movement_noise(input_vector, wants_crouch)
+
+func _update_movement_noise(input_vector: Vector2, wants_crouch: bool) -> void:
+	if input_vector.length() < 0.1 or noise_cooldown > 0.0:
+		return
+
+	var hearing_radius := 4.8
+	var cooldown := 1.15
+	if wants_crouch:
+		hearing_radius = 1.8
+		cooldown = 1.7
+	elif is_sprinting:
+		hearing_radius = 10.5
+		cooldown = 0.8
+
+	noise_emitted.emit(global_position, hearing_radius)
+	noise_cooldown = cooldown
 
 func _try_interact() -> void:
+	var target := get_aimed_interactable()
+	if target != null and target.has_method("interact"):
+		target.interact(self)
+
+func get_aimed_interactable() -> Object:
+	if is_hidden:
+		return null
 	interaction_ray.force_raycast_update()
-	if interaction_ray.is_colliding():
-		var target = interaction_ray.get_collider()
-		if target != null and target.has_method("interact"):
-			target.interact(self)
+	if not interaction_ray.is_colliding():
+		return null
+
+	var target: Object = interaction_ray.get_collider()
+	if target != null and target.has_method("get_prompt") and target.has_method("interact"):
+		return target
+	return null
 
 func get_interaction_prompt() -> String:
 	if is_hidden:
 		return "E — выбраться из укрытия"
-	interaction_ray.force_raycast_update()
-	if interaction_ray.is_colliding():
-		var target = interaction_ray.get_collider()
-		if target != null and target.has_method("get_prompt"):
-			return str(target.get_prompt(self))
+
+	var target := get_aimed_interactable()
+	if target != null:
+		return str(target.get_prompt(self))
 	return ""
 
 func add_item(item_id: String, item_title: String) -> void:

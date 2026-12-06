@@ -11,18 +11,30 @@ var door_visual: Node3D
 var door_open := false
 var already_used := false
 
-func get_prompt(_player) -> String:
+func get_prompt(player) -> String:
 	match kind:
 		"item":
 			return "E — взять: %s" % title
 		"door":
-			return "E — открыть дверь"
+			if door_open:
+				return "E — закрыть: %s" % title
+			if required_item != "" and not already_used and not player.has_item(required_item):
+				return "E — открыть: %s (нужен ключ)" % title
+			return "E — открыть: %s" % title
 		"fusebox":
+			if already_used:
+				return "Питание восстановлено"
+			if not player.has_item("fuse"):
+				return "Нужен предохранитель — щиток"
 			return "E — установить предохранитель"
 		"hide":
-			return "E — спрятаться"
+			if GameState.modifiers.get("locked_hiding", false):
+				return "Укрытие недоступно"
+			return "E — спрятаться: %s" % title
 		"exit":
-			return "E — открыть выход"
+			if game_manager != null and bool(game_manager.exit_powered):
+				return "E — покинуть комплекс"
+			return "Выход обесточен"
 	return "E — взаимодействовать"
 
 func interact(player) -> void:

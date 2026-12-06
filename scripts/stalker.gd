@@ -31,6 +31,18 @@ func _ready() -> void:
 	if GameState.modifiers.get("fast_stalker", false):
 		base_speed += 1.0
 
+func hear_noise(noise_position: Vector3, hearing_radius: float) -> void:
+	if target == null or base_speed <= 0.0 or state == "chase":
+		return
+
+	var noise_distance: float = global_position.distance_to(noise_position)
+	if noise_distance > hearing_radius:
+		return
+
+	state = "search"
+	last_known_position = noise_position
+	search_time = 5.0 if hearing_radius >= 8.0 else 3.5
+
 func _physics_process(delta: float) -> void:
 	if target == null or base_speed <= 0.0:
 		velocity = Vector3.ZERO
@@ -44,10 +56,6 @@ func _physics_process(delta: float) -> void:
 			state = "chase"
 			last_known_position = target.global_position
 			search_time = 4.0
-		elif target.is_sprinting and global_position.distance_to(target.global_position) < 7.0:
-			state = "chase"
-			last_known_position = target.global_position
-			search_time = 3.0
 
 	var destination := patrol_points[patrol_index]
 	var speed := base_speed * 0.72

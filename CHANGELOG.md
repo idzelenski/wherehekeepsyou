@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 0.1.3 — Interaction prompts and sound-based enemy investigation
+- Replaced the plus-shaped reticle with a small centered dot; it changes to mint when an interactable is targeted and disappears while hiding.
+- Added a compact contextual prompt panel for items, locked/open doors, the fuse box, hiding spots and the powered exit.
+- Centralized target detection so the prompt and the E interaction use the same camera ray.
+- Added player movement-noise events: sprinting is loud, walking is audible nearby, and crouch-walking is quieter.
+- Connected noise events to the Stalker; when it hears a noise outside a chase, it investigates the last known noise position.
+- Added automated Godot 4.7.2 validation and game-scene startup checks for the new interactions and AI behavior.
+
 ## 0.1.2 — Fix Godot 4.7 parser error
 - Fixed inferred local types in the Stalker visibility check: `to` and `direction` are explicitly `Vector3`; `distance` is explicitly `float`.
 - Added a regression note for the Godot 4.7 error reported on Windows.

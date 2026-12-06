@@ -12,6 +12,10 @@
 Single-player survival horror от первого лица. Игрок исследует заброшенный загородный комплекс, решает цепочки предметных головоломок и скрывается от Смотрителя. Позднее планируется кооператив на двух игроков, дополнительные зоны, второй антагонист в отдельной зоне и несколько концовок.
 
 ## Current implementation
+- Small centered aiming dot; turns mint when the camera ray targets an interactable and is hidden while the player is inside a hiding spot.
+- Contextual on-screen E prompts for items, locked/open doors, the fuse box, hiding spots and the exit.
+- The E key and the prompt use the same camera ray result so the indicator matches the object that will receive the interaction.
+- Stalker now investigates player movement noises: sprinting has the largest hearing radius, walking is moderate and crouch-walking is quiet.
 - Stalker visibility-check locals are explicitly typed (`Vector3` / `float`) to avoid Godot 4.7 parser inference errors when the target is dynamically typed.
 - Главное меню с выбором сложности и дополнительными усложнениями.
 - Графические настройки: качество, разрешение, полноэкранный режим, VSync.
@@ -28,14 +32,14 @@ Single-player survival horror от первого лица. Игрок иссл�
 - Automated headless validation on Godot 4.7.2 passed: all six GDScript files loaded, the main menu started, and the gameplay scene started. The project still needs visual/input testing on the user's Windows PC.
 - No multiplayer/networking yet.
 - No final character/environment assets, animations, voice, music, or sound effects.
-- Enemy pathing is currently simple corridor movement, not full navigation around arbitrary obstacles.
+- Enemy navigation still uses simple corridor movement and does not yet pathfind around arbitrary obstacles; noise investigation tells the Stalker where a sound came from but does not guarantee a route around walls.
 - Item placements are fixed in this vertical slice. Randomized, solvability-checked presets are planned.
 - Of the optional modifiers, dark night, faster Stalker, no-hints display, locked hiding and one-life retry lock currently have effects; fewer items, random traps and time limit are menu placeholders for a later pass.
 - No save/load, full campaign, or final endings yet.
 
 ## Next priorities
 1. User tests the verified project on their Windows PC; capture the full Output error text if any issue remains.
-2. Improve level geometry, enemy navigation, audio cues, animation and interaction feedback.
+2. Replace the Stalker direct movement with obstacle-aware navigation; add actual footstep/door audio cues and character animations.
 3. Build a dependency-validated item placement system with multiple guaranteed-solvable presets.
 4. Expand the facility and puzzle chain; implement full difficulty/modifier effects.
 5. Add co-op for two players, capture/rescue flow and cooperative interactions.
