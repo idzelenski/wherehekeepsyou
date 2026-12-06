@@ -28,7 +28,13 @@ jobs:
           curl -L --fail --retry 3 https://www.innerscene.com/api/library/bed-single-7169beb8/download -o assets/models/prison_bed.glb
           curl -L --fail --retry 3 https://www.innerscene.com/api/library/toilet-3f1ac211/download -o assets/models/prison_toilet.glb
           curl -L --fail --retry 3 https://www.innerscene.com/api/library/bathroom-sink-fd93773e/download -o assets/models/prison_sink.glb
-          for model in assets/models/prison_bed.glb assets/models/prison_toilet.glb assets/models/prison_sink.glb; do
+          curl -L --fail --retry 3 https://vinish-models.pages.dev/prison-kit/cell-block-wall.glb -o assets/models/prison_cell_wall.glb
+          curl -L --fail --retry 3 https://vinish-models.pages.dev/prison-kit/cell-door.glb -o assets/models/prison_cell_door.glb
+          curl -L --fail --retry 3 https://vinish-models.pages.dev/prison-kit/steel-toilet-sink.glb -o assets/models/prison_toilet_sink.glb
+          curl -L --fail --retry 3 https://vinish-models.pages.dev/horror-props/haunted-portrait.glb -o assets/models/haunted_portrait.glb
+          curl -L --fail --retry 3 https://www.innerscene.com/api/library/three-door-wardrobe-original-interior-furnishing-4bc43436/download -o assets/models/prison_wardrobe.glb
+          curl -L --fail --retry 3 https://www.innerscene.com/api/library/tier-65-tall-drawer-chest-8db735a7/download -o assets/models/prison_drawer_chest.glb
+          for model in assets/models/prison_bed.glb assets/models/prison_toilet.glb assets/models/prison_sink.glb assets/models/prison_cell_wall.glb assets/models/prison_cell_door.glb assets/models/prison_toilet_sink.glb assets/models/haunted_portrait.glb assets/models/prison_wardrobe.glb assets/models/prison_drawer_chest.glb; do
             test -s "$model"
             test "$(head -c 4 "$model")" = "glTF"
           done
@@ -65,7 +71,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
-            git add assets/models/blind_stalker.glb assets/models/prison_bed.glb assets/models/prison_toilet.glb assets/models/prison_sink.glb assets/textures
+            git add assets/models/blind_stalker.glb assets/models/prison_bed.glb assets/models/prison_toilet.glb assets/models/prison_sink.glb assets/models/prison_cell_wall.glb assets/models/prison_cell_door.glb assets/models/prison_toilet_sink.glb assets/models/haunted_portrait.glb assets/models/prison_wardrobe.glb assets/models/prison_drawer_chest.glb assets/textures
             if ! git diff --cached --quiet; then
               git commit -m "Add licensed Stalker and CC0 horror-house textures"
               git push origin HEAD:main
@@ -106,7 +112,7 @@ jobs:
       - name: Upload complete project ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Where-He-Keeps-You-Godot-0.1.21
+          name: Where-He-Keeps-You-Godot-0.1.22
           path: /tmp/package/
           if-no-files-found: error
           retention-days: 7
