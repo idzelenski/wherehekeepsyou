@@ -132,7 +132,9 @@ func _build_prison_cell() -> void:
 	_add_static_box("ToiletPartition", Vector3(2.1, 1.15, -2.95), Vector3(5.4, 2.3, 0.14), mat_wall)
 	_add_static_box("ToiletPartitionSide", Vector3(4.75, 1.15, -1.6), Vector3(0.14, 2.3, 2.7), mat_wall)
 	_add_visual_model(self, MODEL_TOILET, Vector3(3.65, 0.0, -3.25), 1.0, Vector3.ZERO, PI)
+	_add_collision_only("ToiletCollision", Vector3(3.65, 0.45, -3.25), Vector3(0.8, 0.9, 0.85))
 	_add_visual_model(self, MODEL_SINK, Vector3(1.35, 0.0, -3.2), 1.0, Vector3.ZERO, PI)
+	_add_collision_only("SinkCollision", Vector3(1.35, 0.48, -3.2), Vector3(0.9, 0.96, 0.65))
 	_add_static_box("ToiletFloorGrime", Vector3(3.0, 0.018, -3.0), Vector3(3.5, 0.025, 2.5), mat_metal)
 
 	_create_prison_wardrobe(Vector3(4.12, 0.0, 0.35))
@@ -152,7 +154,7 @@ func _build_prison_cell() -> void:
 func _create_cell_lockpick_door() -> void:
 	var body := AnimatableBody3D.new()
 	body.name = "PrisonCellDoor"
-	body.position = Vector3(0.0, 0.0, -4.5)
+	body.position = Vector3(-0.925, 0.0, -4.5)
 	body.collision_layer = 1
 	body.collision_mask = 1
 	body.sync_to_physics = true
@@ -163,13 +165,13 @@ func _create_cell_lockpick_door() -> void:
 	panel_mesh.size = Vector3(1.85, 2.55, 0.16)
 	panel.mesh = panel_mesh
 	panel.material_override = mat_door
-	panel.position = Vector3(0.0, 1.28, 0.0)
+	panel.position = Vector3(0.925, 1.28, 0.0)
 	body.add_child(panel)
 	var blocker := CollisionShape3D.new()
 	var blocker_shape := BoxShape3D.new()
 	blocker_shape.size = Vector3(1.9, 2.6, 0.2)
 	blocker.shape = blocker_shape
-	blocker.position = Vector3(0.0, 1.28, 0.0)
+	blocker.position = Vector3(0.925, 1.28, 0.0)
 	body.add_child(blocker)
 	# A tiny brass keyhole is both visible and the ONLY interaction target.
 	var brass := _material(Color("#8c7146"), 0.32)
@@ -178,7 +180,7 @@ func _create_cell_lockpick_door() -> void:
 	var plate_mesh := BoxMesh.new()
 	plate_mesh.size = Vector3(0.11, 0.16, 0.018)
 	plate.mesh = plate_mesh
-	plate.position = Vector3(0.34, 1.18, 0.091)
+	plate.position = Vector3(1.265, 1.18, 0.091)
 	plate.material_override = brass
 	body.add_child(plate)
 	var keyhole := MeshInstance3D.new()
@@ -187,13 +189,13 @@ func _create_cell_lockpick_door() -> void:
 	keyhole_mesh.height = 0.052
 	keyhole.mesh = keyhole_mesh
 	keyhole.scale = Vector3(0.55, 1.0, 0.3)
-	keyhole.position = Vector3(0.34, 1.19, 0.108)
+	keyhole.position = Vector3(1.265, 1.19, 0.108)
 	keyhole.material_override = mat_dark
 	body.add_child(keyhole)
 	var area := Area3D.new()
 	area.set_script(INTERACTABLE_SCRIPT)
 	area.name = "ExactKeyholeInteraction"
-	area.position = Vector3(0.34, 1.18, 0.15)
+	area.position = Vector3(1.265, 1.18, 0.15)
 	area.collision_layer = 2
 	area.collision_mask = 0
 	area.set("kind", "lockpick")
@@ -214,6 +216,7 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 	var wardrobe := StaticBody3D.new()
 	wardrobe.name = "PrisonWardrobe"
 	wardrobe.position = position
+	wardrobe.rotation.y = -PI * 0.5
 	wardrobe.collision_layer = 1
 	wardrobe.collision_mask = 1
 	wardrobe.add_to_group("world_solid")
@@ -283,6 +286,7 @@ func _create_prison_drawers(position: Vector3) -> void:
 	var cabinet := StaticBody3D.new()
 	cabinet.name = "FourRandomizedDrawers"
 	cabinet.position = position
+	cabinet.rotation.y = PI * 0.5
 	cabinet.collision_layer = 1
 	cabinet.collision_mask = 1
 	cabinet.add_to_group("world_solid")
@@ -313,7 +317,8 @@ func _create_prison_drawers(position: Vector3) -> void:
 		pull.position = Vector3(0.0, 0.2 + float(index) * 0.25, 0.55)
 		pull.material_override = brass_material()
 		cabinet.add_child(pull)
-		var area := _create_interactable("drawer", position + Vector3(0.0, 0.2 + float(index) * 0.25, 0.52), Vector3(1.45, 0.22, 0.24), "Ящик %d" % (index + 1))
+		var drawer_target_position := cabinet.to_global(Vector3(0.0, 0.2 + float(index) * 0.25, 0.52))
+		var area := _create_interactable("drawer", drawer_target_position, Vector3(1.45, 0.22, 0.24), "Ящик %d" % (index + 1))
 		area.add_to_group("prison_drawer")
 		area.set("drawer_visual", drawer)
 		area.set("drawer_contains_lockpick", index == random_lockpick_drawer)
@@ -526,6 +531,21 @@ func _add_horror_painting(painting_name: String, wall_position: Vector3, facing_
 	painting_root.add_child(crack)
 
 
+
+func _add_collision_only(body_name: String, position: Vector3, size: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = body_name
+	body.position = position
+	body.collision_layer = 1
+	body.collision_mask = 1
+	body.add_to_group("world_solid")
+	add_child(body)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	return body
 
 func _add_static_box(box_name: String, position: Vector3, size: Vector3, material: Material) -> StaticBody3D:
 	var body := StaticBody3D.new()
