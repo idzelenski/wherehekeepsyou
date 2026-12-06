@@ -32,6 +32,7 @@ var spectator_mode := false
 const SPECTATOR_SPEED := 8.0
 var lockpick_target: Node = null
 var lockpick_hold_time := 0.0
+var lockpick_progress := 0.0
 const LOCKPICK_REQUIRED_TIME := 1.65
 
 func _ready() -> void:
@@ -90,12 +91,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				if has_item("lockpick"):
 					lockpick_target = target
 					lockpick_hold_time = 0.0
+					lockpick_progress = 0.0
 					show_hint("Удерживай ПКМ, не отпуская отмычку...")
 				else:
 					show_hint("Нужна отмычка. Проверь четыре ящика.")
 		elif not event.pressed:
 			lockpick_target = null
 			lockpick_hold_time = 0.0
+			lockpick_progress = 0.0
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and (not is_hidden or spectator_mode):
 		rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
 		pitch = clampf(pitch - event.relative.y * MOUSE_SENSITIVITY, deg_to_rad(-83), deg_to_rad(83))
@@ -112,18 +115,23 @@ func _physics_process(delta: float) -> void:
 		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or get_aimed_interactable() != lockpick_target or not has_item("lockpick"):
 			lockpick_target = null
 			lockpick_hold_time = 0.0
+			lockpick_progress = 0.0
 		else:
 			lockpick_hold_time += delta
+			lockpick_progress = clampf(lockpick_hold_time / LOCKPICK_REQUIRED_TIME, 0.0, 1.0)
 			if lockpick_hold_time >= LOCKPICK_REQUIRED_TIME:
 				if lockpick_target.has_method("complete_lockpick"):
 					lockpick_target.complete_lockpick(self)
 				lockpick_target = null
 				lockpick_hold_time = 0.0
+				lockpick_progress = 0.0
 
 	if is_hidden:
 		velocity = Vector3.ZERO
 		if Input.is_action_just_pressed("interact"):
-			leave_hiding_spot()
+			_try_interact()
+			if is_hidden and get_aimed_interactable() == null:
+				leave_hiding_spot()
 			return
 		move_and_slide()
 		_update_held_item_bob(delta)
@@ -231,14 +239,14 @@ func _try_interact() -> void:
 		target.interact(self)
 
 func get_aimed_interactable() -> Object:
-	if is_hidden:
-		return null
 	interaction_ray.force_raycast_update()
 	if not interaction_ray.is_colliding():
 		return null
 
 	var target: Object = interaction_ray.get_collider()
 	if target != null and target.has_method("get_prompt") and target.has_method("interact"):
+		if is_hidden and str(target.get("kind")) != "wardrobe":
+			return null
 		return target
 	return null
 
@@ -443,23 +451,24 @@ func _update_held_item_bob(delta: float) -> void:
 func show_hint(message: String) -> void:
 	hint_requested.emit(message)
 
-func toggle_hiding_spot(spot: Node3D) -> void:
+func toggle_hiding_spot(spot: Node3D, preserve_position: bool = false) -> void:
 	if is_hidden:
 		leave_hiding_spot()
 		return
 	if GameState.modifiers.get("locked_hiding", false):
 		show_hint("Это укрытие заблокировано выбранным усложнением.")
 		return
-	var stalker_can_see_entry := false
+	var stalker_can_see_entry := bool(spot.get_meta("entry_was_seen", false))
 	if is_instance_valid(game_manager) and is_instance_valid(game_manager.stalker):
-		stalker_can_see_entry = game_manager.stalker.call("_can_see_target")
+		stalker_can_see_entry = stalker_can_see_entry or game_manager.stalker.call("_can_see_target")
 	spot.set_meta("entry_was_seen", stalker_can_see_entry)
 	is_hidden = true
 	hidden_from = spot
 	is_sprinting = false
-	if spot.get("hidden_position") is Vector3:
+	if not preserve_position and spot.get("hidden_position") is Vector3:
 		global_position = spot.get("hidden_position")
-	camera.position = Vector3(0, -1.0, 0)
+	# Keep the viewpoint at normal eye height so the slits line up naturally.
+	camera.position = Vector3.ZERO
 	if is_instance_valid(held_item_anchor):
 		held_item_anchor.visible = false
 	show_hint("Ты спрятался. Не выходи, пока Смотритель рядом.")
