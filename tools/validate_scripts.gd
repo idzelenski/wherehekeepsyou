@@ -146,6 +146,20 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 
+	var yard_body := game_instance.get_node_or_null("FrontYardGround") as StaticBody3D
+	var yard_shape: CollisionShape3D
+	if yard_body != null:
+		for child in yard_body.get_children():
+			if child is CollisionShape3D:
+				yard_shape = child as CollisionShape3D
+				break
+	var yard_box := yard_shape.shape as BoxShape3D if yard_shape != null else null
+	if yard_box == null or yard_body.position.y + yard_box.size.y * 0.5 >= -0.05:
+		push_error("Exterior yard ground is coplanar with the walkway and can cause floor z-fighting.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+
 	var entrance_door := _find_door_area("Вестибюль")
 	var exterior_door := _find_door_area("Парадный вход")
 	if entrance_door == null or exterior_door == null:
@@ -187,6 +201,19 @@ func _run_scene_collision_tests() -> void:
 	var house_nav_cell: Vector2i = live_stalker.call("_world_to_navigation_cell", Vector3(0.0, 0.0, 19.0))
 	if house_nav_cell.y <= 32 or house_nav_cell.y >= 65:
 		push_error("Stalker navigation grid does not cover the new entrance hall.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	if not bool(live_stalker.get("navigation_ready")):
+		push_error("Stalker navigation grid did not initialize.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var kitchen_route_start: Vector2i = live_stalker.call("_world_to_navigation_cell", Vector3(-22.5, 0.0, 15.0))
+	var kitchen_route_goal: Vector2i = live_stalker.call("_world_to_navigation_cell", Vector3(-2.0, 0.0, 15.0))
+	var kitchen_route: PackedVector2Array = live_stalker.get("navigation_grid").get_point_path(kitchen_route_start, kitchen_route_goal, true)
+	if kitchen_route.is_empty():
+		push_error("Stalker cannot find a route from the kitchen through the unlocked dining/foyer doors.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -245,6 +272,39 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 
+	# Put a temporary obstacle across the foyer route and verify A* goes around it.
+	var route_blocker := StaticBody3D.new()
+	route_blocker.name = "TemporaryNavigationTestBlocker"
+	route_blocker.collision_layer = 1
+	route_blocker.collision_mask = 1
+	var route_blocker_shape := CollisionShape3D.new()
+	var route_blocker_box := BoxShape3D.new()
+	route_blocker_box.size = Vector3(1.0, 1.8, 2.2)
+	route_blocker_shape.shape = route_blocker_box
+	route_blocker_shape.position.y = 0.9
+	route_blocker.add_child(route_blocker_shape)
+	route_blocker.position = Vector3(0.0, 0.0, 15.0)
+	game_instance.add_child(route_blocker)
+	await physics_frame
+	live_stalker.call("_build_navigation_grid")
+	var detour_start: Vector2i = live_stalker.call("_world_to_navigation_cell", Vector3(-3.2, 0.0, 15.0))
+	var detour_goal: Vector2i = live_stalker.call("_world_to_navigation_cell", Vector3(3.2, 0.0, 15.0))
+	var detour_path: PackedVector2Array = live_stalker.get("navigation_grid").get_point_path(detour_start, detour_goal, true)
+	var route_detours := false
+	for point in detour_path:
+		if absf(point.x) < 0.9 and absf(point.y - 15.0) > 1.25:
+			route_detours = true
+	if detour_path.is_empty() or not route_detours:
+		push_error("Stalker pathfinding did not route around a solid obstacle in the foyer.")
+		route_blocker.queue_free()
+		await physics_frame
+		await _cleanup_collision_test(test_body, game_instance)
+		quit(1)
+		return
+	route_blocker.queue_free()
+	await physics_frame
+	live_stalker.call("_build_navigation_grid")
+
 	# Verify the Stalker can operate an unlocked door and waits for the swing.
 	live_stalker.global_position = Vector3(-14.1, 0.02, 15.0)
 	live_stalker.rotation.y = PI * 0.5
@@ -261,6 +321,15 @@ func _run_scene_collision_tests() -> void:
 	await create_timer(0.95).timeout
 	if bool(kitchen_door.get("door_animating")):
 		push_error("Stalker door did not finish its opening animation.")
+		await _cleanup_collision_test(test_body, game_instance)
+		quit(1)
+		return
+
+	# A clear line from the kitchen threshold into the room must not be blocked
+	# by the moved sideboard or central island.
+	test_body.global_position = Vector3(-16.35, 0.02, 15.0)
+	if test_body.test_move(test_body.global_transform, Vector3(-2.2, 0.0, 0.0)):
+		push_error("Kitchen entrance route is still blocked by furniture.")
 		await _cleanup_collision_test(test_body, game_instance)
 		quit(1)
 		return
