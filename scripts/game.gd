@@ -12,6 +12,7 @@ var inventory_label: Label
 var prompt_label: Label
 var interaction_prompt_panel: PanelContainer
 var crosshair_dot: Panel
+var crosshair_ring: Panel
 var hint_label: Label
 var stamina_bar: ProgressBar
 var overlay: Control
@@ -145,38 +146,61 @@ func _add_static_box(box_name: String, position: Vector3, size: Vector3, materia
 	return body
 
 func _create_door(position: Vector3, size: Vector3, kind: String, required_item: String, door_title: String) -> void:
+	var spans_z: bool = size.z > size.x
+	var hinge_pivot := Node3D.new()
+	hinge_pivot.name = "%s_Hinge" % door_title.replace(" ", "")
+	hinge_pivot.position = position
+	var body_offset := Vector3.ZERO
+	var open_angle := -90.0
+	var interaction_size: Vector3
+
+	if spans_z:
+		hinge_pivot.position.z -= size.z * 0.5
+		body_offset.z = size.z * 0.5
+		open_angle = 90.0 if position.x < 0.0 else -90.0
+		interaction_size = Vector3(0.52, size.y + 0.16, size.z + 0.18)
+	else:
+		hinge_pivot.position.x -= size.x * 0.5
+		body_offset.x = size.x * 0.5
+		open_angle = -90.0
+		interaction_size = Vector3(size.x + 0.18, size.y + 0.16, 0.52)
+
+	add_child(hinge_pivot)
+
 	var body := StaticBody3D.new()
-	body.position = position
-	add_child(body)
-	var visual := Node3D.new()
-	body.add_child(visual)
+	body.position = body_offset
+	hinge_pivot.add_child(body)
+
 	var mesh := MeshInstance3D.new()
 	var door_mesh := BoxMesh.new()
 	door_mesh.size = size
 	mesh.mesh = door_mesh
 	mesh.material_override = mat_door
-	visual.add_child(mesh)
+	body.add_child(mesh)
+
 	var shape := CollisionShape3D.new()
 	var box_shape := BoxShape3D.new()
 	box_shape.size = size
 	shape.shape = box_shape
 	body.add_child(shape)
 
-	var area_size := Vector3(2.2, 1.9, 2.0)
-	if absf(size.z) > absf(size.x):
-		area_size = Vector3(2.0, 1.9, 2.2)
-	var area := _create_interactable(kind, position, area_size, door_title)
+	var area := _create_interactable(kind, position, interaction_size, door_title)
 	area.set("required_item", required_item)
 	area.set("blocking_shape", shape)
-	area.set("door_visual", visual)
+	area.set("door_visual", hinge_pivot)
+	area.set("door_open_angle", open_angle)
 	area.set("game_manager", self)
 
 func _create_item(position: Vector3, item_id: String, item_title: String, glow_color: Color) -> void:
-	var area := _create_interactable("item", position, Vector3(0.9, 0.9, 0.9), item_title)
+	var key_item: bool = item_id == "key"
+	var visible_size := Vector3(0.24, 0.13, 0.36) if key_item else Vector3(0.18, 0.42, 0.18)
+	var hitbox_size := Vector3(0.36, 0.29, 0.48) if key_item else Vector3(0.32, 0.58, 0.32)
+	var area := _create_interactable("item", position, hitbox_size, item_title)
 	area.set("item_id", item_id)
+
 	var mesh := MeshInstance3D.new()
 	var item_mesh := BoxMesh.new()
-	item_mesh.size = Vector3(0.24, 0.13, 0.36) if item_id == "key" else Vector3(0.18, 0.42, 0.18)
+	item_mesh.size = visible_size
 	mesh.mesh = item_mesh
 	var material := _material(glow_color, 0.4)
 	material.emission_enabled = true
@@ -186,7 +210,7 @@ func _create_item(position: Vector3, item_id: String, item_title: String, glow_c
 	area.add_child(mesh)
 
 func _create_fusebox(position: Vector3) -> void:
-	var area := _create_interactable("fusebox", position, Vector3(1.6, 1.8, 1.2), "Электрощиток")
+	var area := _create_interactable("fusebox", position, Vector3(0.9, 1.25, 0.68), "Электрощиток")
 	area.set("game_manager", self)
 	var panel := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
@@ -204,14 +228,13 @@ func _create_fusebox(position: Vector3) -> void:
 	area.add_child(lamp)
 
 func _create_hide_spot(position: Vector3) -> void:
-	var area := _create_interactable("hide", position, Vector3(1.6, 2.0, 1.5), "Шкаф")
+	var area := _create_interactable("hide", position + Vector3(0, 0, -0.2), Vector3(1.18, 2.12, 0.94), "Шкаф")
 	var locker := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(1.0, 2.0, 0.75)
 	locker.mesh = mesh
 	locker.material_override = mat_metal
 	area.add_child(locker)
-	locker.position.z = -0.2
 
 func _create_interactable(kind: String, position: Vector3, size: Vector3, title: String) -> Area3D:
 	var area := Area3D.new()
@@ -323,11 +346,26 @@ func _build_hud() -> void:
 	objective_label = _hud_label(root, Vector2(24, 18), Vector2(620, 52), 18, Color("#e1e9df"))
 	inventory_label = _hud_label(root, Vector2(24, 76), Vector2(500, 35), 14, Color("#9eb8a5"))
 
+	crosshair_ring = Panel.new()
+	crosshair_ring.name = "CrosshairTargetRing"
+	crosshair_ring.set_anchors_preset(Control.PRESET_CENTER)
+	crosshair_ring.position = Vector2(-9, -9)
+	crosshair_ring.size = Vector2(18, 18)
+	crosshair_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crosshair_ring.visible = false
+	var ring_style := StyleBoxFlat.new()
+	ring_style.bg_color = Color(0, 0, 0, 0)
+	ring_style.border_color = Color("#65ff91")
+	ring_style.set_border_width_all(2)
+	ring_style.set_corner_radius_all(10)
+	crosshair_ring.add_theme_stylebox_override("panel", ring_style)
+	root.add_child(crosshair_ring)
+
 	crosshair_dot = Panel.new()
 	crosshair_dot.name = "CrosshairDot"
 	crosshair_dot.set_anchors_preset(Control.PRESET_CENTER)
-	crosshair_dot.position = Vector2(-3.5, -3.5)
-	crosshair_dot.size = Vector2(7, 7)
+	crosshair_dot.position = Vector2(-2.5, -2.5)
+	crosshair_dot.size = Vector2(5, 5)
 	crosshair_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var dot_style := StyleBoxFlat.new()
 	dot_style.bg_color = Color("#f0f3ed")
@@ -446,10 +484,14 @@ func _process(delta: float) -> void:
 	if player == null or overlay == null:
 		return
 	var prompt_text: String = player.get_interaction_prompt()
+	var has_aim_target: bool = not prompt_text.is_empty()
 	prompt_label.text = prompt_text
-	interaction_prompt_panel.visible = not prompt_text.is_empty()
+	interaction_prompt_panel.visible = has_aim_target
 	crosshair_dot.visible = not player.is_hidden
-	crosshair_dot.modulate = Color("#91e6a8") if not prompt_text.is_empty() else Color("#f0f3ed")
+	crosshair_ring.visible = has_aim_target and not player.is_hidden
+	crosshair_dot.size = Vector2(8, 8) if has_aim_target else Vector2(5, 5)
+	crosshair_dot.position = Vector2(-4, -4) if has_aim_target else Vector2(-2.5, -2.5)
+	crosshair_dot.modulate = Color("#65ff91") if has_aim_target else Color("#f0f3ed")
 	stamina_bar.value = player.stamina
 	var items: Array[String] = []
 	if player.has_item("key"):

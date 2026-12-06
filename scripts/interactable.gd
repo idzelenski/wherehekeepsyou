@@ -8,6 +8,7 @@ var message: String = ""
 var game_manager
 var blocking_shape: CollisionShape3D
 var door_visual: Node3D
+var door_open_angle: float = 90.0
 var door_open := false
 var already_used := false
 
@@ -71,7 +72,9 @@ func _use_door(player) -> void:
 	door_open = not door_open
 	blocking_shape.disabled = door_open
 	if door_visual != null:
-		door_visual.rotation.y = deg_to_rad(78.0) if door_open else 0.0
+		door_visual.rotation.y = deg_to_rad(door_open_angle) if door_open else 0.0
+	if game_manager != null and game_manager.has_method("refresh_stalker_navigation"):
+		game_manager.refresh_stalker_navigation()
 	player.show_hint("Дверь открыта." if door_open else "Дверь закрыта.")
 
 func _use_fusebox(player) -> void:

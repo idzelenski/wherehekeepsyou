@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 0.1.4 — Interaction collision and door hinge fixes; Stalker navigation
+- Rebuilt all doors around an offset hinge pivot: door meshes and collision shapes now swing from a side edge rather than rotating around their center.
+- Adjusted the opening direction so corridor doors swing toward the corridor and the main exit swings inward.
+- Reduced interaction hitboxes for items, the fuse box and the hiding cabinet to more closely match their visible meshes.
+- Narrowed and aligned door interaction hitboxes with the actual door panels.
+- Enabled ray hits when the player camera is already inside an interaction area; shortened the interaction ray slightly to make aiming more precise.
+- Reworked the reticle into a crisp white center point with a larger bright-green outline ring while targeting a valid interactable.
+- Added grid-based A* pathfinding for the Stalker around solid walls and furniture; the grid is refreshed when a door changes state.
+- Updated the build notes to clarify that the current room is a greybox test slice, not the complete map or story.
+
 ## 0.1.3 — Interaction prompts and sound-based enemy investigation
 - Replaced the plus-shaped reticle with a small centered dot; it changes to mint when an interactable is targeted and disappears while hiding.
 - Added a compact contextual prompt panel for items, locked/open doors, the fuse box, hiding spots and the powered exit.

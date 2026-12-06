@@ -56,10 +56,11 @@ func _build_player_body() -> void:
 	camera.add_child(flashlight)
 
 	interaction_ray = RayCast3D.new()
-	interaction_ray.target_position = Vector3(0, 0, -2.6)
+	interaction_ray.target_position = Vector3(0, 0, -2.2)
 	interaction_ray.collision_mask = 2
 	interaction_ray.collide_with_areas = true
 	interaction_ray.collide_with_bodies = false
+	interaction_ray.hit_from_inside = true
 	camera.add_child(interaction_ray)
 
 func _unhandled_input(event: InputEvent) -> void:

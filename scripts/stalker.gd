@@ -10,6 +10,12 @@ var search_time := 0.0
 var gravity := 9.8
 var base_speed := 2.6
 var vision_distance := 12.0
+var navigation_grid: AStarGrid2D = AStarGrid2D.new()
+var navigation_ready: bool = false
+var navigation_refresh_timer: float = 0.0
+const NAV_CELLS: int = 33
+const NAV_CELL_SIZE: float = 0.625
+const NAV_OFFSET: float = -10.0
 
 func _ready() -> void:
 	match GameState.difficulty:
@@ -30,6 +36,7 @@ func _ready() -> void:
 			vision_distance = 15.0
 	if GameState.modifiers.get("fast_stalker", false):
 		base_speed += 1.0
+	call_deferred("_build_navigation_grid")
 
 func hear_noise(noise_position: Vector3, hearing_radius: float) -> void:
 	if target == null or base_speed <= 0.0 or state == "chase":
@@ -42,6 +49,87 @@ func hear_noise(noise_position: Vector3, hearing_radius: float) -> void:
 	state = "search"
 	last_known_position = noise_position
 	search_time = 5.0 if hearing_radius >= 8.0 else 3.5
+
+func _build_navigation_grid() -> void:
+	if not is_inside_tree() or target == null:
+		return
+
+	navigation_grid.region = Rect2i(0, 0, NAV_CELLS, NAV_CELLS)
+	navigation_grid.cell_size = Vector2(NAV_CELL_SIZE, NAV_CELL_SIZE)
+	navigation_grid.offset = Vector2(NAV_OFFSET, NAV_OFFSET)
+	navigation_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	navigation_grid.update()
+
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.34
+	capsule.height = 1.8
+
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = capsule
+	query.collision_mask = 1
+	query.exclude = [get_rid(), target.get_rid()]
+
+	var space_state := get_world_3d().direct_space_state
+	for x in range(NAV_CELLS):
+		for z in range(NAV_CELLS):
+			var cell := Vector2i(x, z)
+			var world_x := NAV_OFFSET + (float(x) + 0.5) * NAV_CELL_SIZE
+			var world_z := NAV_OFFSET + (float(z) + 0.5) * NAV_CELL_SIZE
+			query.transform = Transform3D(Basis(), Vector3(world_x, 1.05, world_z))
+			var overlaps := space_state.intersect_shape(query, 1)
+			navigation_grid.set_point_solid(cell, not overlaps.is_empty())
+
+	navigation_ready = true
+	navigation_refresh_timer = 0.0
+
+func refresh_navigation() -> void:
+	call_deferred("_build_navigation_grid")
+
+func _world_to_navigation_cell(world_position: Vector3) -> Vector2i:
+	var cell_x := floori((world_position.x - NAV_OFFSET) / NAV_CELL_SIZE)
+	var cell_z := floori((world_position.z - NAV_OFFSET) / NAV_CELL_SIZE)
+	return Vector2i(
+		clampi(cell_x, 0, NAV_CELLS - 1),
+		clampi(cell_z, 0, NAV_CELLS - 1)
+	)
+
+func _nearest_walkable_cell(requested_cell: Vector2i) -> Vector2i:
+	if not navigation_grid.region.has_point(requested_cell):
+		requested_cell = Vector2i(
+			clampi(requested_cell.x, 0, NAV_CELLS - 1),
+			clampi(requested_cell.y, 0, NAV_CELLS - 1)
+		)
+	if not navigation_grid.is_point_solid(requested_cell):
+		return requested_cell
+
+	for radius in range(1, 7):
+		for x in range(requested_cell.x - radius, requested_cell.x + radius + 1):
+			for z in range(requested_cell.y - radius, requested_cell.y + radius + 1):
+				if abs(x - requested_cell.x) != radius and abs(z - requested_cell.y) != radius:
+					continue
+				var candidate := Vector2i(x, z)
+				if navigation_grid.region.has_point(candidate) and not navigation_grid.is_point_solid(candidate):
+					return candidate
+	return requested_cell
+
+func _navigation_destination(goal: Vector3) -> Vector3:
+	if not navigation_ready:
+		return goal
+
+	var start_cell := _nearest_walkable_cell(_world_to_navigation_cell(global_position))
+	var goal_cell := _nearest_walkable_cell(_world_to_navigation_cell(goal))
+	if navigation_grid.is_point_solid(start_cell) or navigation_grid.is_point_solid(goal_cell):
+		return global_position
+
+	var path: PackedVector2Array = navigation_grid.get_point_path(start_cell, goal_cell)
+	if path.is_empty():
+		return global_position
+
+	var current_position := Vector2(global_position.x, global_position.z)
+	for path_point in path:
+		if current_position.distance_to(path_point) > 0.42:
+			return Vector3(path_point.x, goal.y, path_point.y)
+	return goal
 
 func _physics_process(delta: float) -> void:
 	if target == null or base_speed <= 0.0:
@@ -70,6 +158,11 @@ func _physics_process(delta: float) -> void:
 	elif state == "patrol" and global_position.distance_to(destination) < 0.7:
 		patrol_index = (patrol_index + 1) % patrol_points.size()
 		destination = patrol_points[patrol_index]
+
+	navigation_refresh_timer -= delta
+	if navigation_refresh_timer <= 0.0:
+		destination = _navigation_destination(destination)
+		navigation_refresh_timer = 0.25
 
 	var flat_direction := destination - global_position
 	flat_direction.y = 0.0

@@ -12,6 +12,10 @@
 Single-player survival horror от первого лица. Игрок исследует заброшенный загородный комплекс, решает цепочки предметных головоломок и скрывается от Смотрителя. Позднее планируется кооператив на двух игроков, дополнительные зоны, второй антагонист в отдельной зоне и несколько концовок.
 
 ## Current implementation
+- Doors use offset hinge pivots; their mesh and collision shape rotate around the side edge, not the center.
+- Interaction ray has a short, accurately aligned range, works from inside nearby collision Areas, and uses tighter item/door/fuse box/hiding spot hitboxes.
+- Reticle has a white center dot plus a visibly larger bright-green outline ring while a valid interactable is targeted.
+- Stalker uses a physics-tested A* grid around solid obstacles and rebuilds it after a door opens or closes.
 - Small centered aiming dot; turns mint when the camera ray targets an interactable and is hidden while the player is inside a hiding spot.
 - Contextual on-screen E prompts for items, locked/open doors, the fuse box, hiding spots and the exit.
 - The E key and the prompt use the same camera ray result so the indicator matches the object that will receive the interaction.
@@ -28,6 +32,11 @@ Single-player survival horror от первого лица. Игрок иссл�
 - Смотритель: патруль, обнаружение по направлению взгляда, реакция на бег поблизости, преследование и поимка.
 - Пауза, перезапуск, возврат в меню, экран победы/поражения.
 
+## Map and story scope
+- The current playable scene is only an early greybox test room for validating first-person controls, interaction distance, doors, the first item chain and the Stalker.
+- It is not the final map and does not represent the full story. The planned full location remains the abandoned country complex with the main house and multiple distinct areas; the planned campaign includes additional puzzle chains, the isolated wing/second threat and multiple endings.
+- The full layout, art, second zone, story reveals, co-op and endings are not yet built.
+
 ## Known limitations / not yet implemented
 - Automated headless validation on Godot 4.7.2 passed: all six GDScript files loaded, the main menu started, and the gameplay scene started. The project still needs visual/input testing on the user's Windows PC.
 - No multiplayer/networking yet.
@@ -39,7 +48,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 
 ## Next priorities
 1. User tests the verified project on their Windows PC; capture the full Output error text if any issue remains.
-2. Replace the Stalker direct movement with obstacle-aware navigation; add actual footstep/door audio cues and character animations.
+2. Playtest door hinges, interaction range and Stalker grid routing; tune grid clearance and door swing direction based on the Windows build.
 3. Build a dependency-validated item placement system with multiple guaranteed-solvable presets.
 4. Expand the facility and puzzle chain; implement full difficulty/modifier effects.
 5. Add co-op for two players, capture/rescue flow and cooperative interactions.
