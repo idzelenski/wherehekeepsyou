@@ -456,6 +456,10 @@ func toggle_hiding_spot(spot: Node3D, preserve_position: bool = false) -> void:
 	is_hidden = true
 	hidden_from = spot
 	is_sprinting = false
+	# A narrow cabinet requires a smaller capsule radius, but the body remains physical
+	# so the player can walk inside and cannot clip through the wardrobe shell.
+	if body_collision.shape is CapsuleShape3D:
+		(body_collision.shape as CapsuleShape3D).radius = 0.25
 	if not preserve_position and spot.get("hidden_position") is Vector3:
 		global_position = spot.get("hidden_position")
 	# Keep the viewpoint at normal eye height so the slits line up naturally.
@@ -469,6 +473,8 @@ func leave_hiding_spot() -> void:
 	# exactly where they are and must physically walk out through the opening.
 	is_hidden = false
 	hidden_from = null
+	if body_collision.shape is CapsuleShape3D:
+		(body_collision.shape as CapsuleShape3D).radius = 0.36
 	camera.position = Vector3.ZERO
 	if held_item_id != "" and is_instance_valid(held_item_anchor):
 		held_item_anchor.visible = true
