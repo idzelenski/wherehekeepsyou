@@ -12,6 +12,13 @@ var door_open_angle: float = 90.0
 var door_open := false
 var door_animating := false
 var already_used := false
+var drawer_visual: Node3D
+var drawer_contains_lockpick := false
+var wardrobe_door: Node3D
+var wardrobe_body: Node3D
+var hidden_position := Vector3.ZERO
+var exit_position := Vector3.ZERO
+var opened := false
 
 func get_prompt(player) -> String:
 	match kind:
@@ -33,6 +40,14 @@ func get_prompt(player) -> String:
 			if not player.has_item("fuse"):
 				return "Нужен предохранитель — щиток"
 			return "E — установить предохранитель"
+		"lockpick":
+			if already_used:
+				return "Замок уже вскрыт"
+			return "ПКМ удерживать — вскрыть точную скважину" if player.has_item("lockpick") else "Нужна отмычка — поищи в ящиках"
+		"drawer":
+			return "E — выдвинуть: %s" % title if not opened else "Ящик уже открыт"
+		"wardrobe":
+			return "E — закрыть шкаф и спрятаться" if not player.is_hidden else "E — выйти из шкафа"
 		"hide":
 			if GameState.modifiers.get("locked_hiding", false):
 				return "Укрытие недоступно"
@@ -58,6 +73,12 @@ func interact(player) -> void:
 					queue_free()
 		"door":
 			_use_door(player)
+		"drawer":
+			_open_drawer(player)
+		"wardrobe":
+			_toggle_wardrobe(player)
+		"lockpick":
+			player.show_hint("Наведи точно на скважину и удерживай ПКМ с отмычкой.")
 		"fusebox":
 			_use_fusebox(player)
 		"hide":
@@ -67,6 +88,52 @@ func interact(player) -> void:
 				game_manager.complete_escape()
 			else:
 				player.show_hint("На выходе нет питания. Нужно запустить генератор.")
+
+func _open_drawer(player) -> void:
+	if opened:
+		return
+	opened = true
+	if drawer_visual != null:
+		var tween := create_tween()
+		tween.set_trans(Tween.TRANS_CUBIC)
+		tween.set_ease(Tween.EASE_OUT)
+		tween.tween_property(drawer_visual, "position:z", drawer_visual.position.z + 0.34, 0.38)
+	if drawer_contains_lockpick and game_manager != null and game_manager.has_method("spawn_lockpick"):
+		game_manager.spawn_lockpick(global_position)
+		player.show_hint("В ящике что-то блеснуло. Отмычка!")
+	else:
+		player.show_hint("Пусто. Проверь остальные ящики.")
+
+func _toggle_wardrobe(player) -> void:
+	if player.is_hidden:
+		player.leave_hiding_spot()
+		if wardrobe_door != null:
+			wardrobe_door.rotation.y = 0.0
+		return
+	if wardrobe_door != null:
+		var open_tween := create_tween()
+		open_tween.tween_property(wardrobe_door, "rotation:y", deg_to_rad(-78.0), 0.28)
+	player.toggle_hiding_spot(self)
+	if wardrobe_door != null:
+		var close_tween := create_tween()
+		close_tween.tween_property(wardrobe_door, "rotation:y", 0.0, 0.34)
+
+func complete_lockpick(player) -> void:
+	if already_used:
+		return
+	if not player.has_item("lockpick"):
+		player.show_hint("Отмычки больше нет.")
+		return
+	already_used = true
+	player.consume_item("lockpick")
+	if blocking_shape != null:
+		blocking_shape.set_deferred("disabled", true)
+	if door_visual != null:
+		var tween := create_tween()
+		tween.set_trans(Tween.TRANS_CUBIC)
+		tween.set_ease(Tween.EASE_IN_OUT)
+		tween.tween_property(door_visual, "rotation:y", deg_to_rad(92.0), 0.85)
+	player.show_hint("Щёлк! Замок поддался. Дверь открыта.")
 
 func _use_door(player) -> void:
 	if blocking_shape == null or door_animating:
