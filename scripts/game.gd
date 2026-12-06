@@ -208,6 +208,8 @@ func _create_cell_lockpick_door() -> void:
 	var door_area := Area3D.new()
 	door_area.set_script(INTERACTABLE_SCRIPT)
 	door_area.name = "PrisonDoorInteraction"
+	door_area.add_to_group("stalker_door")
+	door_area.set_meta("door_title", "Тюремная дверь")
 	door_area.position = Vector3(0.72, 1.43, 0.18)
 	door_area.collision_layer = 2
 	door_area.collision_mask = 0
