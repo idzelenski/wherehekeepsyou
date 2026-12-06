@@ -155,9 +155,6 @@ func _build_level() -> void:
 	_add_model_box("ArchiveVaultCabinet", Vector3(-9.8, 0.0, 8.25), Vector3(0.62, 1.9, 0.85), MODEL_BOOKCASE, 2.1, Vector3(0.2, 0.0, -0.125), PI * 0.5)
 	_add_model_box("ArchiveVaultCrates", Vector3(-4.15, 0.0, 8.5), Vector3(0.85, 0.95, 0.85), MODEL_BOX, 3.2, Vector3(0.10625, 0.0, -0.10625))
 
-	# New playable wing: isolation corridor and three former patient cells.
-	_build_isolation_wing()
-
 	# Static furniture must enter the physics world before item placement rays run.
 	call_deferred("_spawn_collectibles_after_physics")
 	_create_fusebox(Vector3(4.0, 1.25, -6.55))
@@ -170,6 +167,9 @@ func _build_level() -> void:
 	_add_wall_light(Vector3(6.5, 2.55, -6.5), 0.32)
 	_add_wall_light(Vector3(-6.8, 2.65, 2.8), 0.3)
 	_add_wall_light(Vector3(-6.8, 2.65, 8.4), 0.28)
+
+	# Keep the original route lit first, then illuminate the new wing.
+	_build_isolation_wing()
 
 func _build_isolation_wing() -> void:
 	_add_static_box("IsolationBlockFloor", Vector3(16.4, -0.18, 0.2), Vector3(11.6, 0.36, 14.2), mat_floor)
@@ -550,7 +550,7 @@ func _create_interactable(kind: String, position: Vector3, size: Vector3, title:
 
 func _add_wall_light(position: Vector3, energy: float) -> void:
 	var quality := str(GameState.graphics.get("quality", "low"))
-	var light_limit := 3 if quality == "low" else (4 if quality == "medium" else 5)
+	var light_limit := 4 if quality == "low" else (6 if quality == "medium" else 8)
 	if world_lights.size() >= light_limit:
 		return
 	var fixture := _add_visual_model(self, MODEL_WALL_LAMP, position, 1.35, Vector3(0.0, 0.0, 0.13), PI)
@@ -603,104 +603,13 @@ func _spawn_stalker() -> void:
 	collision.position.y = 1.05
 	stalker.add_child(collision)
 
-	var stalker_model := _build_stalker_visual(stalker)
+	# Use the downloaded, authored character; do not generate a procedural substitute.
+	var stalker_model := _add_visual_model(stalker, MODEL_STALKER, Vector3.ZERO, 1.15, Vector3.ZERO, PI)
+	if stalker_model == null:
+		push_error("Could not load the licensed Blind Stalker model: " + MODEL_STALKER)
+		return
 	stalker.call("set_visual_model", stalker_model)
 
-func _build_stalker_visual(parent: Node3D) -> Node3D:
-	# A deliberately restrained, cohesive low-poly horror silhouette:
-	# hunched torso, narrow bone mask, elongated arms and hooked fingers.
-	var root := Node3D.new()
-	root.name = "CaretakerVisual"
-	parent.add_child(root)
-
-	var cloth := _material(Color("#111714"), 0.98)
-	var worn_cloth := _material(Color("#202923"), 1.0)
-	var skin := _material(Color("#343a34"), 0.96)
-	var bone := _material(Color("#77766a"), 0.92)
-	var eye := _material(Color("#4b1715"), 0.55)
-	eye.emission_enabled = true
-	eye.emission = Color("#310806") * 0.35
-
-	var torso_mesh := CapsuleMesh.new()
-	torso_mesh.radius = 0.39
-	torso_mesh.height = 1.35
-	torso_mesh.radial_segments = 7
-	_add_stalker_part(root, torso_mesh, cloth, Vector3(0, 1.27, 0.04), Vector3(deg_to_rad(-9), 0, deg_to_rad(-5)))
-
-	var chest_mesh := BoxMesh.new()
-	chest_mesh.size = Vector3(0.62, 0.42, 0.28)
-	_add_stalker_part(root, chest_mesh, worn_cloth, Vector3(0, 1.47, -0.13), Vector3(deg_to_rad(-8), 0, 0))
-
-	var neck_mesh := CylinderMesh.new()
-	neck_mesh.top_radius = 0.105
-	neck_mesh.bottom_radius = 0.16
-	neck_mesh.height = 0.42
-	neck_mesh.radial_segments = 6
-	_add_stalker_part(root, neck_mesh, skin, Vector3(0, 1.91, -0.02), Vector3(deg_to_rad(-18), 0, 0))
-
-	var skull_mesh := SphereMesh.new()
-	skull_mesh.radius = 0.27
-	skull_mesh.height = 0.56
-	skull_mesh.radial_segments = 7
-	skull_mesh.rings = 4
-	_add_stalker_part(root, skull_mesh, skin, Vector3(0, 2.13, -0.12), Vector3(deg_to_rad(-12), 0, 0), Vector3(0.78, 1.16, 0.78))
-
-	var mask_mesh := BoxMesh.new()
-	mask_mesh.size = Vector3(0.34, 0.39, 0.075)
-	_add_stalker_part(root, mask_mesh, bone, Vector3(0, 2.12, -0.325), Vector3(deg_to_rad(-8), 0, 0))
-
-	var eye_mesh := BoxMesh.new()
-	eye_mesh.size = Vector3(0.055, 0.035, 0.018)
-	_add_stalker_part(root, eye_mesh, eye, Vector3(-0.09, 2.17, -0.369))
-	_add_stalker_part(root, eye_mesh, eye, Vector3(0.09, 2.17, -0.369))
-
-	var jaw_mesh := BoxMesh.new()
-	jaw_mesh.size = Vector3(0.19, 0.055, 0.065)
-	_add_stalker_part(root, jaw_mesh, cloth, Vector3(0, 1.91, -0.335), Vector3(deg_to_rad(-5), 0, 0))
-
-	var arm_mesh := CapsuleMesh.new()
-	arm_mesh.radius = 0.115
-	arm_mesh.height = 1.28
-	arm_mesh.radial_segments = 6
-	_add_stalker_part(root, arm_mesh, worn_cloth, Vector3(-0.48, 1.02, -0.02), Vector3(0, 0, deg_to_rad(-17)))
-	_add_stalker_part(root, arm_mesh, worn_cloth, Vector3(0.48, 1.02, -0.02), Vector3(0, 0, deg_to_rad(17)))
-
-	var hand_mesh := SphereMesh.new()
-	hand_mesh.radius = 0.13
-	hand_mesh.height = 0.24
-	hand_mesh.radial_segments = 6
-	hand_mesh.rings = 3
-	_add_stalker_part(root, hand_mesh, skin, Vector3(-0.67, 0.37, -0.06))
-	_add_stalker_part(root, hand_mesh, skin, Vector3(0.67, 0.37, -0.06))
-
-	var claw_mesh := CylinderMesh.new()
-	claw_mesh.top_radius = 0.012
-	claw_mesh.bottom_radius = 0.045
-	claw_mesh.height = 0.25
-	claw_mesh.radial_segments = 5
-	for side in [-1.0, 1.0]:
-		for finger in range(3):
-			var claw_x: float = side * (0.61 + float(finger - 1) * 0.075)
-			_add_stalker_part(root, claw_mesh, bone, Vector3(claw_x, 0.19, -0.09), Vector3(deg_to_rad(-12), 0, side * deg_to_rad(8)))
-
-	var leg_mesh := CapsuleMesh.new()
-	leg_mesh.radius = 0.16
-	leg_mesh.height = 0.9
-	leg_mesh.radial_segments = 6
-	_add_stalker_part(root, leg_mesh, cloth, Vector3(-0.2, 0.43, 0.04), Vector3(0, 0, deg_to_rad(-5)))
-	_add_stalker_part(root, leg_mesh, cloth, Vector3(0.2, 0.43, 0.04), Vector3(0, 0, deg_to_rad(5)))
-
-	return root
-
-func _add_stalker_part(parent: Node3D, mesh: Mesh, material: Material, position: Vector3, rotation: Vector3 = Vector3.ZERO, part_scale: Vector3 = Vector3.ONE) -> MeshInstance3D:
-	var part := MeshInstance3D.new()
-	part.mesh = mesh
-	part.material_override = material
-	part.position = position
-	part.rotation = rotation
-	part.scale = part_scale
-	parent.add_child(part)
-	return part
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
