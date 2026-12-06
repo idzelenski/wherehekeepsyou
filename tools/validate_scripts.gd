@@ -42,9 +42,13 @@ func _initialize() -> void:
 
 func _cleanup_collision_test(test_body: Node, game_instance: Node) -> void:
 	if is_instance_valid(test_body):
-		test_body.free()
+		test_body.queue_free()
 	if is_instance_valid(game_instance):
-		game_instance.free()
+		game_instance.queue_free()
+	# Let both the scene tree and the physics server flush deferred removals.
+	await process_frame
+	await physics_frame
+	await process_frame
 	await physics_frame
 
 func _run_scene_collision_tests() -> void:
@@ -133,6 +137,9 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 
+	storage_hinge = null
+	storage_blocker = null
+	storage_door = null
 	await _cleanup_collision_test(test_body, game_instance)
 	print("Runtime collision tests passed: all five closed doors and both solid-wall samples block the player capsule; the opened door clears the passage.")
 	quit(0)
