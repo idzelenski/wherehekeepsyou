@@ -117,8 +117,15 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 
-	var main_floor := game_instance.get_node_or_null("MainFloor/MeshInstance3D") as MeshInstance3D
-	if main_floor == null or not main_floor.mesh is BoxMesh or absf((main_floor.mesh as BoxMesh).size.z - 21.8) > 0.001:
+	var main_floor_body := game_instance.get_node_or_null("MainFloor") as StaticBody3D
+	var main_floor_mesh: MeshInstance3D
+	if main_floor_body != null:
+		for child in main_floor_body.get_children():
+			if child is MeshInstance3D:
+				main_floor_mesh = child as MeshInstance3D
+				break
+	var floor_box := main_floor_mesh.mesh as BoxMesh if main_floor_mesh != null else null
+	if floor_box == null or absf(floor_box.size.z - 21.8) > 0.001:
 		push_error("Main floor still overlaps the entrance/study floor edge and may z-fight.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
