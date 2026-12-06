@@ -156,8 +156,8 @@ func _toggle_wardrobe(player) -> void:
 		player.show_hint("Шкаф недоступен.")
 		return
 	var local_player_position: Vector3 = wardrobe_body.to_local(player.global_position)
-	# The body center must be behind the door plane and inside the cabinet footprint.
-	if local_player_position.z < -0.22 or local_player_position.z > 0.20 or absf(local_player_position.x) > 0.43:
+	# A 0.25 m radius capsule must fit between the open door plane, back panel and side walls.
+	if local_player_position.z < -0.06 or local_player_position.z > 0.06 or absf(local_player_position.x) > 0.30:
 		player.show_hint("Сначала полностью зайди внутрь шкафа.")
 		return
 	player.toggle_hiding_spot(self, true)
