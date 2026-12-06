@@ -155,91 +155,72 @@ func _build_materials_from_textures() -> void:
 		mat_carpet.uv1_scale = Vector3(0.9, 0.9, 0.9)
 
 func _build_ground_floor() -> void:
-	# Ground floor bounds: X -20..20, Z -13..23. The two corridors form
-	# a cross-shaped circulation spine; every room opens onto a corridor.
+	# Full replacement floor plan: central north-south hall + a cross-corridor.
+	# Four large wings open onto the corridor; no room-to-room chain.
 	_add_static_box("GroundFloorSlab", Vector3(0.0, -0.18, 5.0), Vector3(40.0, 0.36, 36.0), mat_floor)
 	_add_static_box("GroundCeiling", Vector3(0.0, 3.2, 5.0), Vector3(40.0, 0.25, 36.0), mat_ceiling)
 	_add_static_box("GroundWestOuterWall", Vector3(-20.0, 1.5, 5.0), Vector3(0.3, 3.0, 36.0), mat_wall)
 	_add_static_box("GroundEastOuterWall", Vector3(20.0, 1.5, 5.0), Vector3(0.3, 3.0, 36.0), mat_wall)
-	_add_static_box("GroundNorthOuterWall", Vector3(0.0, 1.5, -13.0), Vector3(40.0, 3.0, 0.3), mat_wall)
-	_add_static_box("GroundSouthOuterWallLeft", Vector3(-7.0, 1.5, 23.0), Vector3(26.0, 3.0, 0.3), mat_wall)
-	_add_static_box("GroundSouthOuterWallRight", Vector3(17.0, 1.5, 23.0), Vector3(6.0, 3.0, 0.3), mat_wall)
+	_add_static_box("GroundNorthOuterWallLeft", Vector3(-7.0, 1.5, -13.0), Vector3(26.0, 3.0, 0.3), mat_wall)
+	_add_static_box("GroundNorthOuterWallRight", Vector3(17.0, 1.5, -13.0), Vector3(6.0, 3.0, 0.3), mat_wall)
+	_add_static_box("GroundSouthOuterWall", Vector3(0.0, 1.5, 23.0), Vector3(40.0, 3.0, 0.3), mat_wall)
 
-	# Main north-south corridor, with a wide cross-corridor in the middle.
-	_add_static_box("MainCorridorWestWallNorth", Vector3(-1.8, 1.5, -7.5), Vector3(0.25, 3.0, 11.0), mat_wall)
-	_add_static_box("MainCorridorWestWallSouth", Vector3(-1.8, 1.5, 11.5), Vector3(0.25, 3.0, 15.0), mat_wall)
-	_add_static_box("MainCorridorEastWallNorth", Vector3(1.8, 1.5, -7.5), Vector3(0.25, 3.0, 11.0), mat_wall)
-	_add_static_box("MainCorridorEastWallSouth", Vector3(1.8, 1.5, 11.5), Vector3(0.25, 3.0, 15.0), mat_wall)
-	_add_static_box("CrossCorridorNorthWallWest", Vector3(-10.0, 1.5, -1.8), Vector3(16.0, 3.0, 0.25), mat_wall)
-	_add_static_box("CrossCorridorNorthWallEast", Vector3(10.0, 1.5, -1.8), Vector3(16.0, 3.0, 0.25), mat_wall)
-	_add_static_box("CrossCorridorSouthWallWest", Vector3(-10.0, 1.5, 1.8), Vector3(16.0, 3.0, 0.25), mat_wall)
-	_add_static_box("CrossCorridorSouthWallEast", Vector3(10.0, 1.5, 1.8), Vector3(16.0, 3.0, 0.25), mat_wall)
+	# Main corridor walls, interrupted by the cross-corridor opening.
+	_add_static_box("MainHallWestNorth", Vector3(-1.8, 1.5, -7.5), Vector3(0.25, 3.0, 11.0), mat_wall)
+	_add_static_box("MainHallWestSouth", Vector3(-1.8, 1.5, 12.5), Vector3(0.25, 3.0, 21.0), mat_wall)
+	_add_static_box("MainHallEastNorth", Vector3(1.8, 1.5, -7.5), Vector3(0.25, 3.0, 11.0), mat_wall)
+	_add_static_box("MainHallEastSouth", Vector3(1.8, 1.5, 12.5), Vector3(0.25, 3.0, 21.0), mat_wall)
+	# Cross corridor walls are kept clear at the junction with the main hall.
+	_add_static_box("CrossHallNorthWest", Vector3(-11.0, 1.5, -1.8), Vector3(18.0, 3.0, 0.25), mat_wall)
+	_add_static_box("CrossHallNorthEast", Vector3(11.0, 1.5, -1.8), Vector3(18.0, 3.0, 0.25), mat_wall)
+	_add_static_box("CrossHallSouthWest", Vector3(-11.0, 1.5, 1.8), Vector3(18.0, 3.0, 0.25), mat_wall)
+	_add_static_box("CrossHallSouthEast", Vector3(11.0, 1.5, 1.8), Vector3(18.0, 3.0, 0.25), mat_wall)
 
-	# North-west wing: locked store and records room, both accessed from the cross corridor.
-	_add_static_box("NWRoomDivider", Vector3(-10.0, 1.5, -7.5), Vector3(0.25, 3.0, 10.5), mat_wall)
-	_add_static_box("NWRoomSouthWallLeft", Vector3(-15.0, 1.5, -2.0), Vector3(10.0, 3.0, 0.25), mat_wall)
-	_add_static_box("NWRoomSouthWallRight", Vector3(-5.0, 1.5, -2.0), Vector3(6.0, 3.0, 0.25), mat_wall)
-	_add_static_box("NWRoomPartition", Vector3(-10.0, 1.5, -7.4), Vector3(0.25, 3.0, 9.0), mat_wall)
-	_create_door(Vector3(-10.0, 1.1, -2.0), Vector3(1.5, 2.2, 0.18), "door", "key", "Кладовая")
-	_create_door(Vector3(-10.0, 1.1, -12.85), Vector3(1.6, 2.2, 0.18), "door", "", "Комната записей")
+	# Four wings, each with a separate corridor-facing door.
+	_add_static_box("NWRoomSouthWallLeft", Vector3(-15.0, 1.5, -3.0), Vector3(10.0, 3.0, 0.25), mat_wall)
+	_add_static_box("NWRoomSouthWallRight", Vector3(-5.0, 1.5, -3.0), Vector3(6.0, 3.0, 0.25), mat_wall)
+	_add_static_box("NERoomSouthWallLeft", Vector3(5.0, 1.5, -3.0), Vector3(6.0, 3.0, 0.25), mat_wall)
+	_add_static_box("NERoomSouthWallRight", Vector3(15.0, 1.5, -3.0), Vector3(10.0, 3.0, 0.25), mat_wall)
+	_add_static_box("SWRoomNorthWallLeft", Vector3(-15.0, 1.5, 3.0), Vector3(10.0, 3.0, 0.25), mat_wall)
+	_add_static_box("SWRoomNorthWallRight", Vector3(-5.0, 1.5, 3.0), Vector3(6.0, 3.0, 0.25), mat_wall)
+	_add_static_box("SERoomNorthWallLeft", Vector3(5.0, 1.5, 3.0), Vector3(6.0, 3.0, 0.25), mat_wall)
+	_add_static_box("SERoomNorthWallRight", Vector3(15.0, 1.5, 3.0), Vector3(10.0, 3.0, 0.25), mat_wall)
+	_create_door(Vector3(-10.0, 1.1, -3.0), Vector3(1.6, 2.2, 0.18), "door", "key", "Кладовая")
+	_create_door(Vector3(10.0, 1.1, -3.0), Vector3(1.6, 2.2, 0.18), "door", "archive_pass", "Архив")
+	_create_door(Vector3(-10.0, 1.1, 3.0), Vector3(1.6, 2.2, 0.18), "door", "", "Столовая")
+	_create_door(Vector3(10.0, 1.1, 3.0), Vector3(1.6, 2.2, 0.18), "door", "", "Гостиная")
 
-	# North-east wing: study and generator room, with the electrical panel mounted inside.
-	_add_static_box("NERoomDivider", Vector3(10.0, 1.5, -7.5), Vector3(0.25, 3.0, 10.5), mat_wall)
-	_add_static_box("NERoomSouthWallLeft", Vector3(5.0, 1.5, -2.0), Vector3(6.0, 3.0, 0.25), mat_wall)
-	_add_static_box("NERoomSouthWallRight", Vector3(15.0, 1.5, -2.0), Vector3(10.0, 3.0, 0.25), mat_wall)
-	_add_static_box("NERoomPartition", Vector3(10.0, 1.5, -7.4), Vector3(0.25, 3.0, 9.0), mat_wall)
-	_create_door(Vector3(10.0, 1.1, -2.0), Vector3(1.5, 2.2, 0.18), "door", "", "Кабинет")
-	_create_door(Vector3(10.0, 1.1, -12.85), Vector3(1.6, 2.2, 0.18), "door", "", "Генераторная")
-
-	# South-west wing: dining room and kitchen. They do not connect directly;
-	# each has its own door to a short side corridor.
-	_add_static_box("SWRoomDivider", Vector3(-10.0, 1.5, 11.0), Vector3(0.25, 3.0, 12.0), mat_wall)
-	_add_static_box("SWRoomNorthWallLeft", Vector3(-15.0, 1.5, 5.0), Vector3(10.0, 3.0, 0.25), mat_wall)
-	_add_static_box("SWRoomNorthWallRight", Vector3(-5.0, 1.5, 5.0), Vector3(6.0, 3.0, 0.25), mat_wall)
-	_add_static_box("SWRoomSouthWallLeft", Vector3(-15.0, 1.5, 17.0), Vector3(10.0, 3.0, 0.25), mat_wall)
-	_add_static_box("SWRoomSouthWallRight", Vector3(-5.0, 1.5, 17.0), Vector3(6.0, 3.0, 0.25), mat_wall)
-	_create_door(Vector3(-10.0, 1.1, 5.0), Vector3(1.5, 2.2, 0.18), "door", "", "Столовая")
-	_create_door(Vector3(-10.0, 1.1, 17.0), Vector3(1.5, 2.2, 0.18), "door", "", "Кухня")
-
-	# South-east wing: living room and isolation/medical room.
-	_add_static_box("SERoomDivider", Vector3(10.0, 1.5, 11.0), Vector3(0.25, 3.0, 12.0), mat_wall)
-	_add_static_box("SERoomNorthWallLeft", Vector3(5.0, 1.5, 5.0), Vector3(6.0, 3.0, 0.25), mat_wall)
-	_add_static_box("SERoomNorthWallRight", Vector3(15.0, 1.5, 5.0), Vector3(10.0, 3.0, 0.25), mat_wall)
-	_add_static_box("SERoomSouthWallLeft", Vector3(5.0, 1.5, 17.0), Vector3(6.0, 3.0, 0.25), mat_wall)
-	_add_static_box("SERoomSouthWallRight", Vector3(15.0, 1.5, 17.0), Vector3(10.0, 3.0, 0.25), mat_wall)
-	_create_door(Vector3(10.0, 1.1, 5.0), Vector3(1.5, 2.2, 0.18), "door", "", "Гостиная")
-	_create_door(Vector3(10.0, 1.1, 17.0), Vector3(1.5, 2.2, 0.18), "door", "", "Медицинская")
-
-	# Main entrance and the exit to the north.
-	_create_door(Vector3(0.0, 1.1, 23.0), Vector3(2.4, 2.2, 0.18), "door", "", "Парадный вход")
+	# Main exit and front entry.
 	_create_door(Vector3(0.0, 1.1, -13.0), Vector3(2.4, 2.2, 0.18), "exit", "", "Главный выход")
+	_create_door(Vector3(0.0, 1.1, 23.0), Vector3(2.4, 2.2, 0.18), "door", "", "Парадный вход")
 
-	# Functional props and deliberate room dressing.
-	_add_model_box("DiningTable", Vector3(-14.8, 0.0, 10.5), Vector3(2.1, 1.0, 1.15), MODEL_DESK, 2.6, Vector3(0.355, 0.0, -0.185))
-	_add_model_box("DiningChairA", Vector3(-17.0, 0.0, 10.5), Vector3(0.55, 0.95, 0.55), MODEL_CHAIR, 1.8, Vector3(0.1, 0.0, -0.1))
-	_add_model_box("DiningChairB", Vector3(-12.6, 0.0, 10.5), Vector3(0.55, 0.95, 0.55), MODEL_CHAIR, 1.8, Vector3(0.1, 0.0, -0.1))
-	_add_model_box("KitchenCabinet", Vector3(-17.8, 0.0, 19.8), Vector3(0.7, 1.8, 0.8), MODEL_BOOKCASE, 1.9, Vector3(0.2, 0.0, -0.125))
-	_add_model_box("StudyDesk", Vector3(14.5, 0.0, -7.5), Vector3(2.0, 1.0, 1.0), MODEL_DESK, 2.5, Vector3(0.355, 0.0, -0.185))
-	_add_model_box("StudyChair", Vector3(14.5, 0.0, -6.0), Vector3(0.55, 0.95, 0.55), MODEL_CHAIR, 1.8, Vector3(0.1, 0.0, -0.1))
-	_add_model_box("StoreShelves", Vector3(-15.5, 0.0, -7.5), Vector3(0.75, 1.9, 0.85), MODEL_BOOKCASE, 2.0, Vector3(0.2, 0.0, -0.125))
-	_add_model_box("LivingRoomCabinet", Vector3(16.8, 0.0, 10.0), Vector3(0.75, 1.8, 0.85), MODEL_BOOKCASE, 1.9, Vector3(0.2, 0.0, -0.125))
-	_add_model_box("MedicalBed", Vector3(14.5, 0.0, 19.5), Vector3(2.0, 0.75, 0.9), MODEL_DESK, 2.2, Vector3(0.355, 0.0, -0.185))
-	_add_area_rug("MainHallRunner", Vector3(0.0, 0.0, 9.0), Vector2(1.5, 12.0))
-	_add_area_rug("DiningRug", Vector3(-14.5, 0.0, 10.5), Vector2(4.0, 3.6))
-	_add_area_rug("LivingRoomRug", Vector3(14.5, 0.0, 10.5), Vector2(4.0, 3.6))
-	_add_horror_painting("HallPortraitNorth", Vector3(0.0, 2.0, -9.0), PI, Vector2(0.9, 1.2))
-	_add_horror_painting("DiningPortrait", Vector3(-14.5, 2.0, 4.84), 0.0, Vector2(0.9, 1.1))
-	_add_horror_painting("LivingPortrait", Vector3(14.5, 2.0, 4.84), 0.0, Vector2(0.9, 1.1))
+	# Purposeful room dressing; clear circulation lanes are left from each door.
+	_add_model_box("StoreShelving", Vector3(-16.5, 0.0, -9.0), Vector3(0.75, 1.9, 0.85), MODEL_BOOKCASE, 2.0, Vector3(0.2, 0.0, -0.125))
+	_add_model_box("StoreCrates", Vector3(-6.0, 0.0, -9.0), Vector3(0.85, 0.95, 0.85), MODEL_BOX, 3.2, Vector3(0.10625, 0.0, -0.10625))
+	_add_model_box("ArchiveDesk", Vector3(14.5, 0.0, -9.0), Vector3(2.0, 1.0, 1.0), MODEL_DESK, 2.5, Vector3(0.355, 0.0, -0.185))
+	_add_model_box("ArchiveCabinet", Vector3(18.0, 0.0, -6.0), Vector3(0.75, 1.8, 0.85), MODEL_BOOKCASE, 1.9, Vector3(0.2, 0.0, -0.125))
+	_add_model_box("DiningTable", Vector3(-14.5, 0.0, 10.0), Vector3(2.1, 1.0, 1.15), MODEL_DESK, 2.6, Vector3(0.355, 0.0, -0.185))
+	_add_model_box("DiningChairA", Vector3(-17.0, 0.0, 10.0), Vector3(0.55, 0.95, 0.55), MODEL_CHAIR, 1.8, Vector3(0.1, 0.0, -0.1))
+	_add_model_box("DiningChairB", Vector3(-12.0, 0.0, 10.0), Vector3(0.55, 0.95, 0.55), MODEL_CHAIR, 1.8, Vector3(0.1, 0.0, -0.1))
+	_add_model_box("LivingRoomDesk", Vector3(14.0, 0.0, 10.0), Vector3(2.0, 0.85, 1.0), MODEL_DESK, 2.2, Vector3(0.355, 0.0, -0.185))
+	_add_model_box("LivingRoomCabinet", Vector3(18.0, 0.0, 15.0), Vector3(0.75, 1.8, 0.85), MODEL_BOOKCASE, 1.9, Vector3(0.2, 0.0, -0.125))
+	_add_area_rug("MainHallRunner", Vector3(0.0, 0.0, 10.0), Vector2(1.4, 18.0))
+	_add_area_rug("DiningRug", Vector3(-14.5, 0.0, 10.0), Vector2(4.0, 3.6))
+	_add_area_rug("LivingRug", Vector3(14.5, 0.0, 10.0), Vector2(4.0, 3.6))
+	_add_area_rug("ArchiveRug", Vector3(14.0, 0.0, -9.0), Vector2(4.0, 3.2))
+	_add_horror_painting("HallPortrait", Vector3(0.0, 2.0, -10.0), PI, Vector2(0.9, 1.2))
+	_add_horror_painting("DiningPortrait", Vector3(-14.5, 2.0, 3.16), 0.0, Vector2(0.9, 1.1))
+	_add_horror_painting("LivingPortrait", Vector3(14.5, 2.0, 3.16), 0.0, Vector2(0.9, 1.1))
 	_add_blood_pool("KitchenBlood", Vector3(-17.0, 0.0, 18.0), Vector2(0.7, 0.45))
-	_add_blood_pool("MedicalBlood", Vector3(12.5, 0.0, 19.0), Vector2(0.9, 0.6))
-	_create_fusebox(Vector3(19.2, 1.25, -7.0))
-	_create_hide_spot(Vector3(17.4, 0.0, -10.5))
-	_add_wall_light(Vector3(0.0, 2.55, 9.0), 0.48)
+	_add_blood_pool("ArchiveBlood", Vector3(12.5, 0.0, -6.5), Vector2(0.9, 0.6))
+	_create_fusebox(Vector3(18.8, 1.25, -9.0))
+	_create_hide_spot(Vector3(17.5, 0.0, 16.0))
+	_add_wall_light(Vector3(0.0, 2.55, 10.0), 0.48)
 	_add_wall_light(Vector3(0.0, 2.55, -5.0), 0.36)
-	_add_wall_light(Vector3(-14.5, 2.55, 10.5), 0.32)
-	_add_wall_light(Vector3(14.5, 2.55, 10.5), 0.32)
-	_add_wall_light(Vector3(14.5, 2.55, -7.5), 0.3)
-	_add_wall_light(Vector3(-14.5, 2.55, -7.5), 0.3)
+	_add_wall_light(Vector3(-14.5, 2.55, 10.0), 0.32)
+	_add_wall_light(Vector3(14.5, 2.55, 10.0), 0.32)
+	_add_wall_light(Vector3(14.5, 2.55, -9.0), 0.3)
+	_add_wall_light(Vector3(-14.5, 2.55, -9.0), 0.3)
 
 func _build_upper_floor() -> void:
 	# Upper floor repeats the corridor logic but has a different room program.
