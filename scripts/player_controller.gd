@@ -148,9 +148,9 @@ func _toggle_spectator_mode() -> void:
 	if is_instance_valid(held_item_anchor):
 		held_item_anchor.visible = not spectator_mode and held_item_id != ""
 	if spectator_mode:
-		show_hint("РЕЖИМ СПЕКТАТОРА: WASD + мышь, Space/Ctrl — вверх/вниз. F — выйти.", 4.0)
+		show_hint("РЕЖИМ СПЕКТАТОРА: WASD + мышь, Space/Ctrl — вверх/вниз. F — выйти.")
 	else:
-		show_hint("Режим спектатора выключен.", 2.0)
+		show_hint("Режим спектатора выключен.")
 
 func _process_spectator(delta: float) -> void:
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
