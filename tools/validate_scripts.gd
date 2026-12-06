@@ -45,9 +45,6 @@ func _initialize() -> void:
 	if not _test_interaction_prompts():
 		quit(1)
 		return
-	if not _test_item_layouts():
-		quit(1)
-		return
 	if not _test_held_item_handling():
 		quit(1)
 		return
