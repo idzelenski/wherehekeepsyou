@@ -52,7 +52,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 ## Known limitations / not yet implemented
 - Automated headless validation on Godot 4.7.2 passed: all six GDScript files loaded, the main menu started, and the gameplay scene started. The project still needs visual/input testing on the user's Windows PC.
 - No multiplayer/networking yet.
-- Thrown items currently use a lightweight scripted arc and restrained visual tumble, not full rigid-body simulation or surface rolling.
+- Dropped items now use rigid-body physics with low-bounce materials and item-specific collision shapes; the key's flat profile and angular damping prevent tip-balancing.
 - The environment still uses a greybox structure with imported furniture props; final surface textures are intentionally deferred until the later art pass; the new isolation block is an early playable expansion, not the finished facility.
 - The Blind Stalker is a detailed pre-made imported character, but its proportions, facing and perceived scariness still need final visual tuning in the actual game.
 - Voice acting, music and a full set of environmental/interaction sound effects are not yet integrated.
