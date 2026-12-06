@@ -206,10 +206,139 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 
-	# Spectator is fully non-interactive to the Stalker and has no collision layer.
+	# Run the interaction mechanics against the actual instantiated room objects.
 	live_player.set("spectator_mode", true)
 	live_player.collision_layer = 0
 	live_player.collision_mask = 0
+
+	# The drawer must animate outward and return to its original position.
+	var test_drawer: Area3D
+	for drawer_area in drawers:
+		if not bool(drawer_area.get("drawer_contains_lockpick")):
+			test_drawer = drawer_area as Area3D
+			break
+	if test_drawer == null:
+		push_error("No non-reward drawer available for open/close regression test.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var drawer_pivot := test_drawer.get("drawer_visual") as Node3D
+	var drawer_closed := test_drawer.get("drawer_closed_position") as Vector3
+	test_drawer.call("interact", live_player)
+	if not bool(test_drawer.get("opened")):
+		push_error("Drawer did not enter the open state.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	await create_timer(0.42).timeout
+	if drawer_pivot.position.distance_to(drawer_closed + Vector3(0.0, 0.0, 0.34)) > 0.025:
+		push_error("Imported drawer assembly did not slide out to its open position.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	test_drawer.call("interact", live_player)
+	await create_timer(0.42).timeout
+	if bool(test_drawer.get("opened")) or drawer_pivot.position.distance_to(drawer_closed) > 0.025:
+		push_error("Drawer did not slide back to its closed position.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+
+	# The wardrobe first opens only; the player must move inside before it can hide them.
+	live_player.global_position = Vector3(3.0, 0.03, 0.42)
+	wardrobe_interaction.call("interact", live_player)
+	if not bool(wardrobe_interaction.get("wardrobe_open")) or bool(live_player.get("is_hidden")):
+		push_error("Wardrobe auto-hid the player instead of opening its door first.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	await create_timer(0.38).timeout
+	wardrobe_interaction.call("interact", live_player)
+	if bool(live_player.get("is_hidden")) or not bool(wardrobe_interaction.get("wardrobe_open")):
+		push_error("Player was hidden without physically entering the open wardrobe.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	live_player.global_position = wardrobe_interaction.get("hidden_position")
+	wardrobe_interaction.call("interact", live_player)
+	if not bool(live_player.get("is_hidden")) or bool(wardrobe_interaction.get("wardrobe_open")):
+		push_error("Player could not close the wardrobe after entering it.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	await create_timer(0.42).timeout
+	if absf(float((wardrobe_interaction.get("wardrobe_door") as Node3D).rotation.y)) > 0.03:
+		push_error("Wardrobe door did not close over the hidden player.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	wardrobe_interaction.call("interact", live_player)
+	if bool(live_player.get("is_hidden")):
+		push_error("Wardrobe door interaction did not let the player open it and exit.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	await create_timer(0.38).timeout
+	if absf(float((wardrobe_interaction.get("wardrobe_door") as Node3D).rotation.y) - deg_to_rad(-82.0)) > 0.03:
+		push_error("Wardrobe door did not reopen for the player to leave.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+
+	# Holding on the exact keyhole displays a proportional ring; lockpicking only unlocks.
+	var progress_ring := game_instance.find_child("LockpickCircularProgress", true, false) as Control
+	live_player.set("lockpick_target", keyhole)
+	live_player.set("lockpick_progress", 0.5)
+	await process_frame
+	if progress_ring == null or not progress_ring.visible or absf(float(progress_ring.get("progress")) - 0.5) > 0.01:
+		push_error("Lockpick circular progress ring did not reflect the held-button progress.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	live_player.set("lockpick_target", null)
+	live_player.set("lockpick_progress", 0.0)
+
+	# An E press on a locked door rattles it but must not open it or disable its collider.
+	door_interaction.call("interact", live_player)
+	if bool(door_interaction.get("door_open")):
+		push_error("Locked cell door opened before its lock was picked.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	await create_timer(0.24).timeout
+	if bool(door_interaction.get("door_animating")) or bool(door_interaction.get("door_open")) or door_shape.disabled:
+		push_error("Locked door rattle changed the lock state or disabled collision.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	live_player.add_item("lockpick", "Отмычка")
+	keyhole.call("complete_lockpick", live_player)
+	if not bool(keyhole.get("already_used")) or not bool(door_interaction.get("already_used")) or bool(door_interaction.get("door_open")):
+		push_error("Lockpick did not unlock the door without automatically opening it.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	if live_player.has_item("lockpick") or door_shape.disabled:
+		push_error("Lockpick was not consumed or the unlocked door lost its collision.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	door_interaction.call("interact", live_player)
+	await create_timer(0.82).timeout
+	if not bool(door_interaction.get("door_open")) or door_shape.disabled:
+		push_error("Unlocked door did not open with E while retaining collision.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	door_interaction.call("interact", live_player)
+	await create_timer(0.82).timeout
+	if bool(door_interaction.get("door_open")) or door_shape.disabled:
+		push_error("Unlocked door did not close with E while retaining collision.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+
+	# Spectator is fully non-interactive to the Stalker and has no collision layer.
 	if bool(live_stalker.call("_can_see_target")):
 		push_error("Stalker can see the player in spectator mode.")
 		await _cleanup_collision_test(null, game_instance)
