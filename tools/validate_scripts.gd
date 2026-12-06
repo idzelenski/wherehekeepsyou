@@ -250,6 +250,12 @@ func _test_interaction_prompts() -> bool:
 		push_error("Powered exit prompt test failed.")
 		return false
 
+	# These standalone Area3D test doubles are outside the tree; free them explicitly.
+	item.free()
+	door.free()
+	fusebox.free()
+	hiding_spot.free()
+	exit_area.free()
 	return true
 
 func _test_item_layouts() -> bool:
