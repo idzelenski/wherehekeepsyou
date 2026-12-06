@@ -154,7 +154,7 @@ func _physics_process(delta: float) -> void:
 	var destination := patrol_points[patrol_index]
 	var speed := base_speed * 0.62
 	if state == "chase":
-		destination = target.global_position
+		destination = target.global_position if sees_player else last_known_position
 		speed = base_speed
 	elif state == "search":
 		destination = last_known_position
