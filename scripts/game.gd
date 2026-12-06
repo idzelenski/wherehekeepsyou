@@ -334,7 +334,7 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 	var right_leaf := model_parts.find_child("old-wardrobe_door_right", true, false) as MeshInstance3D
 	var wardrobe_doors: Array[Node3D] = []
 	var closed_angles: Array[float] = [deg_to_rad(2.5), deg_to_rad(-2.5)]
-	var open_angles: Array[float] = [deg_to_rad(88.0), deg_to_rad(-88.0)]
+	var open_angles: Array[float] = [deg_to_rad(-88.0), deg_to_rad(88.0)]
 
 	for leaf_index in range(2):
 		var source_leaf: MeshInstance3D = left_leaf if leaf_index == 0 else right_leaf
