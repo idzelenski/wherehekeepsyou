@@ -429,22 +429,35 @@ func _resolve_item_surface_position(requested_position: Vector3, item_height: fl
 	# the old layout Y coordinate as a fallback: it was the source of floating.
 	return Vector3(requested_position.x, item_height * 0.5, requested_position.z)
 
-func _create_fusebox(position: Vector3) -> void:
-	var area := _create_interactable("fusebox", position, Vector3(0.9, 1.25, 0.68), "Электрощиток")
+func _create_fusebox(_position: Vector3) -> void:
+	# The utility room's east wall is at x=10.425. Mount the panel flush
+	# against its inner face; local +Z points into the room after rotation.
+	var area := _create_interactable("fusebox", Vector3(10.405, 1.25, -6.55), Vector3(0.68, 1.25, 0.9), "Электрощиток")
+	area.rotation.y = -PI * 0.5
 	area.set("game_manager", self)
+
+	var mount := MeshInstance3D.new()
+	var mount_mesh := BoxMesh.new()
+	mount_mesh.size = Vector3(0.72, 0.98, 0.08)
+	mount.mesh = mount_mesh
+	mount.material_override = mat_dark
+	mount.position.z = 0.045
+	area.add_child(mount)
+
 	var panel := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.65, 0.9, 0.18)
+	mesh.size = Vector3(0.65, 0.9, 0.16)
 	panel.mesh = mesh
 	panel.material_override = mat_metal
+	panel.position.z = 0.14
 	area.add_child(panel)
-	panel.position.z = 0.28
+
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color("#b45f4d")
-	lamp.light_energy = 0.35
-	lamp.omni_range = 2.5
+	lamp.light_energy = 0.28
+	lamp.omni_range = 1.8
 	lamp.shadow_enabled = false
-	lamp.position = Vector3(0, 0.25, 0.5)
+	lamp.position = Vector3(0, 0.25, 0.24)
 	area.add_child(lamp)
 
 func _create_hide_spot(position: Vector3) -> void:
@@ -527,26 +540,104 @@ func _spawn_stalker() -> void:
 	collision.position.y = 1.05
 	stalker.add_child(collision)
 
-	var stalker_model := _add_visual_model(stalker, MODEL_STALKER, Vector3.ZERO, 2.15, Vector3.ZERO, PI)
-	if stalker_model != null:
-		stalker.call("set_visual_model", stalker_model)
-	else:
-		var coat := MeshInstance3D.new()
-		var coat_mesh := CapsuleMesh.new()
-		coat_mesh.radius = 0.43
-		coat_mesh.height = 1.45
-		coat.mesh = coat_mesh
-		coat.material_override = mat_dark
-		coat.position.y = 1.15
-		stalker.add_child(coat)
-		var head := MeshInstance3D.new()
-		var head_mesh := SphereMesh.new()
-		head_mesh.radius = 0.27
-		head_mesh.height = 0.54
-		head.mesh = head_mesh
-		head.material_override = _material(Color("#202725"), 0.9)
-		head.position = Vector3(0, 2.0, -0.02)
-		stalker.add_child(head)
+	var stalker_model := _build_stalker_visual(stalker)
+	stalker.call("set_visual_model", stalker_model)
+
+func _build_stalker_visual(parent: Node3D) -> Node3D:
+	# A deliberately restrained, cohesive low-poly horror silhouette:
+	# hunched torso, narrow bone mask, elongated arms and hooked fingers.
+	var root := Node3D.new()
+	root.name = "CaretakerVisual"
+	parent.add_child(root)
+
+	var cloth := _material(Color("#111714"), 0.98)
+	var worn_cloth := _material(Color("#202923"), 1.0)
+	var skin := _material(Color("#343a34"), 0.96)
+	var bone := _material(Color("#77766a"), 0.92)
+	var eye := _material(Color("#4b1715"), 0.55)
+	eye.emission_enabled = true
+	eye.emission = Color("#310806") * 0.35
+
+	var torso_mesh := CapsuleMesh.new()
+	torso_mesh.radius = 0.39
+	torso_mesh.height = 1.35
+	torso_mesh.radial_segments = 7
+	_add_stalker_part(root, torso_mesh, cloth, Vector3(0, 1.27, 0.04), Vector3(deg_to_rad(-9), 0, deg_to_rad(-5)))
+
+	var chest_mesh := BoxMesh.new()
+	chest_mesh.size = Vector3(0.62, 0.42, 0.28)
+	_add_stalker_part(root, chest_mesh, worn_cloth, Vector3(0, 1.47, -0.13), Vector3(deg_to_rad(-8), 0, 0))
+
+	var neck_mesh := CylinderMesh.new()
+	neck_mesh.top_radius = 0.105
+	neck_mesh.bottom_radius = 0.16
+	neck_mesh.height = 0.42
+	neck_mesh.radial_segments = 6
+	_add_stalker_part(root, neck_mesh, skin, Vector3(0, 1.91, -0.02), Vector3(deg_to_rad(-18), 0, 0))
+
+	var skull_mesh := SphereMesh.new()
+	skull_mesh.radius = 0.27
+	skull_mesh.height = 0.56
+	skull_mesh.radial_segments = 7
+	skull_mesh.rings = 4
+	_add_stalker_part(root, skull_mesh, skin, Vector3(0, 2.13, -0.12), Vector3(deg_to_rad(-12), 0, 0), Vector3(0.78, 1.16, 0.78))
+
+	var mask_mesh := BoxMesh.new()
+	mask_mesh.size = Vector3(0.34, 0.39, 0.075)
+	_add_stalker_part(root, mask_mesh, bone, Vector3(0, 2.12, -0.325), Vector3(deg_to_rad(-8), 0, 0))
+
+	var eye_mesh := BoxMesh.new()
+	eye_mesh.size = Vector3(0.055, 0.035, 0.018)
+	_add_stalker_part(root, eye_mesh, eye, Vector3(-0.09, 2.17, -0.369))
+	_add_stalker_part(root, eye_mesh, eye, Vector3(0.09, 2.17, -0.369))
+
+	var jaw_mesh := BoxMesh.new()
+	jaw_mesh.size = Vector3(0.19, 0.055, 0.065)
+	_add_stalker_part(root, jaw_mesh, cloth, Vector3(0, 1.91, -0.335), Vector3(deg_to_rad(-5), 0, 0))
+
+	var arm_mesh := CapsuleMesh.new()
+	arm_mesh.radius = 0.115
+	arm_mesh.height = 1.28
+	arm_mesh.radial_segments = 6
+	_add_stalker_part(root, arm_mesh, worn_cloth, Vector3(-0.48, 1.02, -0.02), Vector3(0, 0, deg_to_rad(-17)))
+	_add_stalker_part(root, arm_mesh, worn_cloth, Vector3(0.48, 1.02, -0.02), Vector3(0, 0, deg_to_rad(17)))
+
+	var hand_mesh := SphereMesh.new()
+	hand_mesh.radius = 0.13
+	hand_mesh.height = 0.24
+	hand_mesh.radial_segments = 6
+	hand_mesh.rings = 3
+	_add_stalker_part(root, hand_mesh, skin, Vector3(-0.67, 0.37, -0.06))
+	_add_stalker_part(root, hand_mesh, skin, Vector3(0.67, 0.37, -0.06))
+
+	var claw_mesh := CylinderMesh.new()
+	claw_mesh.top_radius = 0.012
+	claw_mesh.bottom_radius = 0.045
+	claw_mesh.height = 0.25
+	claw_mesh.radial_segments = 5
+	for side in [-1.0, 1.0]:
+		for finger in range(3):
+			var claw_x: float = side * (0.61 + float(finger - 1) * 0.075)
+			_add_stalker_part(root, claw_mesh, bone, Vector3(claw_x, 0.19, -0.09), Vector3(deg_to_rad(-12), 0, side * deg_to_rad(8)))
+
+	var leg_mesh := CapsuleMesh.new()
+	leg_mesh.radius = 0.16
+	leg_mesh.height = 0.9
+	leg_mesh.radial_segments = 6
+	_add_stalker_part(root, leg_mesh, cloth, Vector3(-0.2, 0.43, 0.04), Vector3(0, 0, deg_to_rad(-5)))
+	_add_stalker_part(root, leg_mesh, cloth, Vector3(0.2, 0.43, 0.04), Vector3(0, 0, deg_to_rad(5)))
+
+	return root
+
+func _add_stalker_part(parent: Node3D, mesh: Mesh, material: Material, position: Vector3, rotation: Vector3 = Vector3.ZERO, part_scale: Vector3 = Vector3.ONE) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = material
+	part.position = position
+	part.rotation = rotation
+	part.scale = part_scale
+	parent.add_child(part)
+	return part
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
