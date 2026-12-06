@@ -224,7 +224,7 @@ func _drop_held_item(show_message: bool = true) -> bool:
 	var drop_position := origin_position + forward * 0.9
 	var throw_origin := origin_position + Vector3(0.0, 1.35, 0.0) + forward * 0.42
 	if is_instance_valid(camera):
-		throw_origin = camera.global_position + forward * 0.42
+		throw_origin = camera.global_position + forward * 0.62
 
 	if game_manager != null and game_manager.has_method("spawn_dropped_item"):
 		var resolved_position: Variant = game_manager.spawn_dropped_item(dropped_id, dropped_title, drop_position, throw_origin)
