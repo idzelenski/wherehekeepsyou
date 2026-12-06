@@ -289,35 +289,72 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 
-	# The wardrobe first opens only; the player must move inside before it can hide them.
+	# The antique wardrobe doors open first; the player must enter manually.
 	live_player.global_position = Vector3(3.0, 0.03, 0.42)
 	wardrobe_interaction.call("interact", live_player)
 	if not bool(wardrobe_interaction.get("wardrobe_open")) or bool(live_player.get("is_hidden")):
-		push_error("Wardrobe auto-hid the player instead of opening its door first.")
+		push_error("Wardrobe auto-hid the player instead of opening its doors first.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	await create_timer(0.38).timeout
-	wardrobe_interaction.call("interact", live_player)
-	if bool(live_player.get("is_hidden")) or not bool(wardrobe_interaction.get("wardrobe_open")):
-		push_error("Player was hidden without physically entering the open wardrobe.")
+
+	# The player crosses the doorway under their own movement; no scripted position snap is allowed.
+	live_player.global_position = wardrobe_interaction.get("hidden_position")
+	live_player.rotation.y = -PI * 0.5
+	live_stalker.set_physics_process(false)
+	live_player.set("spectator_mode", false)
+	live_player.collision_layer = 1
+	live_player.collision_mask = 1
+	Input.action_press("move_right")
+	var entry_position: Vector3 = live_player.global_position
+	live_player.call("_physics_process", 0.12)
+	Input.action_release("move_right")
+	if live_player.global_position.distance_to(entry_position) < 0.10:
+		push_error("Player movement is frozen while standing inside the wardrobe.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	live_player.global_position = wardrobe_interaction.get("hidden_position")
 	wardrobe_interaction.call("interact", live_player)
 	if not bool(live_player.get("is_hidden")) or bool(wardrobe_interaction.get("wardrobe_open")):
-		push_error("Player could not close the wardrobe after entering it.")
+		push_error("The wardrobe could not close after the player moved inside.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	await create_timer(0.42).timeout
+
 	var hidden_capsule := (live_player.get("body_collision") as CollisionShape3D).shape as CapsuleShape3D
 	if absf(hidden_capsule.radius - 0.25) > 0.01:
 		push_error("Player capsule was not fitted to the antique wardrobe interior.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	var closed_angles: Array = wardrobe_interaction.get("wardrobe_closed_angles")
+	for door_index in range(wardrobe_doors.size()):
+		var leaf_body := wardrobe_doors[door_index] as AnimatableBody3D
+		if absf(leaf_body.rotation.y - float(closed_angles[door_index])) > 0.03:
+			push_error("Wardrobe door %d did not close to its viewing-slit position." % door_index)
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+
+	# Raycast each closed leaf from outside to inside. The right leaf must not be a pass-through.
+	var ward_space := game_instance.get_world_3d().direct_space_state
+	for leaf_index in range(2):
+		var local_leaf_x := -0.28 if leaf_index == 0 else 0.28
+		var ray_start: Vector3 = wardrobe_body.to_global(Vector3(local_leaf_x, 1.10, 0.66))
+		var ray_end: Vector3 = wardrobe_body.to_global(Vector3(local_leaf_x, 1.10, 0.0))
+		var leaf_query := PhysicsRayQueryParameters3D.create(ray_start, ray_end, 1)
+		var excluded_rids: Array[RID] = [live_player.get_rid(), live_stalker.get_rid()]
+		leaf_query.exclude = excluded_rids
+		var leaf_hit := ward_space.intersect_ray(leaf_query)
+		if leaf_hit.is_empty() or leaf_hit.get("collider") != wardrobe_doors[leaf_index]:
+			push_error("Wardrobe door %d does not physically block the doorway." % leaf_index)
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+
+	# E while aiming at the door opens both leaves only. It must not teleport or push the player.
 	var position_before_exit: Vector3 = live_player.global_position
 	wardrobe_interaction.call("interact", live_player)
 	if bool(live_player.get("is_hidden")):
@@ -337,14 +374,18 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	await create_timer(0.38).timeout
-	for leaf in wardrobe_doors:
-		var leaf_body := leaf as AnimatableBody3D
-		if absf(leaf_body.rotation.y) < deg_to_rad(20.0):
-			push_error("Wardrobe door did not reopen after aimed E.")
+	var open_angles: Array = wardrobe_interaction.get("wardrobe_open_angles")
+	for door_index in range(wardrobe_doors.size()):
+		var leaf_body := wardrobe_doors[door_index] as AnimatableBody3D
+		if absf(leaf_body.rotation.y - float(open_angles[door_index])) > 0.03:
+			push_error("Wardrobe door %d did not reopen for manual exit." % door_index)
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
 			return
-
+	live_stalker.set_physics_process(true)
+	live_player.set("spectator_mode", true)
+	live_player.collision_layer = 0
+	live_player.collision_mask = 0
 
 	# Holding on the exact keyhole displays a proportional ring; lockpicking only unlocks.
 	live_player.set("lockpick_target", keyhole)
