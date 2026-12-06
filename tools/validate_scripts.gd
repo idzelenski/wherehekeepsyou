@@ -259,8 +259,15 @@ func _run_scene_collision_tests() -> void:
 
 
 	# The cell must remain genuinely dim; no broad ambient wash or bright ceiling lamp.
-	var world_environment := game_instance.get_node_or_null("WorldEnvironment") as WorldEnvironment
-	if world_environment == null or world_environment.environment.ambient_light_energy > 0.20:
+	var prison_environments: Array = get_nodes_in_group("prison_world_environment")
+	if prison_environments.size() != 1:
+		push_error("Prison cell must have exactly one tagged WorldEnvironment.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var world_environment := prison_environments[0] as WorldEnvironment
+	print("PRISON_AMBIENT_ENERGY ", world_environment.environment.ambient_light_energy)
+	if world_environment.environment.ambient_light_energy > 0.20:
 		push_error("Prison cell ambient light is too bright for the intended horror mood.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
