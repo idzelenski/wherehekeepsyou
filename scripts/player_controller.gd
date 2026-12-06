@@ -30,6 +30,9 @@ var gravity := 9.8
 var noise_cooldown := 0.0
 var spectator_mode := false
 const SPECTATOR_SPEED := 8.0
+var lockpick_target: Node = null
+var lockpick_hold_time := 0.0
+const LOCKPICK_REQUIRED_TIME := 1.65
 
 func _ready() -> void:
 	_build_player_body()
@@ -80,6 +83,19 @@ func _build_player_body() -> void:
 	camera.add_child(interaction_ray)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		if event.pressed and not spectator_mode and not is_hidden:
+			var target := get_aimed_interactable()
+			if target != null and str(target.get("kind")) == "lockpick":
+				if has_item("lockpick"):
+					lockpick_target = target
+					lockpick_hold_time = 0.0
+					show_hint("Удерживай ПКМ, не отпуская отмычку...")
+				else:
+					show_hint("Нужна отмычка. Проверь четыре ящика.")
+		elif not event.pressed:
+			lockpick_target = null
+			lockpick_hold_time = 0.0
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and (not is_hidden or spectator_mode):
 		rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
 		pitch = clampf(pitch - event.relative.y * MOUSE_SENSITIVITY, deg_to_rad(-83), deg_to_rad(83))
@@ -92,6 +108,17 @@ func _physics_process(delta: float) -> void:
 	if spectator_mode:
 		_process_spectator(delta)
 		return
+	if lockpick_target != null:
+		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or get_aimed_interactable() != lockpick_target or not has_item("lockpick"):
+			lockpick_target = null
+			lockpick_hold_time = 0.0
+		else:
+			lockpick_hold_time += delta
+			if lockpick_hold_time >= LOCKPICK_REQUIRED_TIME:
+				if lockpick_target.has_method("complete_lockpick"):
+					lockpick_target.complete_lockpick(self)
+				lockpick_target = null
+				lockpick_hold_time = 0.0
 
 	if is_hidden:
 		velocity = Vector3.ZERO
@@ -145,6 +172,14 @@ func _toggle_spectator_mode() -> void:
 	is_hidden = false
 	velocity = Vector3.ZERO
 	body_collision.set_deferred("disabled", spectator_mode)
+	collision_layer = 0 if spectator_mode else 1
+	collision_mask = 0 if spectator_mode else 1
+	if spectator_mode:
+		is_hidden = false
+		set_physics_process(true)
+		noise_cooldown = 999999.0
+	else:
+		noise_cooldown = 0.0
 	if is_instance_valid(held_item_anchor):
 		held_item_anchor.visible = not spectator_mode and held_item_id != ""
 	if spectator_mode:
@@ -166,7 +201,7 @@ func _process_spectator(delta: float) -> void:
 	velocity = Vector3.ZERO
 
 func _update_movement_noise(input_vector: Vector2, wants_crouch: bool) -> void:
-	if input_vector.length() < 0.1 or noise_cooldown > 0.0:
+	if spectator_mode or input_vector.length() < 0.1 or noise_cooldown > 0.0:
 		return
 
 	var hearing_radius := 4.8
@@ -406,15 +441,23 @@ func toggle_hiding_spot(spot: Node3D) -> void:
 	if GameState.modifiers.get("locked_hiding", false):
 		show_hint("Это укрытие заблокировано выбранным усложнением.")
 		return
+	var stalker_can_see_entry := false
+	if is_instance_valid(game_manager) and is_instance_valid(game_manager.stalker):
+		stalker_can_see_entry = game_manager.stalker.call("_can_see_target")
+	spot.set_meta("entry_was_seen", stalker_can_see_entry)
 	is_hidden = true
 	hidden_from = spot
 	is_sprinting = false
+	if spot.get("hidden_position") is Vector3:
+		global_position = spot.get("hidden_position")
 	camera.position = Vector3(0, -1.0, 0)
 	if is_instance_valid(held_item_anchor):
 		held_item_anchor.visible = false
 	show_hint("Ты спрятался. Не выходи, пока Смотритель рядом.")
 
 func leave_hiding_spot() -> void:
+	if is_instance_valid(hidden_from) and hidden_from.get("exit_position") is Vector3:
+		global_position = hidden_from.get("exit_position")
 	is_hidden = false
 	hidden_from = null
 	camera.position = Vector3.ZERO
