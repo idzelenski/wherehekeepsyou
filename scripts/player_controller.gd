@@ -129,9 +129,8 @@ func _physics_process(delta: float) -> void:
 	if is_hidden:
 		velocity = Vector3.ZERO
 		if Input.is_action_just_pressed("interact"):
+			# While hidden, only the targeted wardrobe door can release the player.
 			_try_interact()
-			if is_hidden and get_aimed_interactable() == null:
-				leave_hiding_spot()
 			return
 		move_and_slide()
 		_update_held_item_bob(delta)
@@ -251,12 +250,11 @@ func get_aimed_interactable() -> Object:
 	return null
 
 func get_interaction_prompt() -> String:
-	if is_hidden:
-		return "E — выбраться из укрытия"
-
 	var target := get_aimed_interactable()
 	if target != null:
 		return str(target.get_prompt(self))
+	if is_hidden:
+		return "Наведи на дверцу шкафа — E, чтобы выйти"
 	return ""
 
 func add_item(item_id: String, item_title: String) -> void:
