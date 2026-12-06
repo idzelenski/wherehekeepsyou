@@ -297,7 +297,9 @@ func _run_scene_collision_tests() -> void:
 	live_player.set("lockpick_progress", 0.5)
 	game_instance.call("_process", 0.0)
 	var progress_ring := game_instance.get("lockpick_ring") as Control
-	if progress_ring == null or not progress_ring.visible or absf(float(progress_ring.get("progress")) - 0.5) > 0.01:
+	var ring_progress := float(progress_ring.get("progress")) if progress_ring != null else -1.0
+	print("LOCKPICK_RING_DEBUG target=", live_player.get("lockpick_target"), " hidden=", live_player.get("is_hidden"), " ring=", progress_ring, " visible=", progress_ring.visible if progress_ring != null else false, " progress=", ring_progress, " manager_player=", game_instance.get("player"))
+	if progress_ring == null or not progress_ring.visible or absf(ring_progress - 0.5) > 0.01:
 		push_error("Lockpick circular progress ring did not reflect the held-button progress.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
