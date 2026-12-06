@@ -54,3 +54,7 @@ Blind Stalker license: https://creativecommons.org/licenses/by/4.0/
 - `assets/models/haunted_portrait.glb` (Vinish.dev Horror Props, CC BY 4.0)
 - `assets/textures/blood_pool_decal.png` (Free Game 3D Assets, CC0 1.0)
 - `assets/textures/wardrobe_louver_basecolor.png` (Free Game 3D Assets, CC0 1.0)
+
+- **InnerScene — Louvered Utility Door** — imported CC0 leaf geometry with individually modeled angled blades. The leaf is used as the wardrobe center door; one source blade is repositioned to create a real viewing opening at eye height. CC0 1.0.
+  - Source: https://www.innerscene.com/tools/library/3d-parts/louver-louvered-utility-door-7d8616c6
+- `assets/models/louvered_utility_door.glb` (InnerScene louvered utility door, CC0 1.0)
