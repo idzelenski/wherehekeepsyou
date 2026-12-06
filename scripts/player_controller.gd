@@ -485,7 +485,7 @@ func toggle_hiding_spot(spot: Node3D, preserve_position: bool = false) -> void:
 	# so the player can walk inside and cannot clip through the wardrobe shell.
 	wardrobe_entry_clearance_spot = null
 	if body_collision.shape is CapsuleShape3D:
-		(body_collision.shape as CapsuleShape3D).radius = 0.25
+		(body_collision.shape as CapsuleShape3D).radius = 0.18
 	if not preserve_position and spot.get("hidden_position") is Vector3:
 		global_position = spot.get("hidden_position")
 	# Keep the viewpoint at normal eye height so the slits line up naturally.
