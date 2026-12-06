@@ -264,7 +264,7 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 		return
 	var wardrobe_model := packed_wardrobe.instantiate() as Node3D
 	# Keep realistic 2.1 m height while widening the cabinet enough for the player's capsule.
-	wardrobe_model.scale = Vector3(1.45, 1.0, 1.0)
+	wardrobe_model.scale = Vector3(1.45, 1.0, 1.45)
 	wardrobe_root.add_child(wardrobe_model)
 
 	var model_parts := wardrobe_model.find_child("Three door wardrobe - Original Interior Furnishing", true, false) as Node3D
@@ -282,9 +282,9 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 	shell_body.collision_mask = 1
 	shell_body.add_to_group("world_solid")
 	wardrobe_root.add_child(shell_body)
-	_add_collision_shape(shell_body, Vector3(-0.8875 * 1.45, 1.05, 0.0), Vector3(0.04, 2.1, 0.6))
-	_add_collision_shape(shell_body, Vector3(0.8875 * 1.45, 1.05, 0.0), Vector3(0.04, 2.1, 0.6))
-	_add_collision_shape(shell_body, Vector3(0.0, 1.05, -0.292), Vector3(1.76 * 1.45, 2.05, 0.04))
+	_add_collision_shape(shell_body, Vector3(-0.8875 * 1.45, 1.05, 0.0), Vector3(0.04 * 1.45, 2.1, 0.6 * 1.45))
+	_add_collision_shape(shell_body, Vector3(0.8875 * 1.45, 1.05, 0.0), Vector3(0.04 * 1.45, 2.1, 0.6 * 1.45))
+	_add_collision_shape(shell_body, Vector3(0.0, 1.05, -0.292 * 1.45), Vector3(1.76 * 1.45, 2.05, 0.04 * 1.45))
 
 	# Replace the original solid center panel with an imported CC0 louvered leaf.
 	var original_door := model_parts.find_child("Wardrobe door_001", true, false) as Node3D
@@ -293,7 +293,7 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 
 	var door_body := AnimatableBody3D.new()
 	door_body.name = "WardrobeHingedDoor"
-	door_body.position = Vector3(-0.282 * 1.45, 0.0, 0.318)
+	door_body.position = Vector3(-0.282 * 1.45, 0.0, 0.318 * 1.45)
 	door_body.collision_layer = 1
 	door_body.collision_mask = 1
 	door_body.sync_to_physics = true
@@ -325,7 +325,7 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 
 	var door_collision := CollisionShape3D.new()
 	var door_collision_box := BoxShape3D.new()
-	door_collision_box.size = Vector3(0.588 * 1.45, 2.02, 0.06)
+	door_collision_box.size = Vector3(0.588 * 1.45, 2.02, 0.06 * 1.45)
 	door_collision.shape = door_collision_box
 	door_collision.position = Vector3(0.282 * 1.45, 1.05, 0.0)
 	door_body.add_child(door_collision)
@@ -337,7 +337,7 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 	interactable.set("wardrobe_door", door_body)
 	interactable.set("wardrobe_body", wardrobe_root)
 	interactable.set("hidden_position", wardrobe_root.to_global(Vector3(0.0, 0.03, 0.0)))
-	interactable.set("exit_position", wardrobe_root.to_global(Vector3(0.0, 0.03, 0.52)))
+	interactable.set("exit_position", wardrobe_root.to_global(Vector3(0.0, 0.03, 0.52 * 1.45)))
 	wardrobe_root.set_meta("wardrobe_interactable", interactable)
 	wardrobe_root.set_meta("wardrobe_door", door_body)
 
@@ -347,11 +347,11 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 	entry_trigger.collision_layer = 0
 	entry_trigger.collision_mask = 1
 	entry_trigger.monitoring = true
-	entry_trigger.position = Vector3(0.0, 1.0, 0.29)
+	entry_trigger.position = Vector3(0.0, 1.0, 0.29 * 1.45)
 	wardrobe_root.add_child(entry_trigger)
 	var trigger_shape := CollisionShape3D.new()
 	var trigger_box := BoxShape3D.new()
-	trigger_box.size = Vector3(0.78, 1.9, 0.26)
+	trigger_box.size = Vector3(0.78 * 1.45, 1.9, 0.26 * 1.45)
 	trigger_shape.shape = trigger_box
 	entry_trigger.add_child(trigger_shape)
 	entry_trigger.body_entered.connect(_on_wardrobe_entry_body_entered.bind(interactable))
