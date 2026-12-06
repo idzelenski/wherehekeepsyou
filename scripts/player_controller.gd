@@ -464,7 +464,7 @@ func _update_wardrobe_entry_clearance() -> void:
 	var local_position: Vector3 = wardrobe_body.to_local(global_position)
 	# Keep the narrow capsule while approaching/inside the open cabinet; restore it only after
 	# walking well clear of the doorway or moving away around the side.
-	if local_position.z > 1.8 or absf(local_position.x) > 0.85:
+	if local_position.z > 1.30 or absf(local_position.x) > 0.85:
 		set_wardrobe_entry_clearance(wardrobe_entry_clearance_spot, false)
 
 func toggle_hiding_spot(spot: Node3D, preserve_position: bool = false) -> void:
@@ -483,9 +483,10 @@ func toggle_hiding_spot(spot: Node3D, preserve_position: bool = false) -> void:
 	is_sprinting = false
 	# A narrow cabinet requires a smaller capsule radius, but the body remains physical
 	# so the player can walk inside and cannot clip through the wardrobe shell.
-	wardrobe_entry_clearance_spot = null
+	var is_wardrobe_spot := spot.get("wardrobe_body") is Node3D
+	wardrobe_entry_clearance_spot = spot if is_wardrobe_spot else null
 	if body_collision.shape is CapsuleShape3D:
-		(body_collision.shape as CapsuleShape3D).radius = 0.18
+		(body_collision.shape as CapsuleShape3D).radius = 0.18 if is_wardrobe_spot else 0.36
 	if not preserve_position and spot.get("hidden_position") is Vector3:
 		global_position = spot.get("hidden_position")
 	# Keep the viewpoint at normal eye height so the slits line up naturally.
@@ -495,13 +496,15 @@ func toggle_hiding_spot(spot: Node3D, preserve_position: bool = false) -> void:
 	show_hint("Ты спрятался. Не выходи, пока Смотритель рядом.")
 
 func leave_hiding_spot() -> void:
-	# Opening the wardrobe door only releases the hiding state. The player remains
-	# exactly where they are and must physically walk out through the opening.
+	# Opening the wardrobe door only releases the hiding state. Keep the narrow physical
+	# capsule until the player has actually walked clear of the cabinet.
+	var previous_spot := hidden_from
 	is_hidden = false
 	hidden_from = null
-	wardrobe_entry_clearance_spot = null
+	var still_in_wardrobe := is_instance_valid(previous_spot) and previous_spot.get("wardrobe_body") is Node3D
+	wardrobe_entry_clearance_spot = previous_spot if still_in_wardrobe else null
 	if body_collision.shape is CapsuleShape3D:
-		(body_collision.shape as CapsuleShape3D).radius = 0.36
+		(body_collision.shape as CapsuleShape3D).radius = 0.18 if still_in_wardrobe else 0.36
 	camera.position = Vector3.ZERO
 	if held_item_id != "" and is_instance_valid(held_item_anchor):
 		held_item_anchor.visible = true
