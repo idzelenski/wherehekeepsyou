@@ -37,19 +37,21 @@ func _initialize() -> void:
 	if not _test_item_layouts():
 		quit(1)
 		return
-	if not _test_stalker_hearing():
-		quit(1)
-		return
-
 	print("All GDScript files loaded; interaction, 81 solvable layouts and Stalker hearing tests passed.")
 	call_deferred("_run_scene_collision_tests")
 
 func _cleanup_collision_test(test_body: Node, game_instance: Node) -> void:
-	test_body.queue_free()
-	game_instance.queue_free()
-	await process_frame
+	if is_instance_valid(test_body):
+		test_body.free()
+	if is_instance_valid(game_instance):
+		game_instance.free()
+	await physics_frame
 
 func _run_scene_collision_tests() -> void:
+	await process_frame
+	if not _test_stalker_hearing():
+		quit(1)
+		return
 	var game_scene := load("res://scenes/game.tscn") as PackedScene
 	if game_scene == null:
 		push_error("Could not load gameplay scene for collision tests.")
@@ -257,22 +259,18 @@ func _test_item_layouts() -> bool:
 
 func _test_stalker_hearing() -> bool:
 	var stalker_script: Script = load("res://scripts/stalker.gd")
+	var test_target := Node3D.new()
 	var test_stalker: Node = stalker_script.new()
 	test_stalker.set("base_speed", 3.0)
 	root.add_child(test_stalker)
-	# Set a lightweight target after _ready so the deferred navigation setup safely skips.
-	test_stalker.set("target", PromptTestPlayer.new())
+	root.add_child(test_target)
+	test_stalker.set("target", test_target)
 	test_stalker.call("hear_noise", Vector3(3.0, 0.0, 4.0), 8.0)
-	if str(test_stalker.get("state")) != "search":
-		push_error("Stalker did not enter search state after hearing a noise.")
-		test_stalker.set("target", null)
-		test_stalker.queue_free()
-		return false
-	if test_stalker.get("last_known_position") != Vector3(3.0, 0.0, 4.0):
-		push_error("Stalker did not store the noise position.")
-		test_stalker.set("target", null)
-		test_stalker.queue_free()
-		return false
-	test_stalker.set("target", null)
-	test_stalker.queue_free()
-	return true
+	var passed := str(test_stalker.get("state")) == "search"
+	passed = passed and test_stalker.get("last_known_position") == Vector3(3.0, 0.0, 4.0)
+	if not passed:
+		push_error("Stalker did not store and investigate the heard noise position.")
+	# Free immediately before the deferred navigation callback can run.
+	test_stalker.free()
+	test_target.free()
+	return passed
