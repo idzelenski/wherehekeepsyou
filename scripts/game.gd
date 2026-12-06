@@ -442,7 +442,7 @@ func _create_prison_drawers(position: Vector3) -> void:
 		var area := Area3D.new()
 		area.set_script(INTERACTABLE_SCRIPT)
 		area.name = "DrawerInteraction%d" % index
-		area.position = Vector3(0.0, drawer_heights[index], 0.29)
+		area.position = Vector3(0.0, drawer_heights[index], 0.239)
 		area.collision_layer = 2
 		area.collision_mask = 0
 		area.set("kind", "drawer")
@@ -455,7 +455,7 @@ func _create_prison_drawers(position: Vector3) -> void:
 		pivot.add_child(area)
 		var drawer_target := CollisionShape3D.new()
 		var drawer_target_box := BoxShape3D.new()
-		drawer_target_box.size = Vector3(0.62, 0.205, 0.16)
+		drawer_target_box.size = Vector3(0.56, 0.14, 0.12)
 		drawer_target.shape = drawer_target_box
 		area.add_child(drawer_target)
 
@@ -477,8 +477,9 @@ func _add_blood_decal(decal_name: String, center: Vector3, decal_size: Vector2) 
 	decal.rotation.x = -PI * 0.5
 	var decal_material := StandardMaterial3D.new()
 	decal_material.albedo_texture = texture
+	decal_material.albedo_color = Color("#1b0306")
+	decal_material.roughness = 1.0
 	decal_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	decal_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	decal_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	decal.material_override = decal_material
 	add_child(decal)
@@ -487,10 +488,10 @@ func _create_cell_ceiling_light() -> void:
 	_add_visual_model(self, MODEL_WALL_LAMP, Vector3(0.0, 2.92, 0.0), 1.25, Vector3.ZERO, PI)
 	var light := OmniLight3D.new()
 	light.position = Vector3(0.0, 2.78, 0.0)
-	light.light_color = Color("#b2a47e")
-	light.light_energy = 0.42
-	light.omni_range = 5.5
-	light.shadow_enabled = false
+	light.light_color = Color("#8e856c")
+	light.light_energy = 0.24
+	light.omni_range = 4.4
+	light.shadow_enabled = true
 	add_child(light)
 	world_lights.append(light)
 
