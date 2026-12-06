@@ -151,14 +151,14 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var chest_model := game_instance.get_node_or_null("FourRandomizedDrawers") as StaticBody3D
-	if chest_model == null or chest_model.get_node_or_null("CollisionShape3D") == null:
+	if chest_model == null or chest_model.find_children("*", "CollisionShape3D", true, false).is_empty():
 		push_error("Imported drawer chest has no physical body collision.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	if wardrobe_interaction.get("wardrobe_door") is AnimatableBody3D:
 		var wardrobe_leaf := wardrobe_interaction.get("wardrobe_door") as AnimatableBody3D
-		if wardrobe_leaf.get_node_or_null("CollisionShape3D") == null:
+		if wardrobe_leaf.find_children("*", "CollisionShape3D", true, false).is_empty():
 			push_error("Wardrobe door leaf has no collision shape.")
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
