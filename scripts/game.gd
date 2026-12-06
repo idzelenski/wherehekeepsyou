@@ -274,6 +274,7 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 	handle.material_override = brass_material()
 	door_pivot.add_child(handle)
 	var area := _create_interactable("wardrobe", position + Vector3(-0.95, 1.0, 0.0), Vector3(0.7, 1.8, 0.85), "Шкаф")
+	area.add_to_group("hiding_wardrobe")
 	area.set("wardrobe_door", door_pivot)
 	area.set("wardrobe_body", wardrobe)
 	area.set("hidden_position", position + Vector3(0.0, 0.0, -0.05))
@@ -405,11 +406,18 @@ func _build_materials_from_textures() -> void:
 		mat_ceiling.normal_enabled = wall_normal != null
 		mat_ceiling.uv1_triplanar = true
 		mat_ceiling.uv1_scale = Vector3(0.9, 0.9, 0.9)
+	var cell_floor_tex := load("res://assets/textures/cell_floor_color.jpg") as Texture2D
+	var cell_floor_normal := load("res://assets/textures/cell_floor_normal.jpg") as Texture2D
+	if cell_floor_tex != null:
+		mat_floor.albedo_texture = cell_floor_tex
+		mat_floor.albedo_color = Color(0.62, 0.63, 0.58)
+		mat_floor.normal_texture = cell_floor_normal
+		mat_floor.normal_enabled = cell_floor_normal != null
+	elif concrete_tex != null:
+		mat_floor.albedo_texture = concrete_tex
+		mat_floor.normal_texture = concrete_normal
+		mat_floor.normal_enabled = concrete_normal != null
 	if floor_tex != null:
-		mat_floor.albedo_texture = floor_tex
-		mat_floor.albedo_color = Color(0.66, 0.60, 0.50)
-		mat_floor.normal_texture = floor_normal
-		mat_floor.normal_enabled = floor_normal != null
 		mat_floor.uv1_triplanar = true
 		mat_floor.uv1_scale = Vector3(0.62, 0.62, 0.62)
 		mat_wood.albedo_texture = floor_tex
@@ -1159,6 +1167,7 @@ func _spawn_stalker() -> void:
 	stalker.name = "TheCaretaker"
 	stalker.set_script(STALKER_SCRIPT)
 	stalker.position = Vector3(0.0, 0.02, -1.6)
+	stalker.set("patrol_points", [Vector3(-1.0, 0.0, -1.1), Vector3(1.0, 0.0, -1.1), Vector3(0.0, 0.0, 1.2)])
 	add_child(stalker)
 	stalker.set("target", player)
 	stalker.set("game_manager", self)
@@ -1260,7 +1269,7 @@ func _build_hud() -> void:
 	root.add_child(stamina_bar)
 	var controls := _hud_label(root, Vector2(24, -34), Vector2(900, 24), 12, Color("#71877b"))
 	controls.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	controls.text = "WASD — движение   Shift — бег   Ctrl — присесть   X — фонарь   F — спектатор   E — действие   Q — выбросить   Esc — пауза"
+	controls.text = "WASD — движение   Shift — бег   Ctrl — присесть   X — фонарь   F — спектатор   E — шкаф / ящики   ПКМ удерживать на скважине — отмычка   Esc — пауза"
 
 	_build_overlay(layer)
 
@@ -1351,33 +1360,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _update_objective() -> void:
-	if player == null:
+	if player == null or objective_label == null:
 		return
-	var main_objective := ""
-	if exit_powered:
-		main_objective = "ЦЕЛЬ: Доберись до главного выхода."
-	elif player.has_item("fuse"):
-		main_objective = "ЦЕЛЬ: Установи предохранитель в щиток справа."
-	elif player.has_item("key"):
-		main_objective = "ЦЕЛЬ: Открой кладовую слева и найди предохранитель."
+	if player.has_item("lockpick"):
+		objective_label.text = "ЦЕЛЬ: Найди скважину на двери и удерживай ПКМ с отмычкой."
+	elif get_tree().get_nodes_in_group("world_item").size() > 0:
+		objective_label.text = "ЦЕЛЬ: Обыщи четыре выдвижных ящика. В одном спрятана отмычка."
 	else:
-		main_objective = "ЦЕЛЬ: Найди старый ключ в начальной зоне комплекса."
-
-	var archive_objective := ""
-	if player.has_item("archive_file"):
-		archive_objective = "АРХИВ: Дело №17 найдено."
-	elif archive_vault_open:
-		archive_objective = "АРХИВ: Забери документы из внутреннего хранилища."
-	elif player.has_item("archive_fuse"):
-		archive_objective = "АРХИВ: Открой дверь внутреннего хранилища."
-	elif archive_access_unlocked:
-		archive_objective = "АРХИВ: Найди резервный предохранитель в боковом крыле."
-	elif player.has_item("archive_pass"):
-		archive_objective = "АРХИВ: Пропуск найден. Открой боковую дверь в коридоре."
-	else:
-		archive_objective = "АРХИВ: Дополнительно — найди пропуск в кладовой."
-
-	objective_label.text = main_objective + "\n" + archive_objective
+		objective_label.text = "ЦЕЛЬ: Найди отмычку в одном из четырёх ящиков."
 
 func _on_item_collected(_item_id: String, item_title: String) -> void:
 	_update_objective()
