@@ -698,7 +698,6 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	# balancing on the key's tiny tip physically unstable, so it settles flat.
 	var body := RigidBody3D.new()
 	body.name = "DroppedItemPhysics"
-	body.global_position = start_position
 	body.collision_layer = 1
 	body.collision_mask = 1
 	body.mass = 0.28 if area.get("item_id") == "key" else 0.42
