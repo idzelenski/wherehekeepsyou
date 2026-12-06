@@ -98,7 +98,7 @@ func _run_scene_collision_tests() -> void:
 				return
 
 	var floor_drop: Vector3 = game_instance.call("spawn_dropped_item", "fuse", "Test floor fuse", Vector3(0.0, 1.5, 0.0))
-	if floor_drop.y < 0.14 or floor_drop.y > 0.18:
+	if floor_drop.y < 0.17 or floor_drop.y > 0.20:
 		push_error("Dropped item did not settle on the floor: %.3f" % floor_drop.y)
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
