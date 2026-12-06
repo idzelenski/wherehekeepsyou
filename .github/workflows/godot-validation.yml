@@ -26,10 +26,12 @@ jobs:
           test -s assets/models/blind_stalker.glb
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/models/blind_stalker.glb
-          if ! git diff --cached --quiet; then
-            git commit -m "Add licensed Blind Stalker model"
-            git push origin HEAD:main
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+            git add assets/models/blind_stalker.glb
+            if ! git diff --cached --quiet; then
+              git commit -m "Add licensed Blind Stalker model"
+              git push origin HEAD:main
+            fi
           fi
 
       - name: Download Godot 4.7.2
