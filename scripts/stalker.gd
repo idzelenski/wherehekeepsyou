@@ -311,7 +311,7 @@ func _physics_process(delta: float) -> void:
 			game_manager.on_player_caught()
 
 func _can_see_target() -> bool:
-	if target == null or bool(target.get("spectator_mode")) or target.is_hidden:
+	if target == null or (target.has_method("is_spectator") and target.is_spectator()) or target.is_hidden:
 		return false
 	var from := global_position + Vector3(0, 1.55, 0)
 	var to: Vector3 = target.global_position + Vector3(0, 1.35, 0)
