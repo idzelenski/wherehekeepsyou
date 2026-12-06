@@ -250,7 +250,7 @@ func _run_scene_collision_tests() -> void:
 	storage_blocker = null
 	storage_door = null
 	await _cleanup_collision_test(test_body, game_instance)
-	print("Runtime collision tests passed: all five closed doors block the player; the opened door clears the doorway but its rotated leaf remains solid.")
+	print("Runtime collision tests passed: all seven closed doors block the player; the opened door clears the doorway but its rotated leaf remains solid.")
 	quit(0)
 
 func _find_door_area(door_title: String) -> Area3D:
