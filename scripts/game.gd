@@ -463,9 +463,9 @@ func _build_multi_floor_extension() -> void:
 	# The extension links to the east side of the isolation block.
 	# Ground slab is split around the two stairwells so the ramps are physically traversable.
 	_add_static_box("EastWingGroundFloorWest", Vector3(32.3, -0.18, 0.0), Vector3(20.2, 0.36, 18.0), mat_floor)
-	_add_static_box("EastWingGroundFloorEast", Vector3(48.15, -0.18, 0.0), Vector3(1.7, 0.36, 18.0), mat_floor)
+	_add_static_box("EastWingGroundFloorEast", Vector3(48.3, -0.18, 0.0), Vector3(1.4, 0.36, 18.0), mat_floor)
 	_add_static_box("EastWingGroundFloorMiddleNorth", Vector3(45.0, -0.18, -5.7), Vector3(5.2, 0.36, 6.6), mat_floor)
-	_add_static_box("EastWingGroundFloorMiddleCenter", Vector3(45.0, -0.18, 0.0), Vector3(5.2, 0.36, 8.0), mat_floor)
+	_add_static_box("EastWingGroundFloorMiddleCenter", Vector3(45.0, -0.18, 0.0), Vector3(5.2, 0.36, 4.8), mat_floor)
 	_add_static_box("EastWingNorthWall", Vector3(35.6, 1.5, -9.0), Vector3(26.8, 3.0, 0.25), mat_wall)
 	_add_static_box("EastWingSouthWall", Vector3(35.6, 1.5, 9.0), Vector3(26.8, 3.0, 0.25), mat_wall)
 	_add_static_box("EastWingEastWall", Vector3(49.0, 1.5, 0.0), Vector3(0.25, 3.0, 18.0), mat_wall)
@@ -533,9 +533,9 @@ func _build_multi_floor_extension() -> void:
 
 	# Walkable stair ramps connect the three levels. Collision and visual treads
 	# are separate; the ramps are intentionally broad enough for the player.
-	_add_stair_ramp("StairsToUpper", Vector3(45.0, 1.65, 5.7), 5.2, 3.2, 0.22, -atan(3.3 / 5.2))
-	_add_stair_ramp("StairsToBasement", Vector3(45.0, -1.65, -5.7), 5.2, 3.2, 0.22, atan(3.3 / 5.2))
-	_add_stair_ramp("AtticStairs", Vector3(44.5, 5.0, 5.7), 4.0, 2.6, 0.2, -atan(3.0 / 4.0))
+	_add_stair_ramp("StairsToUpper", Vector3(45.0, 1.65, 5.7), 5.2, 3.2, 0.22, atan(3.3 / 5.2))
+	_add_stair_ramp("StairsToBasement", Vector3(45.0, -1.65, -5.7), 5.2, 3.2, 0.22, -atan(3.3 / 5.2))
+	_add_stair_ramp("AtticStairs", Vector3(44.5, 5.0, 5.7), 4.0, 2.6, 0.2, atan(3.0 / 4.0))
 	# Attic is a third level, connected from the upper landing.
 	_add_static_box("AtticFloor", Vector3(44.0, 6.65, 0.0), Vector3(9.0, 0.35, 8.0), mat_floor)
 	_add_static_box("AtticCeiling", Vector3(44.0, 9.7, 0.0), Vector3(9.0, 0.25, 8.0), mat_ceiling)
