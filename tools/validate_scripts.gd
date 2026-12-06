@@ -140,7 +140,7 @@ func _run_scene_collision_tests() -> void:
 		return
 	var thrown_key_body := thrown_key_area[0].get_parent() as RigidBody3D
 	await create_timer(2.0).timeout
-	if thrown_key_body.global_position.y > 0.28 or thrown_key_body.angular_velocity.length() > 0.7:
+	if thrown_key_body.global_position.y > 0.28 or thrown_key_body.angular_velocity.length() > 0.01 or not thrown_key_body.lock_rotation:
 		push_error("Thrown key did not settle naturally on the floor.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -176,6 +176,27 @@ func _run_scene_collision_tests() -> void:
 		return
 	if live_player.global_position.distance_to(Vector3(0.0, 0.03, 15.8)) > 0.2:
 		push_error("Player did not start in the entrance hall.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	if game_instance.get_node_or_null("EastWingGroundFloorWest") == null or game_instance.get_node_or_null("UpperFloorSlabWest") == null or game_instance.get_node_or_null("BasementFloor") == null or game_instance.get_node_or_null("AtticFloor") == null:
+		push_error("The multi-floor corridor wing is incomplete.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	if game_instance.get_node_or_null("StairsToUpper") == null or game_instance.get_node_or_null("StairsToBasement") == null or game_instance.get_node_or_null("AtticStairs") == null:
+		push_error("One or more vertical stair connections are missing.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	if not InputMap.has_action("flashlight") or not InputMap.has_action("spectator"):
+		push_error("Flashlight or spectator test input action is missing.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var player_script := load("res://scripts/player_controller.gd") as Script
+	if player_script == null:
+		push_error("Player controller script failed to load.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
