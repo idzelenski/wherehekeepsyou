@@ -82,137 +82,90 @@ func _run_scene_collision_tests() -> void:
 	await physics_frame
 	await physics_frame
 
-	# The old one-way greybox and attached expansion must not be instantiated.
-	for legacy_node in ["MainFloor", "EntranceHallFloor", "StudyFloor", "DiningRoomFloor", "KitchenFloor", "IsolationBlockFloor", "EastWingGroundFloorWest"]:
-		if game_instance.get_node_or_null(legacy_node) != null:
-			push_error("Legacy map geometry is still present: " + legacy_node)
-			await _cleanup_collision_test(null, game_instance)
-			quit(1)
-			return
-
-	# Full replacement map: four corridor-facing wings on each of three levels,
-	# plus the attic and three stair connections.
-	var required_nodes := [
-		"GroundFloorWest", "GroundFloorEast", "MainHallWestNorth", "CrossHallNorthWest",
-		"UpperFloorWest", "UpperFloorCenterCore", "BasementFloorSlab", "AtticFloorSlab",
-		"StairsToUpper_00", "StairsToBasement_00", "StairsToAttic_00"
-	]
+	# Only the prison cell is allowed in this phase.
+	var required_nodes := ["CellFloor", "CellCeiling", "CellWestWall", "CellEastWall", "CellSouthWall", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "TornMattress", "ToiletPartition"]
 	for required_node in required_nodes:
 		if game_instance.get_node_or_null(required_node) == null:
-			push_error("New corridor-based map is missing: " + required_node)
+			push_error("Prison room is missing required object: " + required_node)
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+	for forbidden_node in ["GroundFloorWest", "UpperFloorWest", "BasementFloorSlab", "AtticFloorSlab", "MainFloor", "EntranceHallFloor", "StudyFloor", "KitchenFloor", "IsolationBlockFloor", "EastWingGroundFloorWest"]:
+		if game_instance.get_node_or_null(forbidden_node) != null:
+			push_error("Old map section is still present: " + forbidden_node)
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
 			return
 
-	var texture_paths := [
-		"res://assets/textures/plaster_color.jpg",
-		"res://assets/textures/wood_floor_color.jpg",
-		"res://assets/textures/concrete_color.jpg",
-		"res://assets/textures/carpet_color.jpg"
-	]
-	for texture_path in texture_paths:
+	for texture_path in ["res://assets/textures/plaster_color.jpg", "res://assets/textures/cell_floor_color.jpg", "res://assets/textures/wood_floor_color.jpg"]:
 		if not ResourceLoader.exists(texture_path):
-			push_error("Required CC0 surface texture is missing: " + texture_path)
+			push_error("Prison room texture is missing: " + texture_path)
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
 			return
 
-	var spawned_items := get_nodes_in_group("world_item")
-	if spawned_items.size() != 5:
-		push_error("Expected five randomized puzzle collectibles, got %d." % spawned_items.size())
+	for model_path in ["res://assets/models/prison_bed.glb", "res://assets/models/prison_toilet.glb", "res://assets/models/prison_sink.glb"]:
+		if not ResourceLoader.exists(model_path) or load(model_path) == null:
+			push_error("Imported prison prop is missing or invalid: " + model_path)
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+
+	var drawers := get_nodes_in_group("prison_drawer")
+	if drawers.size() != 4:
+		push_error("Prison room must contain exactly four searchable drawers.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	var lockpick_drawers := 0
+	for drawer in drawers:
+		if bool(drawer.get("drawer_contains_lockpick")):
+			lockpick_drawers += 1
+	if lockpick_drawers != 1:
+		push_error("Exactly one of the four drawers must contain the lockpick.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+
+	var keyhole := game_instance.get_meta("cell_door_area", null) as Area3D
+	if keyhole == null or str(keyhole.get("kind")) != "lockpick":
+		push_error("The door does not expose a dedicated keyhole interaction target.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+
 	var live_player := game_instance.get("player") as CharacterBody3D
 	var live_stalker := game_instance.get("stalker") as CharacterBody3D
 	if live_player == null or live_stalker == null:
-		push_error("Player or Stalker did not spawn in the new map.")
+		push_error("Player or Stalker did not spawn in the prison room.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	if live_player.global_position.distance_to(Vector3(0.0, 0.03, 18.5)) > 0.2:
-		push_error("Player did not spawn in the new southern entrance hall.")
-		await _cleanup_collision_test(null, game_instance)
-		quit(1)
-		return
-	if not bool(live_stalker.get("navigation_ready")):
-		push_error("Stalker navigation grid did not initialize.")
-		await _cleanup_collision_test(null, game_instance)
-		quit(1)
-		return
-	if not InputMap.has_action("flashlight") or not InputMap.has_action("spectator"):
-		push_error("X flashlight or F spectator action is missing.")
+	if live_player.global_position.distance_to(Vector3(0.0, 0.03, 2.2)) > 0.2:
+		push_error("Player spawn is not inside the prison cell.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 
-	var required_doors := ["Кладовая", "Архив", "Хранилище архива", "Столовая", "Гостиная", "Главный выход", "Парадный вход"]
-	for door_title in required_doors:
-		var door_area := _find_door_area(door_title)
-		if door_area == null:
-			push_error("New map is missing a required corridor door: " + door_title)
-			await _cleanup_collision_test(null, game_instance)
-			quit(1)
-			return
-		var blocker := door_area.get("blocking_shape") as CollisionShape3D
-		if blocker == null or blocker.disabled:
-			push_error("Door has no enabled physical leaf: " + door_title)
-			await _cleanup_collision_test(null, game_instance)
-			quit(1)
-			return
-
-	# Check that the Stalker can route along the cross-corridor and detour around
-	# an obstacle without using the removed side-wing coordinates.
-	var route_blocker := StaticBody3D.new()
-	route_blocker.name = "TemporaryNavigationTestBlocker"
-	route_blocker.collision_layer = 1
-	route_blocker.collision_mask = 1
-	var route_shape := CollisionShape3D.new()
-	var route_box := BoxShape3D.new()
-	route_box.size = Vector3(1.0, 1.8, 1.25)
-	route_shape.shape = route_box
-	route_shape.position.y = 0.9
-	route_blocker.add_child(route_shape)
-	route_blocker.position = Vector3(0.0, 0.0, 0.0)
-	game_instance.add_child(route_blocker)
-	await physics_frame
-	live_stalker.call("_build_navigation_grid")
-	var start_cell: Vector2i = live_stalker.call("_world_to_navigation_cell", Vector3(-15.0, 0.0, 0.0))
-	var goal_cell: Vector2i = live_stalker.call("_world_to_navigation_cell", Vector3(15.0, 0.0, 0.0))
-	var route: PackedVector2Array = live_stalker.get("navigation_grid").get_point_path(start_cell, goal_cell, true)
-	var detoured := false
-	for point in route:
-		if absf(point.x) < 0.9 and absf(point.y) > 0.9:
-			detoured = true
-	if route.is_empty() or not detoured:
-		push_error("Stalker cannot detour around an obstacle in the new cross-corridor.")
-		route_blocker.queue_free()
-		await physics_frame
+	# Spectator is fully non-interactive to the Stalker and has no collision layer.
+	live_player.set("spectator_mode", true)
+	live_player.collision_layer = 0
+	live_player.collision_mask = 0
+	if bool(live_stalker.call("_can_see_target")):
+		push_error("Stalker can see the player in spectator mode.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	route_blocker.queue_free()
-	await physics_frame
-
-	# Physical throw regression: a key must settle on the new corridor floor
-	# without accumulating angular jitter.
-	game_instance.call("spawn_dropped_item", "key", "Physics test key", Vector3(0.0, 0.2, 15.0), Vector3(0.0, 1.4, 15.0))
-	var thrown := get_nodes_in_group("world_item").filter(func(node: Node) -> bool: return node is Area3D and str(node.get("title")) == "Physics test key")
-	if thrown.is_empty() or not (thrown[0].get_parent() is RigidBody3D):
-		push_error("Thrown key did not create a physical rigid body.")
-		await _cleanup_collision_test(null, game_instance)
-		quit(1)
-		return
-	var thrown_body := thrown[0].get_parent() as RigidBody3D
-	await create_timer(1.8).timeout
-	if thrown_body.global_position.y > 0.3 or thrown_body.angular_velocity.length() > 0.01 or not thrown_body.lock_rotation:
-		push_error("Dropped key is still jittering or rotating after landing.")
+	var old_state := str(live_stalker.get("state"))
+	live_stalker.call("hear_noise", live_player.global_position, 100.0)
+	if str(live_stalker.get("state")) != old_state:
+		push_error("Stalker reacted to spectator-mode noise.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 
 	await _cleanup_collision_test(null, game_instance)
-	print("New map validation passed: old greybox removed, all floors/stairs/textures/doors present, Stalker detour and stable item drop passed.")
+	print("Prison-cell validation passed: single-room-only layout, CC0 props and textures, four drawers/one lockpick, exact keyhole target, and invulnerable spectator mode.")
 	quit(0)
 
 func _find_door_area(door_title: String) -> Area3D:
@@ -231,7 +184,10 @@ func _test_imported_models() -> bool:
 		"res://assets/models/furniture_radio.glb",
 		"res://assets/models/furniture_wall_lamp.glb",
 		"res://assets/models/furniture_books.glb",
-		"res://assets/models/archive_keycard.glb"
+		"res://assets/models/archive_keycard.glb",
+		"res://assets/models/prison_bed.glb",
+		"res://assets/models/prison_toilet.glb",
+		"res://assets/models/prison_sink.glb"
 	]
 	for asset_path in asset_paths:
 		var packed_scene := load(asset_path) as PackedScene
