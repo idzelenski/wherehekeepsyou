@@ -433,8 +433,6 @@ func _test_held_item_handling() -> bool:
 		push_error("Replaced held item did not receive a hand-height throw origin.")
 		test_player.free()
 		return false
-		test_player.free()
-		return false
 	if noises.size() != 1 or float(noises[0].get("radius", 0.0)) < 7.5:
 		push_error("Replacing the held item did not emit a detectable drop noise.")
 		test_player.free()
