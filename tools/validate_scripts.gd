@@ -40,6 +40,13 @@ func _initialize() -> void:
 
 func _test_interaction_prompts() -> bool:
 	var interactable_script: Script = load("res://scripts/interactable.gd")
+	var game_state_node: Node = root.get_node_or_null("GameState")
+	if game_state_node == null:
+		var game_state_script: Script = load("res://scripts/game_state.gd")
+		game_state_node = game_state_script.new()
+		game_state_node.name = "GameState"
+		root.add_child(game_state_node)
+
 	var test_player := PromptTestPlayer.new()
 
 	var item: Node = interactable_script.new()
@@ -82,15 +89,16 @@ func _test_interaction_prompts() -> bool:
 	var hiding_spot: Node = interactable_script.new()
 	hiding_spot.set("kind", "hide")
 	hiding_spot.set("title", "Шкаф")
-	GameState.modifiers["locked_hiding"] = false
+	var modifiers: Dictionary = game_state_node.get("modifiers")
+	modifiers["locked_hiding"] = false
 	if str(hiding_spot.call("get_prompt", test_player)) != "E — спрятаться: Шкаф":
 		push_error("Hiding spot prompt test failed.")
 		return false
-	GameState.modifiers["locked_hiding"] = true
+	modifiers["locked_hiding"] = true
 	if str(hiding_spot.call("get_prompt", test_player)) != "Укрытие недоступно":
 		push_error("Locked hiding prompt test failed.")
 		return false
-	GameState.modifiers["locked_hiding"] = false
+	modifiers["locked_hiding"] = false
 
 	var exit_area: Node = interactable_script.new()
 	exit_area.set("kind", "exit")
