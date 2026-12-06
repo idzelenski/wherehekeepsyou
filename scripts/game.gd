@@ -189,7 +189,7 @@ func _build_prison_cell() -> void:
 		add_child(sink_body)
 		_add_collision_shape(sink_body, Vector3.ZERO, Vector3(0.34, 0.58, 0.31))
 
-	_create_prison_wardrobe(Vector3(4.42, 0.0, 0.45))
+	_create_prison_wardrobe(Vector3(4.47, 0.0, 0.45))
 	_create_prison_drawers(Vector3(-4.62, 0.0, 2.72))
 
 	# Darkened externally sourced blood decal and an imported disturbing portrait.
