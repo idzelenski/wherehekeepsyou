@@ -12,9 +12,9 @@
 Single-player survival horror от первого лица. Игрок исследует заброшенный загородный комплекс, решает цепочки предметных головоломок и скрывается от Смотрителя. Позднее планируется кооператив на двух игроков, дополнительные зоны, второй антагонист в отдельной зоне и несколько концовок.
 
 ## Current implementation
-- The playable map now includes an entrance hall south of the original lobby, a connected private study to its east, a dining room and kitchen to its west, a covered porch and fenced exterior approach beyond the front door, plus the isolation block east of the original corridor. The study has a working door, a desk/chair arrangement, bookcase, portraits, worn rug and blood stains. The dining room connects to the foyer and kitchen through working doors and uses a table, four chairs and wall sideboard; the kitchen has counters, island, fridge, stove and sink. The entrance hall has a runner, bench, console, wall portraits and localized stains; the lobby and archive have worn carpets and framed portraits, and the archive and one isolation cell contain localized blood traces; the exterior door opens onto an actual porch and path instead of empty space. The isolation block has three cell rooms and working cell doors.\n- The player now starts in the entrance hall, which connects to the original lobby through the vestibule door and to the study through a second interior door. The Stalker navigation grid now extends south far enough to pathfind into the entrance hall and study.
+- The playable map includes the entrance hall, study, dining room, kitchen, archive, isolation cells and a new connected east wing. The east wing is arranged around a long corridor with branching rooms, rather than a chain of room-to-room connections. It adds an upper level with bedrooms, bathroom and locked room; a basement with generator, boiler, workshop and archive rooms; and an attic. Wide stair ramps connect the levels, with floor openings around the stairwells. The study has a working door, a desk/chair arrangement, bookcase, portraits, worn rug and blood stains. The dining room connects to the foyer and kitchen through working doors and uses a table, four chairs and wall sideboard; the kitchen has counters, island, fridge, stove and sink. The entrance hall has a runner, bench, console, wall portraits and localized stains; the lobby and archive have worn carpets and framed portraits, and the archive and one isolation cell contain localized blood traces; the exterior door opens onto an actual porch and path instead of empty space. The isolation block has three cell rooms and working cell doors.\n- The player now starts in the entrance hall, which connects to the original lobby through the vestibule door and to the study through a second interior door. The Stalker navigation grid now extends south far enough to pathfind into the entrance hall and study.
 - The Stalker uses the ready-made Blind Stalker model (vinish.dev, CC BY 4.0) with its supplied Idle, Walk, Run, Attack, Roar and Die animations; attribution is listed in `ASSET_CREDITS.md`.
-- Dropped and replaced held items use rigid-body physics from hand height. Keys use a wide, thin collision shape, high angular damping and low-bounce material to prevent unrealistic tip-balancing; all dropped items settle through physics rather than a scripted end-of-flight flip. The one-item hand slot remains in place, including for keys.
+- Dropped and replaced held items use rigid-body physics from hand height. Rotation is locked during the short throw/settle phase, continuous collision detection is enabled, and the player/Stalker are excluded from dropped-item collisions to prevent jitter when an object spawns near the hand. Low-bounce materials and item-specific colliders remain in use. The one-item hand slot remains in place, including for keys.
 - Doors use offset hinge pivots and AnimatableBody3D bodies synchronized with physics; their visible mesh and physical blocker rotate together around the side edge. Door swings are eased over 0.72 seconds; interaction is locked while a door is moving.
 - Door blockers are padded across the full wall thickness and opening width; static wall collision is slightly larger than the render mesh, and the player capsule uses a larger safe margin to avoid clipping.
 - Opening a door no longer disables its collider: the AnimatableBody3D leaf swings out of the doorway but remains a solid obstacle at its new position.
@@ -37,7 +37,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 - Графические настройки: качество, разрешение, полноэкранный режим, VSync.
 - Одиночный режим; кооператив явно отмечен как следующий этап и пока отключён.
 - Первый игровой участок из процедурной геометрии.
-- WASD, мышь, бег, приседание, фонарик, взаимодействие.
+- WASD, мышь, бег, приседание, фонарик (X), взаимодействие; F temporarily toggles free-fly spectator mode (WASD + mouse, Space/Ctrl vertical movement).
 - Инвентарь ключа и предохранителя.
 - Цепочка: ключ → кладовая → предохранитель → щиток → выход.
 - Укрытие в технической комнате.
@@ -62,7 +62,7 @@ Single-player survival horror от первого лица. Игрок иссл�
 - No save/load, full campaign, or final endings yet.
 
 ## Next priorities
-1. Approve a coherent full-house floor plan before adding more rooms; replace the current string of attached room blocks with connected public, private and service wings.
+1. Extend the corridor-based layout into the remaining west and central parts of the house; refine stairwell transitions and test the Stalker's multi-floor navigation.
 2. Add environmental ambience and sounds for doors, footsteps, item throws and interactions.
 3. Tune the imported Blind Stalker model scale, facing, animations and attack after visual testing on Windows.
 4. Finish remaining difficulty modifiers and improve Stalker search behavior.
