@@ -128,6 +128,7 @@ func _toggle_wardrobe(player) -> void:
 			var exit_tween := create_tween()
 			exit_tween.tween_property(wardrobe_door, "rotation:y", deg_to_rad(-82.0), 0.22)
 		player.leave_hiding_spot()
+		set_meta("entry_was_seen", false)
 		player.show_hint("Ты открыл дверцу и выбрался из шкафа.")
 		return
 	if not wardrobe_open:
