@@ -247,7 +247,7 @@ func _run_scene_collision_tests() -> void:
 
 	# Verify the Stalker can operate an unlocked door and waits for the swing.
 	live_stalker.global_position = Vector3(-14.1, 0.02, 15.0)
-	live_stalker.global_transform.basis = Basis.looking_at(Vector3(-1.0, 0.0, 0.0), Vector3.UP)
+	live_stalker.rotation.y = PI * 0.5
 	if not bool(live_stalker.call("_try_open_nearby_door")) or not bool(kitchen_door.get("door_open")):
 		push_error("Stalker did not open the unlocked kitchen door when reaching it.")
 		await _cleanup_collision_test(test_body, game_instance)
