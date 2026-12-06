@@ -12,21 +12,21 @@
 Single-player survival horror от первого лица. Игрок исследует заброшенный загородный комплекс, решает цепочки предметных головоломок и скрывается от Смотрителя. Позднее планируется кооператив на двух игроков, дополнительные зоны, второй антагонист в отдельной зоне и несколько концовок.
 
 ## Current implementation
-- Doors use offset hinge pivots and AnimatableBody3D bodies synchronized with physics; their visible mesh and physical blocker rotate together around the side edge.
+- Doors use offset hinge pivots and AnimatableBody3D bodies synchronized with physics; their visible mesh and physical blocker rotate together around the side edge. Door swings are eased over 0.72 seconds; interaction is locked while a door is moving.
 - Door blockers are padded across the full wall thickness and opening width; static wall collision is slightly larger than the render mesh, and the player capsule uses a larger safe margin to avoid clipping.
 - Opening a door no longer disables its collider: the AnimatableBody3D leaf swings out of the doorway but remains a solid obstacle at its new position.
 - Door interaction hitboxes are attached directly to the door leaf and closely match the visible panel, not the doorway opening.
 - The central corridor is wider; adjoining walls and doors are aligned to the new width, and the corridor cabinet is moved out of the walking line.
 - Interaction ray has a short, accurately aligned range, works from inside nearby collision Areas, and uses tighter item/fuse box/hiding spot hitboxes.
 - Reticle has a white center dot plus a visibly larger bright-green outline ring while a valid interactable is targeted.
-- Stalker uses a physics-tested A* grid around solid obstacles and rebuilds it after a door opens or closes.
+- Stalker uses a physics-tested A* grid around solid obstacles and rebuilds it after a door opens or closes. Its placeholder body has been replaced with a CC0 Kenney zombie GLB; idle, walk and sprint animations follow patrol/chase movement.
 - Stalker movement now accelerates/decelerates smoothly and turns gradually; standard difficulty speed and sight range are reduced.
 - When the Stalker loses line of sight, it searches the last known player position for a short time rather than following the player through walls.
 - Small centered aiming dot; turns mint when the camera ray targets an interactable and is hidden while the player is inside a hiding spot.
 - Contextual on-screen E prompts for items, locked/open doors, the fuse box, hiding spots and the exit.
 - The E key and the prompt use the same camera ray result so the indicator matches the object that will receive the interaction.
-- Item placement now selects among 81 curated layouts (three locations for each of the key, main fuse, archive pass and archive fuse); each location is validated against the access dependency chain.
-- The player can hold exactly one item. Picking up another item drops the previous item into the world; Q drops the held item manually. Dropped items can be collected again and their impact sound can attract the Stalker.
+- Item placement now selects among 81 curated layouts (three locations for each of the key, main fuse, archive pass and archive fuse); each location is validated against the access dependency chain. Initial collectibles and dropped items use downward physics rays to snap to a valid floor/table surface, with a floor-level fallback instead of preserving stale height values.
+- The player can hold exactly one item. Picking up another item drops the previous item into the world; Q drops the held item manually. A visible first-person model for each item type scales in/out on pickup/drop and bobs slightly with movement; it hides while the player is concealed. Dropped items can be collected again and their impact sound can attract the Stalker.
 - A new optional archive wing connects to the west side of the corridor. The archive pass opens its entrance; a backup fuse found inside opens the inner vault, where the player can collect case file No. 17.
 - Stalker now investigates player movement noises: sprinting has the largest hearing radius, walking is moderate and crouch-walking is quiet.
 - Stalker visibility-check locals are explicitly typed (`Vector3` / `float`) to avoid Godot 4.7 parser inference errors when the target is dynamically typed.
@@ -49,17 +49,18 @@ Single-player survival horror от первого лица. Игрок иссл�
 ## Known limitations / not yet implemented
 - Automated headless validation on Godot 4.7.2 passed: all six GDScript files loaded, the main menu started, and the gameplay scene started. The project still needs visual/input testing on the user's Windows PC.
 - No multiplayer/networking yet.
-- Items currently drop directly onto a nearby surface; physical throwing/rolling and a visible first-person hand model are not implemented yet.
-- No final character/environment assets, animations, voice, music, or sound effects.
+- Items snap to a detected floor or tabletop when spawned or dropped; physical throwing/rolling is not implemented yet.
+- The current greybox now uses CC0 Kenney furniture props and an animated zombie character, but cohesive custom art for the complete facility is still outstanding.
+- Voice acting, music and a full set of environmental/interaction sound effects are not yet integrated.
 - Stalker navigation uses a coarse grid; tight corners and door transitions still need hands-on playtesting.
 - The current main and archive item chains use 81 curated, dependency-validated layouts; any future zones will need their own spawn catalogue and access validation.
 - Of the optional modifiers, dark night, faster Stalker, no-hints display, locked hiding and one-life retry lock currently have effects; fewer items, random traps and time limit are menu placeholders for a later pass.
 - No save/load, full campaign, or final endings yet.
 
 ## Next priorities
-1. User tests open-door leaf collision, one-item replacement, Q drops and item-noise attraction on Windows.
-2. Add smooth door opening/closing animation and a visible first-person held-item model with pickup/drop feedback.
-3. Expand the facility beyond the archive wing with the main house and isolation block.
+1. User tests furniture/zombie models, smooth door swings, grounded item placement and first-person held-item visuals on Windows.
+2. Expand the facility beyond the current test wing with the entrance hall, main house and isolation block, keeping new routes and collision layouts playable.
+3. Add environmental ambience, door/footstep/item sounds and more detailed interaction feedback.
 4. Implement remaining difficulty/modifier effects and improve Stalker search behavior.
 5. Add co-op for two players, capture/rescue flow and cooperative interactions.
 6. Add several endings and campaign progression.

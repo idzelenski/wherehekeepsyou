@@ -14,6 +14,9 @@ var head: Node3D
 var body_collision: CollisionShape3D
 var interaction_ray: RayCast3D
 var flashlight: SpotLight3D
+var held_item_anchor: Node3D
+var held_item_visual: Node3D
+var held_item_bob_time := 0.0
 var inventory: Dictionary = {}
 var held_item_id: String = ""
 var held_item_title: String = ""
@@ -51,6 +54,13 @@ func _build_player_body() -> void:
 	camera.far = 35.0
 	head.add_child(camera)
 
+	held_item_anchor = Node3D.new()
+	held_item_anchor.name = "HeldItemAnchor"
+	held_item_anchor.position = Vector3(0.34, -0.29, -0.62)
+	held_item_anchor.rotation = Vector3(deg_to_rad(-8.0), deg_to_rad(-14.0), deg_to_rad(18.0))
+	held_item_anchor.visible = false
+	camera.add_child(held_item_anchor)
+
 	flashlight = SpotLight3D.new()
 	flashlight.light_color = Color("#d9e8d9")
 	flashlight.light_energy = 2.0
@@ -82,6 +92,7 @@ func _physics_process(delta: float) -> void:
 			leave_hiding_spot()
 			return
 		move_and_slide()
+		_update_held_item_bob(delta)
 		return
 
 	if Input.is_action_just_pressed("drop_item"):
@@ -120,6 +131,7 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move_direction.z * speed
 	move_and_slide()
 	_update_movement_noise(input_vector, wants_crouch)
+	_update_held_item_bob(delta)
 
 func _update_movement_noise(input_vector: Vector2, wants_crouch: bool) -> void:
 	if input_vector.length() < 0.1 or noise_cooldown > 0.0:
@@ -173,6 +185,7 @@ func add_item(item_id: String, item_title: String) -> void:
 	held_item_id = item_id
 	held_item_title = item_title
 	inventory[item_id] = true
+	_refresh_held_item_visual()
 	item_collected.emit(item_id, item_title)
 	if replaced_title != "":
 		show_hint("%s выпал из рук. Ты подобрал: %s." % [replaced_title, item_title])
@@ -193,6 +206,7 @@ func consume_item(item_id: String) -> bool:
 	if held_item_id == item_id:
 		held_item_id = ""
 		held_item_title = ""
+		_animate_held_item_exit()
 	return true
 
 func _drop_held_item(show_message: bool = true) -> bool:
@@ -215,11 +229,135 @@ func _drop_held_item(show_message: bool = true) -> bool:
 	inventory.erase(dropped_id)
 	held_item_id = ""
 	held_item_title = ""
+	_animate_held_item_exit()
 	# Dropping an object makes a sound; the Stalker can investigate its location.
 	noise_emitted.emit(drop_position, 8.0)
 	if show_message:
 		show_hint("Ты выбросил: %s. Смотритель мог услышать." % dropped_title)
 	return true
+
+func _animate_held_item_exit() -> void:
+	if not is_instance_valid(held_item_visual):
+		held_item_visual = null
+		if is_instance_valid(held_item_anchor):
+			held_item_anchor.visible = false
+		return
+	var visual_to_remove := held_item_visual
+	held_item_visual = null
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_CUBIC)
+	tween.set_ease(Tween.EASE_IN)
+	tween.tween_property(visual_to_remove, "scale", Vector3.ZERO, 0.14)
+	tween.tween_callback(visual_to_remove.queue_free)
+	if held_item_id == "" and is_instance_valid(held_item_anchor):
+		held_item_anchor.visible = false
+
+func _refresh_held_item_visual() -> void:
+	if not is_instance_valid(held_item_anchor):
+		return
+	if is_instance_valid(held_item_visual):
+		held_item_visual.queue_free()
+	held_item_visual = null
+	if held_item_id == "":
+		held_item_anchor.visible = false
+		return
+
+	held_item_anchor.visible = true
+	held_item_visual = Node3D.new()
+	held_item_visual.name = "Held_%s" % held_item_id
+	held_item_anchor.add_child(held_item_visual)
+
+	if held_item_id == "key":
+		var metal := _held_material(Color("#d8ae5b"), 0.24)
+		metal.metallic = 0.72
+		var ring_mesh := TorusMesh.new()
+		ring_mesh.inner_radius = 0.045
+		ring_mesh.outer_radius = 0.068
+		ring_mesh.ring_segments = 10
+		ring_mesh.rings = 16
+		var ring := MeshInstance3D.new()
+		ring.mesh = ring_mesh
+		ring.rotation.x = PI * 0.5
+		ring.position = Vector3(-0.09, 0.0, 0.0)
+		ring.material_override = metal
+		held_item_visual.add_child(ring)
+		var shaft_mesh := CylinderMesh.new()
+		shaft_mesh.top_radius = 0.013
+		shaft_mesh.bottom_radius = 0.013
+		shaft_mesh.height = 0.22
+		var shaft := MeshInstance3D.new()
+		shaft.mesh = shaft_mesh
+		shaft.rotation.z = PI * 0.5
+		shaft.position = Vector3(0.045, 0.0, 0.0)
+		shaft.material_override = metal
+		held_item_visual.add_child(shaft)
+		var tooth := MeshInstance3D.new()
+		var tooth_mesh := BoxMesh.new()
+		tooth_mesh.size = Vector3(0.05, 0.02, 0.04)
+		tooth.mesh = tooth_mesh
+		tooth.position = Vector3(0.12, -0.05, 0.0)
+		tooth.material_override = metal
+		held_item_visual.add_child(tooth)
+	elif held_item_id == "fuse" or held_item_id == "archive_fuse":
+		var fuse := MeshInstance3D.new()
+		var fuse_mesh := CylinderMesh.new()
+		fuse_mesh.top_radius = 0.06
+		fuse_mesh.bottom_radius = 0.06
+		fuse_mesh.height = 0.29
+		fuse.mesh = fuse_mesh
+		fuse.material_override = _held_material(Color("#9dbb9a"), 0.32)
+		held_item_visual.add_child(fuse)
+		var cap := MeshInstance3D.new()
+		var cap_mesh := CylinderMesh.new()
+		cap_mesh.top_radius = 0.068
+		cap_mesh.bottom_radius = 0.068
+		cap_mesh.height = 0.035
+		cap.mesh = cap_mesh
+		cap.position.y = 0.15
+		cap.material_override = _held_material(Color("#7f8982"), 0.24)
+		held_item_visual.add_child(cap)
+	elif held_item_id == "archive_pass":
+		_attach_held_model("res://assets/models/archive_keycard.glb", 0.68, Vector3(0.001, 0.087, 0.0))
+	elif held_item_id == "archive_file":
+		_attach_held_model("res://assets/models/furniture_books.glb", 2.0, Vector3(0.075, 0.052, -0.04725))
+	else:
+		var fallback := MeshInstance3D.new()
+		var fallback_mesh := BoxMesh.new()
+		fallback_mesh.size = Vector3(0.18, 0.1, 0.24)
+		fallback.mesh = fallback_mesh
+		fallback.material_override = _held_material(Color("#bd9b55"), 0.45)
+		held_item_visual.add_child(fallback)
+
+	held_item_visual.scale = Vector3.ONE * 0.08
+	var pickup_tween := create_tween()
+	pickup_tween.set_trans(Tween.TRANS_BACK)
+	pickup_tween.set_ease(Tween.EASE_OUT)
+	pickup_tween.tween_property(held_item_visual, "scale", Vector3.ONE, 0.22)
+
+func _attach_held_model(model_path: String, model_scale: float, model_center: Vector3) -> void:
+	var packed_scene := load(model_path) as PackedScene
+	if packed_scene == null or held_item_visual == null:
+		return
+	var model := packed_scene.instantiate() as Node3D
+	if model == null:
+		return
+	model.scale = Vector3.ONE * model_scale
+	model.position = -(model_center * model_scale)
+	held_item_visual.add_child(model)
+
+func _held_material(color: Color, roughness: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	return material
+
+func _update_held_item_bob(delta: float) -> void:
+	if not is_instance_valid(held_item_anchor) or not is_instance_valid(held_item_visual):
+		return
+	var is_moving := Vector2(velocity.x, velocity.z).length() > 0.25
+	held_item_bob_time += delta * (7.5 if is_moving else 1.8)
+	var amplitude := 0.012 if is_moving else 0.003
+	held_item_anchor.position.y = -0.29 + sin(held_item_bob_time) * amplitude
 
 func show_hint(message: String) -> void:
 	hint_requested.emit(message)
@@ -235,10 +373,14 @@ func toggle_hiding_spot(spot: Node3D) -> void:
 	hidden_from = spot
 	is_sprinting = false
 	camera.position = Vector3(0, -1.0, 0)
+	if is_instance_valid(held_item_anchor):
+		held_item_anchor.visible = false
 	show_hint("Ты спрятался. Не выходи, пока Смотритель рядом.")
 
 func leave_hiding_spot() -> void:
 	is_hidden = false
 	hidden_from = null
 	camera.position = Vector3.ZERO
+	if held_item_id != "" and is_instance_valid(held_item_anchor):
+		held_item_anchor.visible = true
 	show_hint("Ты выбрался из укрытия.")

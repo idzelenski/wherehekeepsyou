@@ -39,6 +39,9 @@ func _initialize() -> void:
 			quit(1)
 			return
 
+	if not _test_imported_models():
+		quit(1)
+		return
 	if not _test_interaction_prompts():
 		quit(1)
 		return
@@ -77,6 +80,35 @@ func _run_scene_collision_tests() -> void:
 	await process_frame
 	await physics_frame
 	await physics_frame
+	await physics_frame
+
+	var spawned_items := get_nodes_in_group("world_item")
+	if spawned_items.size() != 5:
+		push_error("Expected five initial collectible item spawns, got %d." % spawned_items.size())
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	for spawned_item in spawned_items:
+		if spawned_item is Area3D:
+			var item_height := (spawned_item as Area3D).global_position.y
+			if item_height < 0.05 or item_height > 1.45:
+				push_error("Collectible spawned at an invalid floating height: %.3f" % item_height)
+				await _cleanup_collision_test(null, game_instance)
+				quit(1)
+				return
+
+	var floor_drop: Vector3 = game_instance.call("spawn_dropped_item", "fuse", "Test floor fuse", Vector3(0.0, 4.0, 0.0))
+	if floor_drop.y < 0.18 or floor_drop.y > 0.29:
+		push_error("Dropped item did not settle on the floor: %.3f" % floor_drop.y)
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var desk_drop: Vector3 = game_instance.call("spawn_dropped_item", "fuse", "Test desk fuse", Vector3(1.0, 4.0, 6.0))
+	if desk_drop.y < 1.20 or desk_drop.y > 1.40:
+		push_error("Dropped item did not settle on the lobby desk: %.3f" % desk_drop.y)
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 
 	var test_body := CharacterBody3D.new()
 	test_body.name = "CollisionRegressionBody"
@@ -175,6 +207,40 @@ func _find_door_area(door_title: String) -> Area3D:
 		if node is Area3D and str(node.get_meta("door_title", "")) == door_title:
 			return node as Area3D
 	return null
+
+func _test_imported_models() -> bool:
+	var asset_paths: Array[String] = [
+		"res://assets/models/stalker_zombie.glb",
+		"res://assets/models/furniture_desk.glb",
+		"res://assets/models/furniture_bookcase.glb",
+		"res://assets/models/furniture_chair.glb",
+		"res://assets/models/furniture_box.glb",
+		"res://assets/models/furniture_radio.glb",
+		"res://assets/models/furniture_wall_lamp.glb",
+		"res://assets/models/furniture_books.glb",
+		"res://assets/models/archive_keycard.glb"
+	]
+	for asset_path in asset_paths:
+		var packed_scene := load(asset_path) as PackedScene
+		if packed_scene == null:
+			push_error("Imported GLB could not be loaded: " + asset_path)
+			return false
+
+	var zombie_scene := load("res://assets/models/stalker_zombie.glb") as PackedScene
+	var zombie := zombie_scene.instantiate() as Node3D
+	var animation_nodes: Array[Node] = zombie.find_children("*", "AnimationPlayer", true, false)
+	if animation_nodes.is_empty():
+		push_error("Stalker zombie model has no imported AnimationPlayer.")
+		zombie.free()
+		return false
+	var animation_player := animation_nodes[0] as AnimationPlayer
+	for animation_name in ["idle", "walk", "sprint"]:
+		if not animation_player.has_animation(animation_name):
+			push_error("Stalker model is missing the %s animation." % animation_name)
+			zombie.free()
+			return false
+	zombie.free()
+	return true
 
 func _test_interaction_prompts() -> bool:
 	var interactable_script: Script = load("res://scripts/interactable.gd")
@@ -328,6 +394,10 @@ func _test_held_item_handling() -> bool:
 	)
 
 	test_player.add_item("key", "Старый ключ")
+	if test_player.get("held_item_visual") == null or not bool(test_player.get("held_item_anchor").visible):
+		push_error("Picked-up key is not displayed in the player's hand.")
+		test_player.free()
+		return false
 	if not test_player.has_item("key"):
 		push_error("First picked-up item was not stored.")
 		test_player.free()
@@ -353,6 +423,8 @@ func _test_held_item_handling() -> bool:
 		return false
 	if not test_player.inventory.is_empty() or test_player.held_item_id != "":
 		push_error("Q drop did not clear the held item slot.")
+	if test_player.get("held_item_visual") != null or bool(test_player.get("held_item_anchor").visible):
+		push_error("Q drop did not hide the first-person held item model.")
 		test_player.free()
 		return false
 	if test_manager.dropped_items.size() != 2 or str(test_manager.dropped_items[1].get("id", "")) != "fuse":

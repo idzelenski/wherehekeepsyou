@@ -14,12 +14,31 @@ var acceleration := 5.5
 var turn_rate := 5.0
 var chase_lost_sight_time := 0.0
 const CHASE_MEMORY_SECONDS := 4.5
+var visual_model: Node3D
+var visual_animation_player: AnimationPlayer
+var current_visual_animation := ""
 var navigation_grid: AStarGrid2D = AStarGrid2D.new()
 var navigation_ready: bool = false
 var navigation_refresh_timer: float = 0.0
 const NAV_CELLS: int = 33
 const NAV_CELL_SIZE: float = 0.625
 const NAV_OFFSET: float = -10.0
+
+func set_visual_model(model: Node3D) -> void:
+	visual_model = model
+	var animation_nodes: Array[Node] = model.find_children("*", "AnimationPlayer", true, false)
+	if not animation_nodes.is_empty():
+		visual_animation_player = animation_nodes[0] as AnimationPlayer
+	_update_visual_animation("idle")
+
+func _update_visual_animation(animation_name: String) -> void:
+	if not is_instance_valid(visual_animation_player):
+		return
+	if current_visual_animation == animation_name:
+		return
+	if visual_animation_player.has_animation(animation_name):
+		visual_animation_player.play(animation_name, 0.18)
+		current_visual_animation = animation_name
 
 func _ready() -> void:
 	match GameState.difficulty:
@@ -188,6 +207,12 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 	move_and_slide()
+
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	var requested_animation := "idle"
+	if horizontal_speed > 0.15:
+		requested_animation = "sprint" if state == "chase" else "walk"
+	_update_visual_animation(requested_animation)
 
 	if state == "chase" and sees_player and not target.is_hidden and global_position.distance_to(target.global_position) < 1.05:
 		if game_manager != null:

@@ -4,6 +4,15 @@ const PLAYER_SCRIPT := preload("res://scripts/player_controller.gd")
 const INTERACTABLE_SCRIPT := preload("res://scripts/interactable.gd")
 const STALKER_SCRIPT := preload("res://scripts/stalker.gd")
 const ITEM_LAYOUTS_SCRIPT := preload("res://scripts/item_layouts.gd")
+const MODEL_STALKER := "res://assets/models/stalker_zombie.glb"
+const MODEL_DESK := "res://assets/models/furniture_desk.glb"
+const MODEL_BOOKCASE := "res://assets/models/furniture_bookcase.glb"
+const MODEL_CHAIR := "res://assets/models/furniture_chair.glb"
+const MODEL_BOX := "res://assets/models/furniture_box.glb"
+const MODEL_RADIO := "res://assets/models/furniture_radio.glb"
+const MODEL_WALL_LAMP := "res://assets/models/furniture_wall_lamp.glb"
+const MODEL_BOOKS := "res://assets/models/furniture_books.glb"
+const MODEL_KEYCARD := "res://assets/models/archive_keycard.glb"
 
 var player
 var stalker
@@ -125,25 +134,27 @@ func _build_level() -> void:
 	_create_door(Vector3(-2.9, 1.1, 4.8), Vector3(0.18, 2.2, 1.5), "door", "archive_pass", "Архив")
 	_create_door(Vector3(-6.8, 1.1, 6.4), Vector3(1.5, 2.2, 0.18), "door", "archive_fuse", "Хранилище архива")
 
-	# Furniture in the original rooms.
-	_add_static_box("LobbyDesk", Vector3(1.0, 0.55, 6.0), Vector3(1.8, 1.1, 0.9), mat_wood)
-	_add_static_box("LobbyDeskTop", Vector3(1.0, 1.13, 6.0), Vector3(2.0, 0.12, 1.0), mat_wood)
-	_add_static_box("StorageShelf", Vector3(-8.8, 1.0, -4.2), Vector3(0.45, 2.0, 2.6), mat_wood)
-	_add_static_box("StorageCrates", Vector3(-5.3, 0.45, -5.1), Vector3(1.1, 0.9, 0.9), mat_wood)
-	_add_static_box("UtilityCabinet", Vector3(8.7, 1.1, -6.5), Vector3(0.55, 2.2, 1.8), mat_metal)
-	_add_static_box("CorridorCabinet", Vector3(-2.25, 0.75, 0.5), Vector3(0.45, 1.5, 0.65), mat_metal)
+	# Furniture uses free CC0 Kenney meshes. The simplified box colliders are
+	# retained separately, so imported art never changes the collision layout.
+	_add_model_box("LobbyDesk", Vector3(1.0, 0.0, 6.0), Vector3(2.1, 1.1, 1.1), MODEL_DESK, 2.8, Vector3(0.355, 0.0, -0.185))
+	_add_model_box("LobbyChair", Vector3(1.0, 0.0, 4.85), Vector3(0.52, 0.95, 0.52), MODEL_CHAIR, 2.0, Vector3(0.1, 0.0, -0.1))
+	_add_model_box("StorageShelfNorth", Vector3(-9.8, 0.0, -4.85), Vector3(0.62, 1.9, 0.85), MODEL_BOOKCASE, 2.1, Vector3(0.2, 0.0, -0.125), PI * 0.5)
+	_add_model_box("StorageShelfSouth", Vector3(-9.8, 0.0, -3.65), Vector3(0.62, 1.9, 0.85), MODEL_BOOKCASE, 2.1, Vector3(0.2, 0.0, -0.125), PI * 0.5)
+	_add_model_box("StorageCrates", Vector3(-5.3, 0.0, -5.1), Vector3(0.85, 0.95, 0.85), MODEL_BOX, 3.2, Vector3(0.10625, 0.0, -0.10625))
+	_add_model_box("UtilityCabinet", Vector3(9.7, 0.0, -6.5), Vector3(0.62, 1.9, 0.85), MODEL_BOOKCASE, 2.1, Vector3(0.2, 0.0, -0.125), PI * 0.5)
+	_add_model_box("CorridorCabinet", Vector3(-2.25, 0.0, 0.5), Vector3(0.78, 1.35, 0.52), MODEL_BOOKCASE, 1.55, Vector3(0.2, 0.0, -0.125))
+	_add_visual_model(self, MODEL_RADIO, Vector3(1.4, 1.08, 5.85), 1.3, Vector3(0.1575, 0.0, -0.04875))
 
-	# Archive furniture; all collectible points remain on clear floor.
-	_add_static_box("ArchiveShelf", Vector3(-9.35, 1.0, 3.5), Vector3(0.4, 2.0, 2.2), mat_wood)
-	_add_static_box("ArchiveDesk", Vector3(-5.35, 0.55, 3.3), Vector3(1.4, 1.1, 0.85), mat_wood)
-	_add_static_box("ArchiveVaultCabinet", Vector3(-9.45, 1.0, 8.35), Vector3(0.45, 2.0, 2.2), mat_metal)
-	_add_static_box("ArchiveVaultCrates", Vector3(-4.15, 0.45, 8.5), Vector3(1.0, 0.9, 0.9), mat_wood)
+	# Archive wing furniture and storage props.
+	_add_model_box("ArchiveShelfNorth", Vector3(-9.8, 0.0, 2.55), Vector3(0.62, 1.9, 0.85), MODEL_BOOKCASE, 2.1, Vector3(0.2, 0.0, -0.125), PI * 0.5)
+	_add_model_box("ArchiveShelfSouth", Vector3(-9.8, 0.0, 3.75), Vector3(0.62, 1.9, 0.85), MODEL_BOOKCASE, 2.1, Vector3(0.2, 0.0, -0.125), PI * 0.5)
+	_add_model_box("ArchiveDesk", Vector3(-5.35, 0.0, 3.3), Vector3(1.95, 1.05, 1.05), MODEL_DESK, 2.6, Vector3(0.355, 0.0, -0.185))
+	_add_model_box("ArchiveChair", Vector3(-4.1, 0.0, 3.4), Vector3(0.52, 0.95, 0.52), MODEL_CHAIR, 2.0, Vector3(0.1, 0.0, -0.1))
+	_add_model_box("ArchiveVaultCabinet", Vector3(-9.8, 0.0, 8.25), Vector3(0.62, 1.9, 0.85), MODEL_BOOKCASE, 2.1, Vector3(0.2, 0.0, -0.125), PI * 0.5)
+	_add_model_box("ArchiveVaultCrates", Vector3(-4.15, 0.0, 8.5), Vector3(0.85, 0.95, 0.85), MODEL_BOX, 3.2, Vector3(0.10625, 0.0, -0.10625))
 
-	_create_item(active_item_layout["key_position"], "key", "Старый ключ", Color("#d8ae5b"))
-	_create_item(active_item_layout["fuse_position"], "fuse", "Предохранитель", Color("#9dbb9a"))
-	_create_item(active_item_layout["archive_pass_position"], "archive_pass", "Пропуск в архив", Color("#91b8bd"))
-	_create_item(active_item_layout["archive_fuse_position"], "archive_fuse", "Резервный предохранитель", Color("#9dbb9a"))
-	_create_item(Vector3(-6.8, 1.1, 8.35), "archive_file", "Дело №17", Color("#c7c1a8"))
+	# Static furniture must enter the physics world before item placement rays run.
+	call_deferred("_spawn_collectibles_after_physics")
 	_create_fusebox(Vector3(4.0, 1.25, -6.55))
 	_create_hide_spot(Vector3(8.7, 0.0, -6.55))
 
@@ -175,6 +186,59 @@ func _add_static_box(box_name: String, position: Vector3, size: Vector3, materia
 	shape.shape = box_shape
 	body.add_child(shape)
 	return body
+
+func _add_model_box(box_name: String, position: Vector3, size: Vector3, model_path: String, model_scale: float, model_center: Vector3, rotation_y: float = 0.0) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = box_name
+	body.position = position
+	body.collision_layer = 1
+	body.collision_mask = 1
+	body.add_to_group("world_solid")
+	add_child(body)
+
+	var shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = size + Vector3(0.04, 0.04, 0.04)
+	shape.shape = box_shape
+	shape.position.y = size.y * 0.5
+	body.add_child(shape)
+
+	var packed_scene := load(model_path) as PackedScene
+	if packed_scene != null:
+		var model := packed_scene.instantiate() as Node3D
+		if model != null:
+			model.scale = Vector3.ONE * model_scale
+			var center_offset: Vector3 = (Vector3(model_center.x, 0.0, model_center.z) * model_scale).rotated(Vector3.UP, rotation_y)
+			model.position = -center_offset
+			model.rotation.y = rotation_y
+			body.add_child(model)
+	else:
+		push_warning("Could not load furniture model: " + model_path)
+	return body
+
+func _add_visual_model(parent: Node3D, model_path: String, position: Vector3, model_scale: float, model_center: Vector3, rotation_y: float = 0.0) -> Node3D:
+	var packed_scene := load(model_path) as PackedScene
+	if packed_scene == null:
+		return null
+	var model := packed_scene.instantiate() as Node3D
+	if model == null:
+		return null
+	model.scale = Vector3.ONE * model_scale
+	var center_offset: Vector3 = (Vector3(model_center.x, model_center.y, model_center.z) * model_scale).rotated(Vector3.UP, rotation_y)
+	model.position = position - center_offset
+	model.rotation.y = rotation_y
+	parent.add_child(model)
+	return model
+
+func _spawn_collectibles_after_physics() -> void:
+	await get_tree().physics_frame
+	if not is_inside_tree():
+		return
+	_create_item(active_item_layout["key_position"], "key", "Старый ключ", Color("#d8ae5b"))
+	_create_item(active_item_layout["fuse_position"], "fuse", "Предохранитель", Color("#9dbb9a"))
+	_create_item(active_item_layout["archive_pass_position"], "archive_pass", "Пропуск в архив", Color("#91b8bd"))
+	_create_item(active_item_layout["archive_fuse_position"], "archive_fuse", "Резервный предохранитель", Color("#9dbb9a"))
+	_create_item(Vector3(-6.8, 1.1, 8.35), "archive_file", "Дело №17", Color("#c7c1a8"))
 
 func _create_door(position: Vector3, size: Vector3, kind: String, required_item: String, door_title: String) -> void:
 	var spans_z: bool = size.z > size.x
@@ -244,24 +308,7 @@ func _create_door(position: Vector3, size: Vector3, kind: String, required_item:
 	area.set("game_manager", self)
 
 func spawn_dropped_item(item_id: String, item_title: String, world_position: Vector3) -> Vector3:
-	var resolved_position := world_position
-	var ray_from := world_position + Vector3(0.0, 2.5, 0.0)
-	var ray_to := world_position + Vector3(0.0, -2.0, 0.0)
-	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1)
-	var excluded: Array[RID] = []
-	if player != null:
-		excluded.append(player.get_rid())
-	if stalker != null:
-		excluded.append(stalker.get_rid())
-	query.exclude = excluded
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty():
-		resolved_position = hit["position"] + Vector3(0.0, 0.14, 0.0)
-	else:
-		resolved_position.y = 0.22
-
-	_create_item(to_local(resolved_position), item_id, item_title, _item_glow_color(item_id))
-	return resolved_position
+	return _create_item(to_local(world_position), item_id, item_title, _item_glow_color(item_id))
 
 func _item_glow_color(item_id: String) -> Color:
 	match item_id:
@@ -276,24 +323,110 @@ func _item_glow_color(item_id: String) -> Color:
 		_:
 			return Color("#bd9b55")
 
-func _create_item(position: Vector3, item_id: String, item_title: String, glow_color: Color) -> void:
+func _create_item(position: Vector3, item_id: String, item_title: String, glow_color: Color) -> Vector3:
 	var key_item: bool = item_id == "key"
-	var document_item: bool = item_id == "archive_pass" or item_id == "archive_file"
-	var visible_size := Vector3(0.24, 0.13, 0.36) if key_item else (Vector3(0.28, 0.08, 0.22) if document_item else Vector3(0.18, 0.42, 0.18))
-	var hitbox_size := Vector3(0.36, 0.29, 0.48) if key_item else (Vector3(0.38, 0.24, 0.34) if document_item else Vector3(0.32, 0.58, 0.32))
-	var area := _create_interactable("item", position, hitbox_size, item_title)
+	var archive_pass_item: bool = item_id == "archive_pass"
+	var archive_file_item: bool = item_id == "archive_file"
+	var visible_size := Vector3(0.28, 0.12, 0.38) if key_item else (Vector3(0.15, 0.32, 0.05) if archive_pass_item else (Vector3(0.3, 0.21, 0.19) if archive_file_item else Vector3(0.18, 0.42, 0.18)))
+	var hitbox_size := Vector3(0.38, 0.28, 0.48) if key_item else (Vector3(0.22, 0.38, 0.12) if archive_pass_item else (Vector3(0.36, 0.28, 0.26) if archive_file_item else Vector3(0.32, 0.58, 0.32)))
+	var requested_world_position := to_global(position)
+	var resolved_world_position := _resolve_item_surface_position(requested_world_position, visible_size.y)
+	var area := _create_interactable("item", to_local(resolved_world_position), hitbox_size, item_title)
+	area.add_to_group("world_item")
 	area.set("item_id", item_id)
 
-	var mesh := MeshInstance3D.new()
-	var item_mesh := BoxMesh.new()
-	item_mesh.size = visible_size
-	mesh.mesh = item_mesh
-	var material := _material(glow_color, 0.4)
-	material.emission_enabled = true
-	material.emission = glow_color * 0.28
-	mesh.material_override = material
-	mesh.position.y = 0.12
-	area.add_child(mesh)
+	var visual_root := Node3D.new()
+	visual_root.name = "ItemVisual"
+	area.add_child(visual_root)
+	if archive_pass_item:
+		_add_visual_model(visual_root, MODEL_KEYCARD, Vector3.ZERO, 0.68, Vector3(0.001, 0.087, 0.0))
+	elif archive_file_item:
+		_add_visual_model(visual_root, MODEL_BOOKS, Vector3.ZERO, 2.0, Vector3(0.075, 0.052, -0.04725))
+	elif key_item:
+		var metal_material := _material(glow_color, 0.28)
+		metal_material.metallic = 0.72
+		metal_material.emission_enabled = true
+		metal_material.emission = glow_color * 0.18
+		var ring_mesh := TorusMesh.new()
+		ring_mesh.inner_radius = 0.035
+		ring_mesh.outer_radius = 0.055
+		ring_mesh.ring_segments = 8
+		ring_mesh.rings = 12
+		var ring := MeshInstance3D.new()
+		ring.mesh = ring_mesh
+		ring.rotation.x = PI * 0.5
+		ring.position = Vector3(-0.09, 0.0, 0.0)
+		ring.material_override = metal_material
+		visual_root.add_child(ring)
+		var shaft_mesh := CylinderMesh.new()
+		shaft_mesh.top_radius = 0.012
+		shaft_mesh.bottom_radius = 0.012
+		shaft_mesh.height = 0.2
+		var shaft := MeshInstance3D.new()
+		shaft.mesh = shaft_mesh
+		shaft.rotation.z = PI * 0.5
+		shaft.position = Vector3(0.035, 0.0, 0.0)
+		shaft.material_override = metal_material
+		visual_root.add_child(shaft)
+		var tooth := MeshInstance3D.new()
+		var tooth_mesh := BoxMesh.new()
+		tooth_mesh.size = Vector3(0.045, 0.018, 0.04)
+		tooth.mesh = tooth_mesh
+		tooth.position = Vector3(0.105, -0.045, 0.0)
+		tooth.material_override = metal_material
+		visual_root.add_child(tooth)
+	else:
+		var main_mesh := MeshInstance3D.new()
+		var cylinder := CylinderMesh.new()
+		cylinder.top_radius = 0.055
+		cylinder.bottom_radius = 0.055
+		cylinder.height = 0.3
+		main_mesh.mesh = cylinder
+		main_mesh.material_override = _material(glow_color, 0.36)
+		visual_root.add_child(main_mesh)
+		var cap := MeshInstance3D.new()
+		var cap_mesh := CylinderMesh.new()
+		cap_mesh.top_radius = 0.062
+		cap_mesh.bottom_radius = 0.062
+		cap_mesh.height = 0.035
+		cap.mesh = cap_mesh
+		cap.position.y = 0.16
+		cap.material_override = _material(Color("#737f7a"), 0.25)
+		visual_root.add_child(cap)
+	return resolved_world_position
+
+func _resolve_item_surface_position(requested_position: Vector3, item_height: float) -> Vector3:
+	var world := get_world_3d()
+	if world == null:
+		return Vector3(requested_position.x, item_height * 0.5, requested_position.z)
+	var ray_from := Vector3(requested_position.x, maxf(requested_position.y + 2.5, 2.5), requested_position.z)
+	var ray_to := Vector3(requested_position.x, -2.0, requested_position.z)
+	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1)
+	var excluded: Array[RID] = []
+	if player != null and is_instance_valid(player):
+		excluded.append(player.get_rid())
+	if stalker != null and is_instance_valid(stalker):
+		excluded.append(stalker.get_rid())
+	query.exclude = excluded
+	var space_state := world.direct_space_state
+
+	for attempt in range(12):
+		var hit: Dictionary = space_state.intersect_ray(query)
+		if hit.is_empty():
+			break
+		var surface_normal: Vector3 = hit.get("normal", Vector3.UP)
+		var surface_position: Vector3 = hit.get("position", Vector3.ZERO)
+		if surface_normal.y >= 0.65 and surface_position.y >= -0.18 and surface_position.y <= requested_position.y + 0.35:
+			return Vector3(requested_position.x, surface_position.y + item_height * 0.5, requested_position.z)
+		var hit_rid: RID = hit.get("rid", RID())
+		if not hit_rid.is_valid() or excluded.has(hit_rid):
+			break
+		excluded.append(hit_rid)
+		query.exclude = excluded
+
+	# The generated room floor has its upper surface at y=0.0. Never preserve
+	# the old layout Y coordinate as a fallback: it was the source of floating.
+	return Vector3(requested_position.x, item_height * 0.5, requested_position.z)
 
 func _create_fusebox(position: Vector3) -> void:
 	var area := _create_interactable("fusebox", position, Vector3(0.9, 1.25, 0.68), "Электрощиток")
@@ -343,17 +476,19 @@ func _add_wall_light(position: Vector3, energy: float) -> void:
 	var light_limit := 3 if quality == "low" else (4 if quality == "medium" else 5)
 	if world_lights.size() >= light_limit:
 		return
-	var fixture := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.12
-	sphere.height = 0.24
-	fixture.mesh = sphere
-	var bulb_material := _material(Color("#b4c6a9"), 0.4)
-	bulb_material.emission_enabled = true
-	bulb_material.emission = Color("#9eac87") * 0.6
-	fixture.material_override = bulb_material
-	fixture.position = position
-	add_child(fixture)
+	var fixture := _add_visual_model(self, MODEL_WALL_LAMP, position, 1.35, Vector3(0.0, 0.0, 0.13), PI)
+	if fixture == null:
+		var fallback_fixture := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.12
+		sphere.height = 0.24
+		fallback_fixture.mesh = sphere
+		var bulb_material := _material(Color("#b4c6a9"), 0.4)
+		bulb_material.emission_enabled = true
+		bulb_material.emission = Color("#9eac87") * 0.6
+		fallback_fixture.material_override = bulb_material
+		fallback_fixture.position = position
+		add_child(fallback_fixture)
 	var light := OmniLight3D.new()
 	light.position = position
 	light.light_color = Color("#b5c5a8")
@@ -391,34 +526,26 @@ func _spawn_stalker() -> void:
 	collision.position.y = 1.05
 	stalker.add_child(collision)
 
-	var coat := MeshInstance3D.new()
-	var coat_mesh := CapsuleMesh.new()
-	coat_mesh.radius = 0.43
-	coat_mesh.height = 1.45
-	coat.mesh = coat_mesh
-	coat.material_override = mat_dark
-	coat.position.y = 1.15
-	stalker.add_child(coat)
-	var head := MeshInstance3D.new()
-	var head_mesh := SphereMesh.new()
-	head_mesh.radius = 0.27
-	head_mesh.height = 0.54
-	head.mesh = head_mesh
-	head.material_override = _material(Color("#202725"), 0.9)
-	head.position = Vector3(0, 2.0, -0.02)
-	stalker.add_child(head)
-	for eye_x in [-0.105, 0.105]:
-		var eye := MeshInstance3D.new()
-		var eye_mesh := SphereMesh.new()
-		eye_mesh.radius = 0.045
-		eye_mesh.height = 0.09
-		eye.mesh = eye_mesh
-		var eye_material := _material(Color("#a5312b"), 0.35)
-		eye_material.emission_enabled = true
-		eye_material.emission = Color("#8d1717") * 0.7
-		eye.material_override = eye_material
-		eye.position = Vector3(eye_x, 2.03, -0.255)
-		stalker.add_child(eye)
+	var stalker_model := _add_visual_model(stalker, MODEL_STALKER, Vector3.ZERO, 2.15, Vector3.ZERO, PI)
+	if stalker_model != null:
+		stalker.call("set_visual_model", stalker_model)
+	else:
+		var coat := MeshInstance3D.new()
+		var coat_mesh := CapsuleMesh.new()
+		coat_mesh.radius = 0.43
+		coat_mesh.height = 1.45
+		coat.mesh = coat_mesh
+		coat.material_override = mat_dark
+		coat.position.y = 1.15
+		stalker.add_child(coat)
+		var head := MeshInstance3D.new()
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.27
+		head_mesh.height = 0.54
+		head.mesh = head_mesh
+		head.material_override = _material(Color("#202725"), 0.9)
+		head.position = Vector3(0, 2.0, -0.02)
+		stalker.add_child(head)
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()

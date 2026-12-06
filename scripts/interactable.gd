@@ -10,6 +10,7 @@ var blocking_shape: CollisionShape3D
 var door_visual: Node3D
 var door_open_angle: float = 90.0
 var door_open := false
+var door_animating := false
 var already_used := false
 
 func get_prompt(player) -> String:
@@ -19,6 +20,8 @@ func get_prompt(player) -> String:
 				return "E — взять: %s (предмет в руке выпадет)" % title
 			return "E — взять: %s" % title
 		"door":
+			if door_animating:
+				return "Дверь движется..."
 			if door_open:
 				return "E — закрыть: %s" % title
 			if required_item != "" and not already_used and not player.has_item(required_item):
@@ -41,6 +44,8 @@ func get_prompt(player) -> String:
 	return "E — взаимодействовать"
 
 func interact(player) -> void:
+	if kind == "door" and door_animating:
+		return
 	match kind:
 		"item":
 			if not already_used:
@@ -60,7 +65,7 @@ func interact(player) -> void:
 				player.show_hint("На выходе нет питания. Нужно запустить генератор.")
 
 func _use_door(player) -> void:
-	if blocking_shape == null:
+	if blocking_shape == null or door_animating:
 		return
 	if not door_open and required_item != "" and not already_used:
 		if not player.has_item(required_item):
@@ -71,17 +76,28 @@ func _use_door(player) -> void:
 		player.show_hint("%s использован. Дверь открыта." % _required_item_label().capitalize())
 	if required_item != "" and not already_used:
 		return
+
 	door_open = not door_open
-	# The leaf remains solid after opening; its synchronized AnimatableBody3D
-	# rotates out of the doorway and still blocks anyone walking into the panel.
+	door_animating = true
+	# Keep the AnimatableBody3D collider enabled during the entire swing.
 	blocking_shape.set_deferred("disabled", false)
 	if door_visual != null:
-		door_visual.rotation.y = deg_to_rad(door_open_angle) if door_open else 0.0
+		var target_rotation := Vector3(0.0, deg_to_rad(door_open_angle) if door_open else 0.0, 0.0)
+		var swing := create_tween()
+		swing.set_trans(Tween.TRANS_CUBIC)
+		swing.set_ease(Tween.EASE_IN_OUT)
+		swing.tween_property(door_visual, "rotation", target_rotation, 0.72)
+		swing.finished.connect(_finish_door_swing)
+	else:
+		_finish_door_swing()
+	player.show_hint("Дверь открывается." if door_open else "Дверь закрывается.")
+
+func _finish_door_swing() -> void:
+	door_animating = false
 	if game_manager != null and game_manager.has_method("refresh_stalker_navigation"):
 		game_manager.refresh_stalker_navigation()
 	if game_manager != null and game_manager.has_method("on_door_state_changed"):
 		game_manager.on_door_state_changed(title, door_open)
-	player.show_hint("Дверь открыта." if door_open else "Дверь закрыта.")
 
 func _required_item_label() -> String:
 	match required_item:

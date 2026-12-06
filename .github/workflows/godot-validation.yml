@@ -26,6 +26,9 @@ jobs:
           chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
           sudo ln -sf /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
 
+      - name: Import 3D assets and project resources
+        run: godot --headless --editor --path . --quit
+
       - name: Validate scripts, layouts and runtime collisions
         run: godot --headless --path . --script res://tools/validate_scripts.gd
 
@@ -42,12 +45,12 @@ jobs:
           mkdir -p /tmp/package/Where_He_Keeps_You
           rsync -a --exclude='.git' --exclude='.godot' ./ /tmp/package/Where_He_Keeps_You/
           cd /tmp/package
-          zip -qr /tmp/Where_He_Keeps_You_Godot_0_1_8.zip Where_He_Keeps_You
+          zip -qr /tmp/Where_He_Keeps_You_Godot_0_1_9.zip Where_He_Keeps_You
 
       - name: Upload complete project ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Where-He-Keeps-You-Godot-0.1.8
-          path: /tmp/Where_He_Keeps_You_Godot_0_1_8.zip
+          name: Where-He-Keeps-You-Godot-0.1.9
+          path: /tmp/Where_He_Keeps_You_Godot_0_1_9.zip
           if-no-files-found: error
           retention-days: 7
