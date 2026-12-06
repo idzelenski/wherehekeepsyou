@@ -13,6 +13,9 @@ const MODEL_RADIO := "res://assets/models/furniture_radio.glb"
 const MODEL_WALL_LAMP := "res://assets/models/furniture_wall_lamp.glb"
 const MODEL_BOOKS := "res://assets/models/furniture_books.glb"
 const MODEL_KEYCARD := "res://assets/models/archive_keycard.glb"
+const MODEL_BED := "res://assets/models/prison_bed.glb"
+const MODEL_TOILET := "res://assets/models/prison_toilet.glb"
+const MODEL_SINK := "res://assets/models/prison_sink.glb"
 
 var player
 var stalker
@@ -52,10 +55,6 @@ var mat_picture: StandardMaterial3D
 
 func _ready() -> void:
 	add_to_group("game_manager")
-	active_item_layout = ITEM_LAYOUTS_SCRIPT.choose_random_layout()
-	if active_item_layout.is_empty() or not ITEM_LAYOUTS_SCRIPT.is_solvable(active_item_layout):
-		push_error("Не удалось выбрать проверенную схему размещения предметов.")
-		return
 	_create_materials()
 	_build_environment()
 	_build_level()
@@ -63,7 +62,7 @@ func _ready() -> void:
 	_spawn_stalker()
 	_build_hud()
 	_update_objective()
-	_show_hint("Найди ключ. Не шуми без необходимости.", 4.0)
+	_show_hint("Найди отмычку в одном из четырёх ящиков. Вскрой дверь через скважину.", 6.0)
 
 func _create_materials() -> void:
 	mat_floor = _material(Color("#202a26"), 0.95)
@@ -109,14 +108,281 @@ func _build_environment() -> void:
 	add_child(sun)
 
 func _build_level() -> void:
-	# Entire previous greybox layout has been retired. This is one coherent
-	# house footprint organized around two intersecting corridors and stair cores.
+	# This development slice contains exactly one playable prison cell.
 	_build_materials_from_textures()
-	_build_ground_floor()
-	_build_upper_floor()
-	_build_basement()
-	_build_attic()
-	call_deferred("_spawn_collectibles_after_physics")
+	_build_prison_cell()
+
+func _build_prison_cell() -> void:
+	# Compact 10 x 9 m cell, with one locked exit door and no adjacent rooms.
+	_add_static_box("CellFloor", Vector3(0.0, -0.2, 0.0), Vector3(10.0, 0.4, 9.0), mat_floor)
+	_add_static_box("CellCeiling", Vector3(0.0, 3.25, 0.0), Vector3(10.0, 0.25, 9.0), mat_ceiling)
+	_add_static_box("CellWestWall", Vector3(-5.0, 1.5, 0.0), Vector3(0.25, 3.0, 9.0), mat_wall)
+	_add_static_box("CellEastWall", Vector3(5.0, 1.5, 0.0), Vector3(0.25, 3.0, 9.0), mat_wall)
+	_add_static_box("CellSouthWall", Vector3(0.0, 1.5, 4.5), Vector3(10.0, 3.0, 0.25), mat_wall)
+	_add_static_box("CellNorthWallLeft", Vector3(-3.0, 1.5, -4.5), Vector3(4.0, 3.0, 0.25), mat_wall)
+	_add_static_box("CellNorthWallRight", Vector3(3.0, 1.5, -4.5), Vector3(4.0, 3.0, 0.25), mat_wall)
+	_add_static_box("CellDoorLintel", Vector3(0.0, 2.8, -4.5), Vector3(2.0, 0.4, 0.25), mat_wall)
+	_create_cell_lockpick_door()
+
+	# Bed: imported CC0 Kenney model, with worn bedding and a rigid frame.
+	var bed := _add_visual_model(self, MODEL_BED, Vector3(-2.8, 0.05, -1.6), 2.25, Vector3.ZERO, PI * 0.5)
+	if bed == null:
+		_add_cell_bed_fallback()
+	_add_static_box("BedCollision", Vector3(-2.8, 0.52, -1.6), Vector3(1.25, 1.05, 2.25), mat_dark)
+	_add_cell_bed_details()
+
+	# Small wet-room corner separated by a half-height privacy partition.
+	_add_static_box("ToiletPartition", Vector3(2.1, 1.15, -2.95), Vector3(5.4, 2.3, 0.14), mat_wall)
+	_add_static_box("ToiletPartitionSide", Vector3(4.75, 1.15, -1.6), Vector3(0.14, 2.3, 2.7), mat_wall)
+	_add_visual_model(self, MODEL_TOILET, Vector3(3.65, 0.0, -3.25), 1.0, Vector3.ZERO, PI)
+	_add_visual_model(self, MODEL_SINK, Vector3(1.35, 0.0, -3.2), 1.0, Vector3.ZERO, PI)
+	_add_static_box("ToiletFloorGrime", Vector3(3.0, 0.018, -3.0), Vector3(3.5, 0.025, 2.5), mat_metal)
+
+	_create_prison_wardrobe(Vector3(4.12, 0.0, 0.35))
+	_create_prison_drawers(Vector3(-3.8, 0.0, 2.75))
+
+	# Stains, flaking plaster, damp marks and a filthy runner make the cell read
+	# as an inhabited horror location instead of a clean greybox.
+	_add_blood_pool("CellBloodStain", Vector3(-1.0, 0.0, 2.2), Vector2(0.72, 0.48))
+	_add_cell_wall_grime(Vector3(-4.82, 1.5, 0.4), Vector2(2.4, 1.7), true)
+	_add_cell_wall_grime(Vector3(1.8, 1.5, -4.32), Vector2(1.8, 1.1), false)
+	_add_cell_floor_debris()
+	_add_wall_light(Vector3(-4.72, 2.65, -2.5), 0.16)
+	_add_wall_light(Vector3(4.72, 2.65, 2.6), 0.11)
+	_create_cell_ceiling_light()
+	_create_cell_patrol_markers()
+
+func _create_cell_lockpick_door() -> void:
+	var body := AnimatableBody3D.new()
+	body.name = "PrisonCellDoor"
+	body.position = Vector3(0.0, 0.0, -4.5)
+	body.collision_layer = 1
+	body.collision_mask = 1
+	body.sync_to_physics = true
+	body.add_to_group("door_blocker")
+	add_child(body)
+	var panel := MeshInstance3D.new()
+	var panel_mesh := BoxMesh.new()
+	panel_mesh.size = Vector3(1.85, 2.55, 0.16)
+	panel.mesh = panel_mesh
+	panel.material_override = mat_door
+	panel.position = Vector3(0.0, 1.28, 0.0)
+	body.add_child(panel)
+	var blocker := CollisionShape3D.new()
+	var blocker_shape := BoxShape3D.new()
+	blocker_shape.size = Vector3(1.9, 2.6, 0.2)
+	blocker.shape = blocker_shape
+	blocker.position = Vector3(0.0, 1.28, 0.0)
+	body.add_child(blocker)
+	# A tiny brass keyhole is both visible and the ONLY interaction target.
+	var brass := _material(Color("#8c7146"), 0.32)
+	brass.metallic = 0.68
+	var plate := MeshInstance3D.new()
+	var plate_mesh := BoxMesh.new()
+	plate_mesh.size = Vector3(0.11, 0.16, 0.018)
+	plate.mesh = plate_mesh
+	plate.position = Vector3(0.34, 1.18, 0.091)
+	plate.material_override = brass
+	body.add_child(plate)
+	var keyhole := MeshInstance3D.new()
+	var keyhole_mesh := SphereMesh.new()
+	keyhole_mesh.radius = 0.026
+	keyhole_mesh.height = 0.052
+	keyhole.mesh = keyhole_mesh
+	keyhole.scale = Vector3(0.55, 1.0, 0.3)
+	keyhole.position = Vector3(0.34, 1.19, 0.108)
+	keyhole.material_override = mat_dark
+	body.add_child(keyhole)
+	var area := Area3D.new()
+	area.set_script(INTERACTABLE_SCRIPT)
+	area.name = "ExactKeyholeInteraction"
+	area.position = Vector3(0.34, 1.18, 0.15)
+	area.collision_layer = 2
+	area.collision_mask = 0
+	area.set("kind", "lockpick")
+	area.set("title", "Скважина тюремной двери")
+	area.set("blocking_shape", blocker)
+	area.set("door_visual", body)
+	area.set("door_open_angle", 92.0)
+	area.set("game_manager", self)
+	body.add_child(area)
+	var target_shape := CollisionShape3D.new()
+	var target_box := BoxShape3D.new()
+	target_box.size = Vector3(0.13, 0.18, 0.16)
+	target_shape.shape = target_box
+	area.add_child(target_shape)
+	set_meta("cell_door_area", area)
+
+func _create_prison_wardrobe(position: Vector3) -> void:
+	var wardrobe := StaticBody3D.new()
+	wardrobe.name = "PrisonWardrobe"
+	wardrobe.position = position
+	wardrobe.collision_layer = 1
+	wardrobe.collision_mask = 1
+	wardrobe.add_to_group("world_solid")
+	wardrobe.add_to_group("hiding_wardrobe")
+	add_child(wardrobe)
+	var wood := _material(Color("#29231d"), 0.95)
+	wood.albedo_texture = load("res://assets/textures/wood_floor_color.jpg")
+	wood.uv1_triplanar = true
+	wood.uv1_scale = Vector3(0.8, 0.8, 0.8)
+	for part in [
+		{"n":"Left","p":Vector3(-0.55,1.05,0.0),"s":Vector3(0.12,2.1,0.9)},
+		{"n":"Right","p":Vector3(0.55,1.05,0.0),"s":Vector3(0.12,2.1,0.9)},
+		{"n":"Top","p":Vector3(0.0,2.08,0.0),"s":Vector3(1.2,0.12,0.9)},
+		{"n":"Bottom","p":Vector3(0.0,0.08,0.0),"s":Vector3(1.2,0.16,0.9)},
+		{"n":"Back","p":Vector3(0.0,1.05,-0.4),"s":Vector3(1.2,2.0,0.1)}
+	]:
+		var mesh := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = part.s
+		mesh.mesh = box
+		mesh.position = part.p
+		mesh.material_override = wood
+		wardrobe.add_child(mesh)
+		var shape := CollisionShape3D.new()
+		var collision := BoxShape3D.new()
+		collision.size = part.s
+		shape.shape = collision
+		shape.position = part.p
+		wardrobe.add_child(shape)
+	var door_pivot := Node3D.new()
+	door_pivot.position = Vector3(-0.55, 1.05, 0.46)
+	wardrobe.add_child(door_pivot)
+	var door_mesh := MeshInstance3D.new()
+	var door_box := BoxMesh.new()
+	door_box.size = Vector3(1.1, 2.0, 0.09)
+	door_mesh.mesh = door_box
+	door_mesh.position.x = 0.55
+	door_mesh.material_override = wood
+	door_pivot.add_child(door_mesh)
+	# Narrow viewing slits; the player can see out, but the monster cannot see in.
+	for slit in range(3):
+		var opening := MeshInstance3D.new()
+		var slit_mesh := BoxMesh.new()
+		slit_mesh.size = Vector3(0.46, 0.018, 0.012)
+		opening.mesh = slit_mesh
+		opening.position = Vector3(0.55, 0.24 + float(slit) * 0.07, 0.052)
+		opening.material_override = mat_dark
+		door_pivot.add_child(opening)
+	var handle := MeshInstance3D.new()
+	var handle_mesh := SphereMesh.new()
+	handle_mesh.radius = 0.035
+	handle_mesh.height = 0.07
+	handle.mesh = handle_mesh
+	handle.position = Vector3(1.0, 0.0, 0.07)
+	handle.material_override = brass_material()
+	door_pivot.add_child(handle)
+	var area := _create_interactable("wardrobe", position + Vector3(-0.95, 1.0, 0.0), Vector3(0.7, 1.8, 0.85), "Шкаф")
+	area.set("wardrobe_door", door_pivot)
+	area.set("wardrobe_body", wardrobe)
+	area.set("hidden_position", position + Vector3(0.0, 0.0, -0.05))
+	area.set("exit_position", position + Vector3(-1.15, 0.0, 0.0))
+	wardrobe.set_meta("wardrobe_interactable", area)
+	wardrobe.set_meta("wardrobe_door", door_pivot)
+
+func _create_prison_drawers(position: Vector3) -> void:
+	var cabinet := StaticBody3D.new()
+	cabinet.name = "FourRandomizedDrawers"
+	cabinet.position = position
+	cabinet.collision_layer = 1
+	cabinet.collision_mask = 1
+	cabinet.add_to_group("world_solid")
+	add_child(cabinet)
+	var wood := _material(Color("#3a3025"), 0.96)
+	wood.albedo_texture = load("res://assets/textures/wood_floor_color.jpg")
+	wood.uv1_triplanar = true
+	var shell := MeshInstance3D.new()
+	var shell_mesh := BoxMesh.new()
+	shell_mesh.size = Vector3(1.6, 1.1, 0.55)
+	shell.mesh = shell_mesh
+	shell.position = Vector3(0.0, 0.55, 0.0)
+	shell.material_override = wood
+	cabinet.add_child(shell)
+	var random_lockpick_drawer := randi_range(0, 3)
+	for index in range(4):
+		var drawer := MeshInstance3D.new()
+		var drawer_mesh := BoxMesh.new()
+		drawer_mesh.size = Vector3(1.48, 0.22, 0.48)
+		drawer.mesh = drawer_mesh
+		drawer.position = Vector3(0.0, 0.2 + float(index) * 0.25, 0.3)
+		drawer.material_override = wood
+		cabinet.add_child(drawer)
+		var pull := MeshInstance3D.new()
+		var pull_mesh := BoxMesh.new()
+		pull_mesh.size = Vector3(0.16, 0.035, 0.04)
+		pull.mesh = pull_mesh
+		pull.position = Vector3(0.0, 0.2 + float(index) * 0.25, 0.55)
+		pull.material_override = brass_material()
+		cabinet.add_child(pull)
+		var area := _create_interactable("drawer", position + Vector3(0.0, 0.2 + float(index) * 0.25, 0.52), Vector3(1.45, 0.22, 0.24), "Ящик %d" % (index + 1))
+		area.set("drawer_visual", drawer)
+		area.set("drawer_contains_lockpick", index == random_lockpick_drawer)
+		area.set("game_manager", self)
+
+func _add_cell_bed_fallback() -> void:
+	var frame := _material(Color("#343a38"), 0.72)
+	_add_static_box("BedFrameFallback", Vector3(-2.8, 0.25, -1.6), Vector3(1.2, 0.25, 2.1), frame)
+	_add_static_box("BedMattressFallback", Vector3(-2.8, 0.48, -1.6), Vector3(1.1, 0.22, 2.0), mat_carpet)
+
+func _add_cell_bed_details() -> void:
+	var frame := _material(Color("#303735"), 0.7)
+	for x in [-3.32, -2.28]:
+		for z in [-2.55, -0.65]:
+			_add_static_box("BedLeg_%s_%s" % [str(x), str(z)], Vector3(x, 0.22, z), Vector3(0.08, 0.44, 0.08), frame)
+	_add_static_box("TornMattress", Vector3(-2.8, 0.5, -1.6), Vector3(1.08, 0.18, 2.0), mat_carpet)
+	_add_static_box("StainedPillow", Vector3(-2.8, 0.62, -2.35), Vector3(0.65, 0.13, 0.42), mat_dark)
+
+func _add_cell_wall_grime(position: Vector3, size: Vector2, vertical: bool) -> void:
+	var grime := _material(Color("#252a22"), 1.0)
+	grime.albedo_texture = load("res://assets/textures/plaster_color.jpg")
+	grime.uv1_triplanar = true
+	grime.uv1_scale = Vector3(1.6,1.6,1.6)
+	var stain := MeshInstance3D.new()
+	var stain_mesh := QuadMesh.new()
+	stain_mesh.size = size
+	stain.mesh = stain_mesh
+	stain.position = position
+	stain.material_override = grime
+	if vertical:
+		stain.rotation.y = PI * 0.5
+	add_child(stain)
+
+func _add_cell_floor_debris() -> void:
+	for index in range(12):
+		var chip := MeshInstance3D.new()
+		var chip_mesh := BoxMesh.new()
+		chip_mesh.size = Vector3(randf_range(0.035,0.13),0.012,randf_range(0.04,0.18))
+		chip.mesh = chip_mesh
+		chip.position = Vector3(randf_range(-4.5,4.5),0.015,randf_range(-4.0,4.0))
+		chip.rotation.y = randf_range(-PI,PI)
+		chip.material_override = mat_metal if index % 2 == 0 else mat_blood_dark
+		add_child(chip)
+
+func _create_cell_ceiling_light() -> void:
+	var fixture := MeshInstance3D.new()
+	var cage := BoxMesh.new()
+	cage.size = Vector3(0.65,0.12,0.28)
+	fixture.mesh = cage
+	fixture.position = Vector3(0.0,3.0,0.0)
+	fixture.material_override = mat_metal
+	add_child(fixture)
+	var light := OmniLight3D.new()
+	light.position = Vector3(0.0,2.88,0.0)
+	light.light_color = Color("#b2a47e")
+	light.light_energy = 0.42
+	light.omni_range = 5.5
+	light.shadow_enabled = true
+	add_child(light)
+	world_lights.append(light)
+
+func _create_cell_patrol_markers() -> void:
+	pass
+
+func brass_material() -> StandardMaterial3D:
+	var result := _material(Color("#8c7146"),0.32)
+	result.metallic = 0.68
+	return result
 
 func _build_materials_from_textures() -> void:
 	var wall_tex := load("res://assets/textures/plaster_color.jpg") as Texture2D
@@ -538,13 +804,11 @@ func _add_visual_model(parent: Node3D, model_path: String, position: Vector3, mo
 
 func _spawn_collectibles_after_physics() -> void:
 	await get_tree().physics_frame
-	if not is_inside_tree():
-		return
-	_create_item(active_item_layout["key_position"], "key", "Старый ключ", Color("#d8ae5b"))
-	_create_item(active_item_layout["fuse_position"], "fuse", "Предохранитель", Color("#9dbb9a"))
-	_create_item(active_item_layout["archive_pass_position"], "archive_pass", "Пропуск в архив", Color("#91b8bd"))
-	_create_item(active_item_layout["archive_fuse_position"], "archive_fuse", "Резервный предохранитель", Color("#9dbb9a"))
-	_create_item(Vector3(13.5, 1.1, 10.0), "archive_file", "Дело №17", Color("#c7c1a8"))
+	# The only collectible in this slice is spawned when its randomized drawer opens.
+	pass
+
+func spawn_lockpick(drawer_position: Vector3) -> void:
+	_create_item(to_local(drawer_position + Vector3(0.0, 0.08, 0.36)), "lockpick", "Отмычка", Color("#bca06b"))
 
 func _create_door(position: Vector3, size: Vector3, kind: String, required_item: String, door_title: String) -> void:
 	var spans_z: bool = size.z > size.x
@@ -884,7 +1148,7 @@ func _spawn_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(PLAYER_SCRIPT)
-	player.position = Vector3(0, 0.03, 18.5)
+	player.position = Vector3(0.0, 0.03, 2.2)
 	add_child(player)
 	player.set("game_manager", self)
 	player.connect("item_collected", _on_item_collected)
@@ -894,7 +1158,7 @@ func _spawn_stalker() -> void:
 	stalker = CharacterBody3D.new()
 	stalker.name = "TheCaretaker"
 	stalker.set_script(STALKER_SCRIPT)
-	stalker.position = Vector3(0, 0.02, -9.5)
+	stalker.position = Vector3(0.0, 0.02, -1.6)
 	add_child(stalker)
 	stalker.set("target", player)
 	stalker.set("game_manager", self)
