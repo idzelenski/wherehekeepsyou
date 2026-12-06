@@ -18,27 +18,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Download licensed Blind Stalker model
+      - name: Download licensed character and CC0 environment textures
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p assets/models assets/textures /tmp/ambientcg
           curl -L --fail --retry 3 https://vinish-models.pages.dev/monsters/blind-stalker.glb -o assets/models/blind_stalker.glb
           test -s assets/models/blind_stalker.glb
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
-            git add assets/models/blind_stalker.glb
-            if ! git diff --cached --quiet; then
-              git commit -m "Add licensed Blind Stalker model"
-              git push origin HEAD:main
-            fi
-          fi
-
-      - name: Download CC0 horror-house PBR textures
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p assets/textures /tmp/ambientcg
           download_material() {
             local asset_id="$1"
             local target_prefix="$2"
@@ -70,9 +56,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
-            git add assets/textures
+            git add assets/models/blind_stalker.glb assets/textures
             if ! git diff --cached --quiet; then
-              git commit -m "Add CC0 PBR textures for the rebuilt house"
+              git commit -m "Add licensed Stalker and CC0 horror-house textures"
               git push origin HEAD:main
             fi
           fi
@@ -111,7 +97,7 @@ jobs:
       - name: Upload complete project ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Where-He-Keeps-You-Godot-0.1.19
+          name: Where-He-Keeps-You-Godot-0.1.20
           path: /tmp/package/Where_He_Keeps_You/
           if-no-files-found: error
           retention-days: 7
