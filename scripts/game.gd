@@ -178,42 +178,41 @@ func _add_static_box(box_name: String, position: Vector3, size: Vector3, materia
 
 func _create_door(position: Vector3, size: Vector3, kind: String, required_item: String, door_title: String) -> void:
 	var spans_z: bool = size.z > size.x
-	var hinge_pivot := Node3D.new()
-	hinge_pivot.name = "%s_Hinge" % door_title.replace(" ", "")
-	hinge_pivot.position = position
+	var hinge_position := position
 	var body_offset := Vector3.ZERO
 	var open_angle := -90.0
 	if spans_z:
-		hinge_pivot.position.z -= size.z * 0.5
+		hinge_position.z -= size.z * 0.5
 		body_offset.z = size.z * 0.5
 		open_angle = 90.0 if position.x < 0.0 else -90.0
 	else:
-		hinge_pivot.position.x -= size.x * 0.5
+		hinge_position.x -= size.x * 0.5
 		body_offset.x = size.x * 0.5
 		open_angle = -90.0
 
-	add_child(hinge_pivot)
-
-	# A physics-synchronized body is required for a leaf rotated by its hinge parent.
+	# The hinge itself is the AnimatableBody3D. Rotating this physics body
+	# updates its collision transform; a Node3D parent did not reliably do so.
 	var body := AnimatableBody3D.new()
-	body.name = "DoorPhysicsBody"
-	body.position = body_offset
+	body.name = "%s_DoorPhysicsBody" % door_title.replace(" ", "")
+	body.position = hinge_position
 	body.collision_layer = 1
 	body.collision_mask = 1
 	body.sync_to_physics = true
 	body.add_to_group("door_blocker")
 	body.set_meta("door_title", door_title)
-	hinge_pivot.add_child(body)
+	add_child(body)
 
 	var mesh := MeshInstance3D.new()
 	var door_mesh := BoxMesh.new()
 	door_mesh.size = size
 	mesh.mesh = door_mesh
 	mesh.material_override = mat_door
+	mesh.position = body_offset
 	body.add_child(mesh)
 
 	var shape := CollisionShape3D.new()
 	shape.name = "DoorBlockerShape"
+	shape.position = body_offset
 	var box_shape := BoxShape3D.new()
 	if spans_z:
 		box_shape.size = Vector3(maxf(size.x, 0.38), size.y + 0.14, size.z + 0.28)
@@ -232,7 +231,7 @@ func _create_door(position: Vector3, size: Vector3, kind: String, required_item:
 	area.set_meta("door_title", door_title)
 	area.set("kind", kind)
 	area.set("title", door_title)
-	hinge_pivot.add_child(area)
+	body.add_child(area)
 	var area_shape := CollisionShape3D.new()
 	var area_box := BoxShape3D.new()
 	area_box.size = Vector3(size.x + 0.12, size.y + 0.08, size.z + 0.12)
@@ -240,7 +239,7 @@ func _create_door(position: Vector3, size: Vector3, kind: String, required_item:
 	area.add_child(area_shape)
 	area.set("required_item", required_item)
 	area.set("blocking_shape", shape)
-	area.set("door_visual", hinge_pivot)
+	area.set("door_visual", body)
 	area.set("door_open_angle", open_angle)
 	area.set("game_manager", self)
 

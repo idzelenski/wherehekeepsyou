@@ -201,8 +201,12 @@ func _drop_held_item(show_message: bool = true) -> bool:
 
 	var dropped_id := held_item_id
 	var dropped_title := held_item_title
-	var forward: Vector3 = -global_transform.basis.z
-	var drop_position := global_position + forward * 0.9
+	var forward: Vector3 = -transform.basis.z
+	var origin_position := position
+	if is_inside_tree():
+		forward = -global_transform.basis.z
+		origin_position = global_position
+	var drop_position := origin_position + forward * 0.9
 	if game_manager != null and game_manager.has_method("spawn_dropped_item"):
 		var resolved_position: Variant = game_manager.spawn_dropped_item(dropped_id, dropped_title, drop_position)
 		if typeof(resolved_position) == TYPE_VECTOR3:
