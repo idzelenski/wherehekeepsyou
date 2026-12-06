@@ -44,6 +44,11 @@ func _initialize() -> void:
 	print("All GDScript files loaded; interaction, 81 solvable layouts and Stalker hearing tests passed.")
 	call_deferred("_run_scene_collision_tests")
 
+func _cleanup_collision_test(test_body: Node, game_instance: Node) -> void:
+	test_body.queue_free()
+	game_instance.queue_free()
+	await process_frame
+
 func _run_scene_collision_tests() -> void:
 	var game_scene := load("res://scenes/game.tscn") as PackedScene
 	if game_scene == null:
@@ -82,16 +87,32 @@ func _run_scene_collision_tests() -> void:
 		var door_area := _find_door_area(str(test_case["title"]))
 		if door_area == null:
 			push_error("Missing door interaction area: " + str(test_case["title"]))
+			await _cleanup_collision_test(test_body, game_instance)
 			quit(1)
 			return
 		var blocker := door_area.get("blocking_shape") as CollisionShape3D
 		if blocker == null or blocker.disabled:
 			push_error("Door has no enabled physics blocker: " + str(test_case["title"]))
+			await _cleanup_collision_test(test_body, game_instance)
 			quit(1)
 			return
 		test_body.global_position = test_case["start"]
 		if not test_body.test_move(test_body.global_transform, test_case["motion"]):
 			push_error("Player capsule passed through closed door: " + str(test_case["title"]))
+			await _cleanup_collision_test(test_body, game_instance)
+			quit(1)
+			return
+
+	# Check solid wall surfaces as well as the leaves themselves.
+	var wall_cases: Array[Dictionary] = [
+		{"start": Vector3(-9.9, 0.02, 1.0), "motion": Vector3(-0.9, 0.0, 0.0), "name": "west exterior wall"},
+		{"start": Vector3(-2.3, 0.02, 2.0), "motion": Vector3(-1.25, 0.0, 0.0), "name": "corridor west wall"}
+	]
+	for wall_case in wall_cases:
+		test_body.global_position = wall_case["start"]
+		if not test_body.test_move(test_body.global_transform, wall_case["motion"]):
+			push_error("Player capsule clipped through " + str(wall_case["name"]))
+			await _cleanup_collision_test(test_body, game_instance)
 			quit(1)
 			return
 
@@ -106,10 +127,12 @@ func _run_scene_collision_tests() -> void:
 	test_body.global_position = Vector3(-3.65, 0.02, -4.2)
 	if test_body.test_move(test_body.global_transform, Vector3(1.25, 0.0, 0.0)):
 		push_error("Open storage doorway remained blocked by invisible collision.")
+		await _cleanup_collision_test(test_body, game_instance)
 		quit(1)
 		return
 
-	print("Runtime collision tests passed: all five closed doors block the player capsule and the open storage door clears the passage.")
+	await _cleanup_collision_test(test_body, game_instance)
+	print("Runtime collision tests passed: all five closed doors and both solid-wall samples block the player capsule; the opened door clears the passage.")
 	quit(0)
 
 func _find_door_area(door_title: String) -> Area3D:
@@ -235,13 +258,21 @@ func _test_item_layouts() -> bool:
 func _test_stalker_hearing() -> bool:
 	var stalker_script: Script = load("res://scripts/stalker.gd")
 	var test_stalker: Node = stalker_script.new()
-	test_stalker.set("target", PromptTestPlayer.new())
 	test_stalker.set("base_speed", 3.0)
+	root.add_child(test_stalker)
+	# Set a lightweight target after _ready so the deferred navigation setup safely skips.
+	test_stalker.set("target", PromptTestPlayer.new())
 	test_stalker.call("hear_noise", Vector3(3.0, 0.0, 4.0), 8.0)
 	if str(test_stalker.get("state")) != "search":
 		push_error("Stalker did not enter search state after hearing a noise.")
+		test_stalker.set("target", null)
+		test_stalker.queue_free()
 		return false
 	if test_stalker.get("last_known_position") != Vector3(3.0, 0.0, 4.0):
 		push_error("Stalker did not store the noise position.")
+		test_stalker.set("target", null)
+		test_stalker.queue_free()
 		return false
+	test_stalker.set("target", null)
+	test_stalker.queue_free()
 	return true

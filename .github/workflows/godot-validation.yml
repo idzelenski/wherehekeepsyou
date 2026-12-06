@@ -26,10 +26,7 @@ jobs:
           chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
           sudo ln -sf /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
 
-      - name: Parse all project scripts
-        run: godot --headless --path . --script res://tools/validate_scripts.gd
-
-      - name: Test runtime door and wall collisions
+      - name: Validate scripts, layouts and runtime collisions
         run: godot --headless --path . --script res://tools/validate_scripts.gd
 
       - name: Start the main menu scene
