@@ -189,6 +189,7 @@ func _build_level() -> void:
 	_build_dining_room()
 	_build_kitchen()
 	_build_isolation_wing()
+	_build_multi_floor_extension()
 
 	# Secondary rooms receive the remaining lights on higher graphics budgets.
 	_add_wall_light(Vector3(-6.5, 2.55, -4.2), 0.32)
@@ -424,7 +425,8 @@ func _add_horror_painting(painting_name: String, wall_position: Vector3, facing_
 func _build_isolation_wing() -> void:
 	_add_static_box("IsolationBlockFloor", Vector3(16.4, -0.18, 0.2), Vector3(11.6, 0.36, 14.2), mat_floor)
 	_add_static_box("IsolationBlockCeiling", Vector3(16.4, 3.2, 0.2), Vector3(11.6, 0.25, 14.2), mat_ceiling)
-	_add_static_box("IsolationBlockEastWall", Vector3(22.2, 1.5, 0.2), Vector3(0.35, 3.0, 14.2), mat_wall)
+	_add_static_box("IsolationBlockEastWallNorth", Vector3(22.2, 1.5, -5.2), Vector3(0.35, 3.0, 3.8), mat_wall)
+	_add_static_box("IsolationBlockEastWallSouth", Vector3(22.2, 1.5, 5.2), Vector3(0.35, 3.0, 3.8), mat_wall)
 	_add_static_box("IsolationBlockNorthWall", Vector3(16.4, 1.5, -6.9), Vector3(11.6, 3.0, 0.25), mat_wall)
 	_add_static_box("IsolationBlockSouthWall", Vector3(16.4, 1.5, 7.3), Vector3(11.6, 3.0, 0.25), mat_wall)
 
@@ -455,6 +457,121 @@ func _build_isolation_wing() -> void:
 	_add_wall_light(Vector3(18.4, 2.65, -6.65), 0.32)
 	_add_wall_light(Vector3(18.4, 2.65, 0.2), 0.3)
 	_add_wall_light(Vector3(18.4, 2.65, 7.05), 0.32)
+
+func _build_multi_floor_extension() -> void:
+	# Connected corridor wing: rooms branch off a proper circulation spine.
+	# The extension links to the east side of the isolation block.
+	_add_static_box("EastWingGroundFloor", Vector3(35.6, -0.18, 0.0), Vector3(26.8, 0.36, 18.0), mat_floor)
+	_add_static_box("EastWingGroundCeiling", Vector3(35.6, 3.2, 0.0), Vector3(26.8, 0.25, 18.0), mat_ceiling)
+	_add_static_box("EastWingNorthWall", Vector3(35.6, 1.5, -9.0), Vector3(26.8, 3.0, 0.25), mat_wall)
+	_add_static_box("EastWingSouthWall", Vector3(35.6, 1.5, 9.0), Vector3(26.8, 3.0, 0.25), mat_wall)
+	_add_static_box("EastWingEastWall", Vector3(49.0, 1.5, 0.0), Vector3(0.25, 3.0, 18.0), mat_wall)
+	# Long main corridor with branches to rooms on both sides.
+	_add_static_box("EastWingCorridorNorthWall", Vector3(35.6, 1.5, -2.0), Vector3(26.8, 3.0, 0.2), mat_wall)
+	_add_static_box("EastWingCorridorSouthWall", Vector3(35.6, 1.5, 2.0), Vector3(26.8, 3.0, 0.2), mat_wall)
+	_add_static_box("GroundNorthRoomDividerA", Vector3(29.0, 1.5, -5.5), Vector3(0.2, 3.0, 7.0), mat_wall)
+	_add_static_box("GroundNorthRoomDividerB", Vector3(38.0, 1.5, -5.5), Vector3(0.2, 3.0, 7.0), mat_wall)
+	_add_static_box("GroundSouthRoomDividerA", Vector3(33.0, 1.5, 5.5), Vector3(0.2, 3.0, 7.0), mat_wall)
+	_add_static_box("GroundSouthRoomDividerB", Vector3(42.0, 1.5, 5.5), Vector3(0.2, 3.0, 7.0), mat_wall)
+	# Open connection through the old isolation block east wall.
+	_add_static_box("IsolationBlockEastWallNorthSegment", Vector3(22.2, 1.5, -5.2), Vector3(0.35, 3.0, 3.8), mat_wall)
+	_add_static_box("IsolationBlockEastWallSouthSegment", Vector3(22.2, 1.5, 5.2), Vector3(0.35, 3.0, 3.8), mat_wall)
+	_create_door(Vector3(22.2, 1.1, 0.0), Vector3(0.18, 2.2, 1.8), "door", "", "Восточный коридор")
+	_create_door(Vector3(29.0, 1.1, -2.0), Vector3(1.6, 2.2, 0.18), "door", "", "Гостиная восточного крыла")
+	_create_door(Vector3(38.0, 1.1, -2.0), Vector3(1.6, 2.2, 0.18), "door", "", "Комната охраны")
+	_create_door(Vector3(33.0, 1.1, 2.0), Vector3(1.6, 2.2, 0.18), "door", "", "Прачечная")
+	_create_door(Vector3(42.0, 1.1, 2.0), Vector3(1.6, 2.2, 0.18), "door", "", "Склад")
+	_add_model_box("EastWingLoungeSofa", Vector3(26.0, 0.0, -6.0), Vector3(1.9, 0.9, 0.8), MODEL_DESK, 1.6, Vector3(0.355, 0.0, -0.185))
+	_add_model_box("EastWingGuardDesk", Vector3(34.0, 0.0, -6.0), Vector3(1.8, 1.0, 0.9), MODEL_DESK, 2.2, Vector3(0.355, 0.0, -0.185))
+	_add_model_box("EastWingLaundryShelf", Vector3(29.0, 0.0, 6.2), Vector3(0.7, 1.8, 0.8), MODEL_BOOKCASE, 1.9, Vector3(0.2, 0.0, -0.125))
+	_add_model_box("EastWingStorageShelf", Vector3(44.0, 0.0, 6.2), Vector3(0.7, 1.8, 0.8), MODEL_BOOKCASE, 1.9, Vector3(0.2, 0.0, -0.125))
+	_add_area_rug("EastWingCorridorRunner", Vector3(35.6, 0.0, 0.0), Vector2(18.0, 1.1))
+	_add_wall_light(Vector3(27.0, 2.55, -1.65), 0.25)
+	_add_wall_light(Vector3(36.0, 2.55, 1.65), 0.25)
+	_add_wall_light(Vector3(45.0, 2.55, -1.65), 0.25)
+
+	# Upper floor: rooms are reached from a wraparound corridor, not room-to-room.
+	_add_static_box("UpperFloorSlab", Vector3(36.0, 3.35, 0.0), Vector3(25.0, 0.35, 17.0), mat_floor)
+	_add_static_box("UpperCeiling", Vector3(36.0, 6.55, 0.0), Vector3(25.0, 0.25, 17.0), mat_ceiling)
+	_add_static_box("UpperNorthWall", Vector3(36.0, 4.9, -8.5), Vector3(25.0, 3.0, 0.25), mat_wall)
+	_add_static_box("UpperSouthWall", Vector3(36.0, 4.9, 8.5), Vector3(25.0, 3.0, 0.25), mat_wall)
+	_add_static_box("UpperEastWall", Vector3(48.5, 4.9, 0.0), Vector3(0.25, 3.0, 17.0), mat_wall)
+	_add_static_box("UpperWestWallNorth", Vector3(23.5, 4.9, -5.2), Vector3(0.25, 3.0, 6.6), mat_wall)
+	_add_static_box("UpperWestWallSouth", Vector3(23.5, 4.9, 5.2), Vector3(0.25, 3.0, 6.6), mat_wall)
+	_add_static_box("UpperCorridorNorth", Vector3(36.0, 4.9, -2.1), Vector3(25.0, 3.0, 0.2), mat_wall)
+	_add_static_box("UpperCorridorSouth", Vector3(36.0, 4.9, 2.1), Vector3(25.0, 3.0, 0.2), mat_wall)
+	_add_static_box("UpperDividerA", Vector3(31.0, 4.9, -5.3), Vector3(0.2, 3.0, 6.4), mat_wall)
+	_add_static_box("UpperDividerB", Vector3(40.0, 4.9, 5.3), Vector3(0.2, 3.0, 6.4), mat_wall)
+	_create_door(Vector3(31.0, 4.5, -2.1), Vector3(1.4, 2.2, 0.18), "door", "", "Спальня")
+	_create_door(Vector3(40.0, 4.5, -2.1), Vector3(1.4, 2.2, 0.18), "door", "", "Детская")
+	_create_door(Vector3(31.0, 4.5, 2.1), Vector3(1.4, 2.2, 0.18), "door", "", "Ванная")
+	_create_door(Vector3(40.0, 4.5, 2.1), Vector3(1.4, 2.2, 0.18), "door", "", "Запертая спальня")
+	_add_model_box("UpperBedroomWardrobe", Vector3(26.0, 3.55, -6.0), Vector3(0.8, 1.8, 0.8), MODEL_BOOKCASE, 1.9, Vector3(0.2, 0.0, -0.125))
+	_add_model_box("UpperNurseryDesk", Vector3(35.0, 3.55, -6.0), Vector3(1.6, 0.9, 0.8), MODEL_DESK, 1.8, Vector3(0.355, 0.0, -0.185))
+	_add_area_rug("UpperLandingCarpet", Vector3(36.0, 3.55, 0.0), Vector2(12.0, 1.1))
+
+	# Basement level: a second corridor network with service rooms and a tunnel.
+	_add_static_box("BasementFloor", Vector3(36.0, -3.55, 0.0), Vector3(25.0, 0.35, 17.0), mat_floor)
+	_add_static_box("BasementCeiling", Vector3(36.0, -0.35, 0.0), Vector3(25.0, 0.25, 17.0), mat_ceiling)
+	_add_static_box("BasementNorthWall", Vector3(36.0, -2.0, -8.5), Vector3(25.0, 3.0, 0.25), mat_wall)
+	_add_static_box("BasementSouthWall", Vector3(36.0, -2.0, 8.5), Vector3(25.0, 3.0, 0.25), mat_wall)
+	_add_static_box("BasementEastWall", Vector3(48.5, -2.0, 0.0), Vector3(0.25, 3.0, 17.0), mat_wall)
+	_add_static_box("BasementWestWallNorth", Vector3(23.5, -2.0, -5.2), Vector3(0.25, 3.0, 6.6), mat_wall)
+	_add_static_box("BasementWestWallSouth", Vector3(23.5, -2.0, 5.2), Vector3(0.25, 3.0, 6.6), mat_wall)
+	_add_static_box("BasementCorridorNorth", Vector3(36.0, -2.0, -2.1), Vector3(25.0, 3.0, 0.2), mat_wall)
+	_add_static_box("BasementCorridorSouth", Vector3(36.0, -2.0, 2.1), Vector3(25.0, 3.0, 0.2), mat_wall)
+	_add_static_box("BasementDividerA", Vector3(31.0, -2.0, -5.3), Vector3(0.2, 3.0, 6.4), mat_wall)
+	_add_static_box("BasementDividerB", Vector3(40.0, -2.0, 5.3), Vector3(0.2, 3.0, 6.4), mat_wall)
+	_create_door(Vector3(31.0, -2.4, -2.1), Vector3(1.4, 2.2, 0.18), "door", "", "Генераторная")
+	_create_door(Vector3(40.0, -2.4, -2.1), Vector3(1.4, 2.2, 0.18), "door", "", "Котельная")
+	_create_door(Vector3(31.0, -2.4, 2.1), Vector3(1.4, 2.2, 0.18), "door", "", "Мастерская")
+	_create_door(Vector3(40.0, -2.4, 2.1), Vector3(1.4, 2.2, 0.18), "door", "", "Подземный архив")
+
+	# Walkable stair ramps connect the three levels. Collision and visual treads
+	# are separate; the ramps are intentionally broad enough for the player.
+	_add_stair_ramp("StairsToUpper", Vector3(25.0, 1.65, 5.7), 4.6, 3.2, 0.22, -atan(3.3 / 4.6))
+	_add_stair_ramp("StairsToBasement", Vector3(25.0, -1.65, -5.7), 4.6, 3.2, 0.22, atan(3.3 / 4.6))
+	_add_stair_ramp("AtticStairs", Vector3(44.5, 5.0, 5.7), 4.0, 2.6, 0.2, -atan(3.0 / 4.0))
+	# Attic is a third level, connected from the upper landing.
+	_add_static_box("AtticFloor", Vector3(44.0, 6.65, 0.0), Vector3(9.0, 0.35, 8.0), mat_floor)
+	_add_static_box("AtticCeiling", Vector3(44.0, 9.7, 0.0), Vector3(9.0, 0.25, 8.0), mat_ceiling)
+	_add_static_box("AtticNorthWall", Vector3(44.0, 8.15, -4.0), Vector3(9.0, 3.0, 0.2), mat_wall)
+	_add_static_box("AtticSouthWall", Vector3(44.0, 8.15, 4.0), Vector3(9.0, 3.0, 0.2), mat_wall)
+	_add_static_box("AtticWestWall", Vector3(39.5, 8.15, 0.0), Vector3(0.2, 3.0, 8.0), mat_wall)
+	_add_static_box("AtticEastWall", Vector3(48.5, 8.15, 0.0), Vector3(0.2, 3.0, 8.0), mat_wall)
+	_add_static_box("AtticDivider", Vector3(44.0, 8.15, 0.0), Vector3(8.8, 3.0, 0.2), mat_wall)
+	_create_door(Vector3(44.0, 7.75, 0.0), Vector3(1.4, 2.2, 0.18), "door", "", "Чердак")
+	_add_model_box("AtticStorage", Vector3(42.0, 6.85, -2.7), Vector3(0.8, 1.8, 0.8), MODEL_BOOKCASE, 1.9, Vector3(0.2, 0.0, -0.125))
+	_add_model_box("BasementWorkbench", Vector3(35.0, -3.35, -6.0), Vector3(1.8, 0.9, 0.8), MODEL_DESK, 1.9, Vector3(0.355, 0.0, -0.185))
+
+func _add_stair_ramp(ramp_name: String, center: Vector3, length_x: float, width_z: float, thickness: float, angle_z: float) -> void:
+	var body := StaticBody3D.new()
+	body.name = ramp_name
+	body.position = center
+	body.rotation.z = angle_z
+	body.collision_layer = 1
+	body.collision_mask = 1
+	body.add_to_group("world_solid")
+	add_child(body)
+	var mesh := MeshInstance3D.new()
+	var ramp_mesh := BoxMesh.new()
+	ramp_mesh.size = Vector3(length_x, thickness, width_z)
+	mesh.mesh = ramp_mesh
+	mesh.material_override = mat_wood
+	body.add_child(mesh)
+	var shape := CollisionShape3D.new()
+	var ramp_shape := BoxShape3D.new()
+	ramp_shape.size = Vector3(length_x, thickness, width_z)
+	shape.shape = ramp_shape
+	body.add_child(shape)
+	for step in range(7):
+		var tread := MeshInstance3D.new()
+		var tread_mesh := BoxMesh.new()
+		tread_mesh.size = Vector3(0.52, 0.08, width_z + 0.08)
+		tread.mesh = tread_mesh
+		tread.position = Vector3(-length_x * 0.5 + 0.35 + step * (length_x - 0.7) / 6.0, 0.0, 0.0)
+		tread.material_override = mat_wood
+		body.add_child(tread)
 
 func _add_static_box(box_name: String, position: Vector3, size: Vector3, material: Material) -> StaticBody3D:
 	var body := StaticBody3D.new()
@@ -702,10 +819,16 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	body.collision_mask = 1
 	body.mass = 0.28 if area.get("item_id") == "key" else 0.42
 	body.linear_damp = 0.72
-	body.angular_damp = 7.0 if area.get("item_id") == "key" else 4.5
+	body.angular_damp = 12.0
+	body.lock_rotation = true
+	body.continuous_cd = true
 	body.can_sleep = true
 	body.contact_monitor = true
 	body.max_contacts_reported = 4
+	if player != null and is_instance_valid(player):
+		body.add_collision_exception_with(player)
+	if stalker != null and is_instance_valid(stalker):
+		body.add_collision_exception_with(stalker)
 	var physics_material := PhysicsMaterial.new()
 	physics_material.friction = 0.92
 	physics_material.bounce = 0.015
@@ -740,7 +863,7 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 		direction = Vector3.FORWARD
 	body.linear_velocity = direction * 1.55 + Vector3.UP * 0.9
 	# Only yaw spin is applied: it cannot balance a thin key upright on its tip.
-	body.angular_velocity = Vector3(0.0, 0.85, 0.0)
+	body.angular_velocity = Vector3.ZERO
 	area.monitoring = true
 	area.collision_layer = 2
 
@@ -976,7 +1099,7 @@ func _build_hud() -> void:
 	root.add_child(stamina_bar)
 	var controls := _hud_label(root, Vector2(24, -34), Vector2(900, 24), 12, Color("#71877b"))
 	controls.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	controls.text = "WASD — движение   Shift — бег   Ctrl — присесть   F — фонарь   E — действие   Q — выбросить   Esc — пауза"
+	controls.text = "WASD — движение   Shift — бег   Ctrl — присесть   X — фонарь   F — спектатор   E — действие   Q — выбросить   Esc — пауза"
 
 	_build_overlay(layer)
 
