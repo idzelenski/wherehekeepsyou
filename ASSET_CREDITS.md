@@ -1,6 +1,6 @@
 # Asset credits
 
-All imported 3D models in this project are from Kenney and Quaternius asset packs and are released under **Creative Commons CC0 1.0 Universal**. They may be used, modified and redistributed in personal or commercial projects without permission or attribution. Credit is included here as a courtesy.
+Most environment and prop models in this project are from Kenney and Quaternius and are released under **Creative Commons CC0 1.0 Universal**. The Stalker character is a separate **CC BY 4.0** asset and requires attribution.
 
 - **Kenney Furniture Kit** — desk, bookcase, chair, cardboard box, radio, wall lamp and books.
   - Source: https://kenney.nl/assets/furniture-kit
@@ -10,7 +10,8 @@ All imported 3D models in this project are from Kenney and Quaternius asset pack
 - **Quaternius Sci-Fi Essentials** — archive keycard model.
   - Source: https://quaternius.com/
 
-License: https://creativecommons.org/publicdomain/zero/1.0/
+CC0 license for the Kenney and Quaternius assets: https://creativecommons.org/publicdomain/zero/1.0/
+Blind Stalker license: https://creativecommons.org/licenses/by/4.0/
 
 ## Files included
 
