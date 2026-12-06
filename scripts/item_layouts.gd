@@ -3,24 +3,24 @@ extends RefCounted
 ## Dependency chain: key -> storage -> fuse + pass -> archive -> archive fuse -> vault.
 
 const KEY_SPAWNS: Array[Dictionary] = [
-	{"id": "lobby_desk", "position": Vector3(1.0, 1.35, 6.0)},
-	{"id": "lobby_corner", "position": Vector3(-1.35, 1.0, 3.8)},
-	{"id": "central_corridor", "position": Vector3(1.45, 1.0, -1.5)}
+	{"id": "entry_console", "position": Vector3(0.0, 1.0, 18.0)},
+	{"id": "foyer_corner", "position": Vector3(-0.9, 1.0, 15.5)},
+	{"id": "main_hall_runner", "position": Vector3(0.9, 1.0, 9.0)}
 ]
 const FUSE_SPAWNS: Array[Dictionary] = [
-	{"id": "storage_center", "position": Vector3(-6.4, 1.0, -4.2)},
-	{"id": "storage_crate_side", "position": Vector3(-4.15, 1.0, -5.0)},
-	{"id": "storage_southwest", "position": Vector3(-7.1, 1.0, -3.2)}
+	{"id": "store_shelf", "position": Vector3(-16.0, 1.0, -9.0)},
+	{"id": "store_crates", "position": Vector3(-6.0, 1.0, -9.5)},
+	{"id": "store_back_corner", "position": Vector3(-17.0, 1.0, -5.5)}
 ]
 const ARCHIVE_PASS_SPAWNS: Array[Dictionary] = [
-	{"id": "storage_door_side", "position": Vector3(-4.2, 1.0, -3.2)},
-	{"id": "storage_back_corner", "position": Vector3(-10.0, 1.0, -5.5)},
-	{"id": "storage_west_south", "position": Vector3(-10.0, 1.0, -2.9)}
+	{"id": "store_desk", "position": Vector3(-7.0, 1.0, -10.0)},
+	{"id": "store_back_shelf", "position": Vector3(-17.0, 1.0, -10.0)},
+	{"id": "store_side_table", "position": Vector3(-6.0, 1.0, -5.5)}
 ]
 const ARCHIVE_FUSE_SPAWNS: Array[Dictionary] = [
-	{"id": "archive_shelf_front", "position": Vector3(-8.7, 1.0, 1.4)},
-	{"id": "archive_desk_side", "position": Vector3(-4.2, 1.0, 2.0)},
-	{"id": "archive_center", "position": Vector3(-7.4, 1.0, 5.0)}
+	{"id": "archive_front_desk", "position": Vector3(8.0, 1.0, -9.0)},
+	{"id": "archive_front_corner", "position": Vector3(5.5, 1.0, -5.5)},
+	{"id": "archive_shelf", "position": Vector3(12.0, 1.0, -10.5)}
 ]
 
 static func get_layouts() -> Array[Dictionary]:
