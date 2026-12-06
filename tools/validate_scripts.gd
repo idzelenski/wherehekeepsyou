@@ -223,7 +223,7 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var drawer_pivot := test_drawer.get("drawer_visual") as Node3D
-	var drawer_closed := test_drawer.get("drawer_closed_position") as Vector3
+	var drawer_closed: Vector3 = test_drawer.get("drawer_closed_position")
 	test_drawer.call("interact", live_player)
 	if not bool(test_drawer.get("opened")):
 		push_error("Drawer did not enter the open state.")
