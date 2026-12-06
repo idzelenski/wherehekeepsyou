@@ -126,7 +126,6 @@ func _build_prison_cell() -> void:
 	var bed := _add_visual_model(self, MODEL_BED, Vector3(-2.8, 0.05, -1.6), 2.25, Vector3.ZERO, PI * 0.5)
 	if bed == null:
 		_add_cell_bed_fallback()
-	_add_static_box("BedCollision", Vector3(-2.8, 0.52, -1.6), Vector3(1.25, 1.05, 2.25), mat_dark)
 	_add_cell_bed_details()
 
 	# Small wet-room corner separated by a half-height privacy partition.
