@@ -80,6 +80,8 @@ func _ready() -> void:
 			vision_distance = 14.0
 	if GameState.modifiers.get("fast_stalker", false):
 		base_speed += 0.8
+	safe_margin = 0.06
+	max_slides = 8
 	call_deferred("_build_navigation_grid")
 
 func hear_noise(noise_position: Vector3, hearing_radius: float) -> void:
@@ -100,18 +102,32 @@ func _build_navigation_grid() -> void:
 
 	navigation_grid.region = Rect2i(0, 0, NAV_CELLS_X, NAV_CELLS_Z)
 	navigation_grid.cell_size = Vector2(NAV_CELL_SIZE, NAV_CELL_SIZE)
-	navigation_grid.offset = Vector2(NAV_OFFSET_X, NAV_OFFSET_Z)
+	# AStarGrid2D returns points at offset + cell_id * cell_size.
+	# Shift by half a cell so its path points match the sampled cell centers.
+	navigation_grid.offset = Vector2(NAV_OFFSET_X + NAV_CELL_SIZE * 0.5, NAV_OFFSET_Z + NAV_CELL_SIZE * 0.5)
 	navigation_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
 	navigation_grid.update()
 
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.34
+	capsule.radius = 0.46
 	capsule.height = 1.8
 
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = capsule
 	query.collision_mask = 1
 	query.exclude = [get_rid(), target.get_rid()]
+	# Doors that are unlocked are navigable targets, not permanent walls.
+	# Keep locked doors in the grid, but let the Stalker approach unlocked ones
+	# so it can play its opening animation instead of stopping at the blocked panel.
+	for door in get_tree().get_nodes_in_group("stalker_door"):
+		if not is_instance_valid(door):
+			continue
+		var can_open := bool(door.call("can_stalker_open")) if door.has_method("can_stalker_open") else false
+		var is_open := bool(door.get("door_open"))
+		if can_open or is_open:
+			var door_body := door.get_parent() as CollisionObject3D
+			if door_body != null:
+				query.exclude.append(door_body.get_rid())
 
 	var space_state := get_world_3d().direct_space_state
 	for x in range(NAV_CELLS_X):
@@ -165,7 +181,7 @@ func _navigation_destination(goal: Vector3) -> Vector3:
 	if navigation_grid.is_point_solid(start_cell) or navigation_grid.is_point_solid(goal_cell):
 		return global_position
 
-	var path: PackedVector2Array = navigation_grid.get_point_path(start_cell, goal_cell)
+	var path: PackedVector2Array = navigation_grid.get_point_path(start_cell, goal_cell, true)
 	if path.is_empty():
 		return global_position
 
@@ -248,7 +264,7 @@ func _physics_process(delta: float) -> void:
 	navigation_refresh_timer -= delta
 	if navigation_refresh_timer <= 0.0:
 		destination = _navigation_destination(destination)
-		navigation_refresh_timer = 0.35
+		navigation_refresh_timer = 0.22
 
 	var flat_direction := destination - global_position
 	flat_direction.y = 0.0
@@ -268,6 +284,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 	move_and_slide()
+	if is_on_wall():
+		navigation_refresh_timer = 0.0
 
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	var requested_animation := "idle"
