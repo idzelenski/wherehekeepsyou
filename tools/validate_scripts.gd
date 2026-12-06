@@ -123,6 +123,13 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	for drawer in drawers:
+		var drawer_body := drawer.get("drawer_visual") as Node3D
+		if not (drawer_body is AnimatableBody3D) or drawer_body.find_children("*", "CollisionShape3D", true, false).is_empty():
+			push_error("Every moving drawer must have its own solid AnimatableBody3D collision.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
 
 	var keyhole := game_instance.get_meta("cell_door_area", null) as Area3D
 	if keyhole == null or str(keyhole.get("kind")) != "lockpick":
