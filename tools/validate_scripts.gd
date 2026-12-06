@@ -117,6 +117,28 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 
+	var main_floor := game_instance.get_node_or_null("MainFloor/MeshInstance3D") as MeshInstance3D
+	if main_floor == null or not main_floor.mesh is BoxMesh or absf((main_floor.mesh as BoxMesh).size.z - 21.8) > 0.001:
+		push_error("Main floor still overlaps the entrance/study floor edge and may z-fight.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+
+	game_instance.call("spawn_dropped_item", "key", "Physics test key", Vector3(0.0, 0.2, 0.0), Vector3(0.0, 1.4, 0.0))
+	var thrown_key_area := get_nodes_in_group("world_item").filter(func(node: Node) -> bool: return node is Area3D and str(node.get("title")) == "Physics test key")
+	if thrown_key_area.is_empty() or not (thrown_key_area[0].get_parent() is RigidBody3D):
+		push_error("Thrown key did not become a rigid body with a physical collider.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var thrown_key_body := thrown_key_area[0].get_parent() as RigidBody3D
+	await create_timer(2.0).timeout
+	if thrown_key_body.global_position.y > 0.28 or thrown_key_body.angular_velocity.length() > 0.7:
+		push_error("Thrown key did not settle naturally on the floor.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+
 	var entrance_door := _find_door_area("Вестибюль")
 	var exterior_door := _find_door_area("Парадный вход")
 	if entrance_door == null or exterior_door == null:
@@ -139,6 +161,19 @@ func _run_scene_collision_tests() -> void:
 	var live_stalker := game_instance.get("stalker") as CharacterBody3D
 	if live_stalker == null:
 		push_error("The Stalker is missing in the expanded house scene.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var dining_door := _find_door_area("Столовая")
+	var kitchen_door := _find_door_area("Кухня")
+	if dining_door == null or kitchen_door == null or game_instance.get_node_or_null("DiningRoomFloor") == null or game_instance.get_node_or_null("KitchenFloor") == null:
+		push_error("The new dining room and kitchen are not fully connected to the house.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var kitchen_nav_cell: Vector2i = live_stalker.call("_world_to_navigation_cell", Vector3(-25.0, 0.0, 15.0))
+	if kitchen_nav_cell.x <= 0 or kitchen_nav_cell.x >= 80:
+		push_error("Stalker navigation grid does not cover the new kitchen wing.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -202,6 +237,26 @@ func _run_scene_collision_tests() -> void:
 			await _cleanup_collision_test(test_body, game_instance)
 			quit(1)
 			return
+
+	# Verify the Stalker can operate an unlocked door and waits for the swing.
+	live_stalker.global_position = Vector3(-14.1, 0.02, 15.0)
+	live_stalker.global_transform.basis = Basis.looking_at(Vector3(-1.0, 0.0, 0.0), Vector3.UP)
+	if not bool(live_stalker.call("_try_open_nearby_door")) or not bool(kitchen_door.get("door_open")):
+		push_error("Stalker did not open the unlocked kitchen door when reaching it.")
+		await _cleanup_collision_test(test_body, game_instance)
+		quit(1)
+		return
+	if float(live_stalker.get("door_pause_timer")) < 0.8:
+		push_error("Stalker did not pause while the door was opening.")
+		await _cleanup_collision_test(test_body, game_instance)
+		quit(1)
+		return
+	await create_timer(0.95).timeout
+	if bool(kitchen_door.get("door_animating")):
+		push_error("Stalker door did not finish its opening animation.")
+		await _cleanup_collision_test(test_body, game_instance)
+		quit(1)
+		return
 
 	# Check solid wall surfaces as well as the leaves themselves.
 	var wall_cases: Array[Dictionary] = [
@@ -321,7 +376,14 @@ func _test_interaction_prompts() -> bool:
 	if str(door.call("get_prompt", test_player)) != "E — открыть: Кладовая (нужен ключ)":
 		push_error("Locked door prompt test failed.")
 		return false
+	if bool(door.call("can_stalker_open")):
+		push_error("Stalker must not open a door that still requires a key.")
+		return false
 	test_player.items["key"] = true
+	door.set("already_used", true)
+	if not bool(door.call("can_stalker_open")):
+		push_error("Stalker should be able to open a door after its key lock has been used.")
+		return false
 	if str(door.call("get_prompt", test_player)) != "E — открыть: Кладовая":
 		push_error("Unlocked door prompt test failed.")
 		return false
