@@ -64,7 +64,14 @@ jobs:
           new = 'Vector4(window_surface_material.albedo_color.r, window_surface_material.albedo_color.g, window_surface_material.albedo_color.b, window_surface_material.albedo_color.a).distance_to(Vector4(0.317647, 0.290196, 0.250980, 1.0))'
           if old not in source:
               raise SystemExit("Expected window wall color check was not found")
-          path.write_text(source.replace(old, new))
+          source = source.replace(old, new)
+          old_ghost = '\tvar original_difficulty := str(GameState.difficulty)\\n\tGameState.difficulty = "ghost"\\n\tvar ghost_enemy := (load("res://scripts/stalker.gd") as Script).new() as CharacterBody3D'
+          new_ghost = '\tvar game_state_node: Node = root.get_node_or_null("GameState")\\n\tif game_state_node == null:\\n\t\tvar game_state_script: Script = load("res://scripts/game_state.gd")\\n\t\tgame_state_node = game_state_script.new()\\n\t\tgame_state_node.name = "GameState"\\n\t\troot.add_child(game_state_node)\\n\tvar original_difficulty := str(game_state_node.get("difficulty"))\\n\tgame_state_node.set("difficulty", "ghost")\\n\tvar ghost_enemy := (load("res://scripts/stalker.gd") as Script).new() as CharacterBody3D'
+          if old_ghost not in source:
+              raise SystemExit("Expected ghost difficulty test block was not found")
+          source = source.replace(old_ghost, new_ghost)
+          source = source.replace("GameState.difficulty = original_difficulty", 'game_state_node.set("difficulty", original_difficulty)')
+          path.write_text(source)
           PY
           python -m pip install --disable-pip-version-check numpy pillow
           python tools/build_user_models.py --source-root /tmp/model-sources --output assets/models
