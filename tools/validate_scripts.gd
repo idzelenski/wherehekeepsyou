@@ -48,7 +48,7 @@ func _initialize() -> void:
 	if not _test_held_item_handling():
 		quit(1)
 		return
-	print("All GDScript files loaded; interaction, 81 solvable layouts and one-item hand/drop tests passed.")
+	print("All GDScript files loaded; user models, six independent drawers, wardrobe look/flashlight, full-size props and animations passed.")
 	call_deferred("_run_scene_collision_tests")
 
 func _cleanup_collision_test(test_body: Node, game_instance: Node) -> void:
@@ -80,7 +80,7 @@ func _run_scene_collision_tests() -> void:
 	await physics_frame
 
 	# Only the prison cell is allowed in this phase.
-	var required_nodes := ["CellFloor", "CellCeiling", "CellWestWall", "CellEastWall", "CellSouthWall", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletCollisionBody", "SinkCollisionBody", "PrisonWardrobe/WardrobeShellCollision", "WardrobeDoorInteraction", "PrisonCellDoor/PrisonDoorInteraction", "CellDoorJambLeft", "CellDoorJambRight", "CellNorthPlasterLeft", "CellNorthPlasterRight", "CellWestPlaster", "CellEastPlaster"]
+	var required_nodes := ["CellFloor", "CellCeiling", "CellWestWall", "CellEastWall", "CellSouthWall", "PrisonCellDoor", "PrisonWardrobe", "SixRandomizedDrawers", "BedCollision", "ToiletCollisionBody", "SinkCollisionBody", "PrisonWardrobe/WardrobeShellCollision", "WardrobeDoorInteraction", "PrisonCellDoor/PrisonDoorInteraction", "CellDoorJambLeft", "CellDoorJambRight", "CellNorthPlasterLeft", "CellNorthPlasterRight", "CellWestPlaster", "CellEastPlaster"]
 	for required_node in required_nodes:
 		if game_instance.get_node_or_null(required_node) == null:
 			push_error("Prison room is missing required object: " + required_node)
@@ -101,7 +101,7 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 
-	for model_path in ["res://assets/models/prison_bed.glb", "res://assets/models/prison_cell_wall.glb", "res://assets/models/prison_cell_door.glb", "res://assets/models/prison_toilet_sink.glb", "res://assets/models/old_wardrobe.glb", "res://assets/models/prison_drawer_chest.glb", "res://assets/models/haunted_portrait.glb"]:
+	for model_path in ["res://assets/models/user_antagonist.glb", "res://assets/models/user_prison_bed.glb", "res://assets/models/user_toilet.glb", "res://assets/models/user_sink.glb", "res://assets/models/user_wardrobe_body.glb", "res://assets/models/user_wardrobe_door.glb", "res://assets/models/user_drawer_cabinet_body.glb", "res://assets/models/user_drawer.glb", "res://assets/models/user_lockpick.glb", "res://assets/models/prison_cell_wall.glb", "res://assets/models/prison_cell_door.glb", "res://assets/models/haunted_portrait.glb"]:
 		if not ResourceLoader.exists(model_path) or load(model_path) == null:
 			push_error("Imported prison prop is missing or invalid: " + model_path)
 			await _cleanup_collision_test(null, game_instance)
@@ -109,8 +109,8 @@ func _run_scene_collision_tests() -> void:
 			return
 
 	var drawers := get_nodes_in_group("prison_drawer")
-	if drawers.size() != 4:
-		push_error("Prison room must contain exactly four searchable drawers.")
+	if drawers.size() != 6:
+		push_error("Prison room must contain exactly six searchable drawers.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -119,7 +119,7 @@ func _run_scene_collision_tests() -> void:
 		if bool(drawer.get("drawer_contains_lockpick")):
 			lockpick_drawers += 1
 	if lockpick_drawers != 1:
-		push_error("Exactly one of the four drawers must contain the lockpick.")
+		push_error("Exactly one of the six drawers must contain the lockpick.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -186,7 +186,12 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var door_bounds: AABB = door_mesh.global_transform * door_mesh.get_aabb()
-	var left_wall_bounds: AABB = north_left.global_transform * north_left.get_aabb()
+	if door_bounds.position.y < -0.01 or door_bounds.end.y > 2.60:
+		push_error("Imported steel door extends beyond the 2.60 m wall opening.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var left_wall_bounds: = north_left.global_transform * north_left.get_aabb()
 	var right_wall_bounds: AABB = north_right.global_transform * north_right.get_aabb()
 	var left_overlap := left_wall_bounds.intersection(door_bounds)
 	var right_overlap := right_wall_bounds.intersection(door_bounds)
@@ -197,19 +202,19 @@ func _run_scene_collision_tests() -> void:
 		return
 	var wardrobe_interaction := game_instance.get_node_or_null("WardrobeDoorInteraction") as Area3D
 	if wardrobe_interaction == null or wardrobe_interaction.get("wardrobe_body") == null:
-		push_error("Antique wardrobe interaction is missing.")
+		push_error("Single-door wardrobe interaction is missing.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	var wardrobe_body := wardrobe_interaction.get("wardrobe_body") as Node3D
-	if wardrobe_body.find_child("ImportedOldWardrobe", true, false) == null:
+	if wardrobe_body.find_child("UserWardrobeBody", true, false) == null:
 		push_error("The active wardrobe is not the imported antique CC0 model.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	var wardrobe_doors: Array = wardrobe_interaction.get("wardrobe_doors")
-	if wardrobe_doors.size() != 2:
-		push_error("The antique wardrobe must have two separate hinged door leaves.")
+	if wardrobe_doors.size() != 1:
+		push_error("The supplied wardrobe must have exactly one separate hinged door.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -226,17 +231,17 @@ func _run_scene_collision_tests() -> void:
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
 			return
-	var wardrobe_model := wardrobe_body.get_node_or_null("ImportedOldWardrobe") as Node3D
-	if wardrobe_model == null or wardrobe_model.find_child("old-wardrobe_body", true, false) == null:
-		push_error("The old wardrobe frame mesh is missing.")
+	var wardrobe_model := wardrobe_body.get_node_or_null("UserWardrobeBody") as Node3D
+	if wardrobe_model == null or wardrobe_model.find_children("*", "MeshInstance3D", true, false).is_empty():
+		push_error("The supplied hollow wardrobe body mesh is missing.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	# The antique cabinet and drawer chest sit very close to the inner wall face but never intersect it.
 	var wardrobe_bounds: AABB = game_instance.call("_combined_mesh_bounds", wardrobe_model, game_instance)
-	var wardrobe_wall_gap := 4.875 - (wardrobe_bounds.position.x + wardrobe_bounds.size.x)
-	if wardrobe_wall_gap < 0.015 or wardrobe_wall_gap > 0.08:
-		push_error("Antique wardrobe is either embedded in the east wall or too far away from it.")
+	var wardrobe_wall_gap := 4.73 - (wardrobe_bounds.position.x + wardrobe_bounds.size.x)
+	if wardrobe_wall_gap < 0.005 or wardrobe_wall_gap > 0.07:
+		push_error("Supplied wardrobe is either embedded in the east wall or too far away from it.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -250,8 +255,8 @@ func _run_scene_collision_tests() -> void:
 	var chest_body_shape := chest_model.find_children("*", "CollisionShape3D", true, false)[0] as CollisionShape3D
 	var chest_box := chest_body_shape.shape as BoxShape3D
 	var chest_bounds: AABB = chest_body_shape.global_transform * AABB(-chest_box.size * 0.5, chest_box.size)
-	var cabinet_wall_gap := chest_bounds.position.x - (-4.875)
-	if cabinet_wall_gap < 0.015 or cabinet_wall_gap > 0.06:
+	var cabinet_wall_gap := chest_bounds.position.x - (-4.73)
+	if cabinet_wall_gap < 0.005 or cabinet_wall_gap > 0.07:
 		push_error("Drawer cabinet is embedded in the west wall or not pushed close enough to it.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -326,6 +331,17 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	if bed_bounds.size.z < 1.75 or bed_bounds.size.x < 0.88:
+		push_error("The imported bed is still child-sized instead of a full adult bed.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var bed_wall_gap := bed_bounds.position.x - (-4.73)
+	if bed_wall_gap < 0.025 or bed_wall_gap > 0.12:
+		push_error("The adult bed is either embedded in the west wall or floating too far away from it.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 
 	# The toilet and sink are separate imported models and have a deliberate physical gap.
 	var toilet_visual := game_instance.get_node_or_null("ToiletVisual") as Node3D
@@ -334,6 +350,19 @@ func _run_scene_collision_tests() -> void:
 	var sink_body := game_instance.get_node_or_null("SinkCollisionBody") as StaticBody3D
 	if toilet_visual == null or sink_visual == null or toilet_body == null or sink_body == null:
 		push_error("Separate imported toilet and sink models/collisions are missing.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var toilet_bounds: AABB = game_instance.call("_combined_mesh_bounds", toilet_visual, game_instance)
+	var sink_bounds: AABB = game_instance.call("_combined_mesh_bounds", sink_visual, game_instance)
+	if toilet_bounds.size.y < 0.60 or sink_bounds.size.y < 0.80 or sink_bounds.size.z < 0.70:
+		push_error("The toilet or sink is still undersized relative to a real bathroom fixture.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var east_wall_inner_face := 4.73
+	if toilet_bounds.end.x > east_wall_inner_face or sink_bounds.end.x > east_wall_inner_face:
+		push_error("Toilet or sink mesh is embedded in the east plaster wall.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -367,6 +396,23 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	var stalker_animation_player := live_stalker.get("visual_animation_player") as AnimationPlayer
+	if stalker_animation_player == null:
+		push_error("The supplied antagonist has no imported AnimationPlayer after rigging.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	for required_animation in ["idle", "walk", "run", "attack"]:
+		var animation_found := false
+		for imported_animation in stalker_animation_player.get_animation_list():
+			if str(imported_animation).to_lower().ends_with(required_animation):
+				animation_found = true
+				break
+		if not animation_found:
+			push_error("The supplied antagonist is missing animation: " + required_animation)
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
 	if live_player.global_position.distance_to(Vector3(0.0, 0.03, 2.2)) > 0.2:
 		push_error("Player spawn is not inside the prison cell.")
 		await _cleanup_collision_test(null, game_instance)
@@ -433,7 +479,7 @@ func _run_scene_collision_tests() -> void:
 		await physics_frame
 	Input.action_release("move_forward")
 	var entry_local_position: Vector3 = wardrobe_body.to_local(live_player.global_position)
-	if live_player.global_position.distance_to(entry_position) < 1.0 or entry_local_position.z < -0.13 or entry_local_position.z > 0.11 or absf(entry_local_position.x) > 0.35:
+	if live_player.global_position.distance_to(entry_position) < 1.0 or entry_local_position.z < -0.18 or entry_local_position.z > 0.29 or absf(entry_local_position.x) > 0.39:
 		push_error("Player could not physically walk through the open wardrobe doors into the cabinet interior.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -482,16 +528,37 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var hidden_local_after_move: Vector3 = wardrobe_body.to_local(live_player.global_position)
-	if absf(hidden_local_after_move.x) > 0.35 or hidden_local_after_move.z < -0.13 or hidden_local_after_move.z > 0.11:
+	if absf(hidden_local_after_move.x) > 0.39 or hidden_local_after_move.z < -0.18 or hidden_local_after_move.z > 0.29:
 		push_error("Player movement inside the closed wardrobe escapes its interior bounds.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	# The player must still be able to look around and toggle the flashlight while hidden.
+	var hidden_yaw_before := live_player.rotation.y
+	var hidden_pitch_before := live_player.get("camera").rotation.x
+	var look_event := InputEventMouseMotion.new()
+	look_event.relative = Vector2(32.0, 24.0)
+	live_player.call("_unhandled_input", look_event)
+	if is_equal_approx(hidden_yaw_before, live_player.rotation.y) or is_equal_approx(hidden_pitch_before, live_player.get("camera").rotation.x):
+		push_error("Mouse look is disabled while the player is hidden in the wardrobe.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var hidden_flashlight := live_player.get("flashlight") as SpotLight3D
+	var flashlight_state_before := hidden_flashlight.visible
+	Input.action_press("flashlight")
+	live_player.call("_physics_process", 0.016)
+	Input.action_release("flashlight")
+	if hidden_flashlight.visible == flashlight_state_before:
+		push_error("The flashlight cannot be toggled while the player is hidden in the wardrobe.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 
 	# Raycast each closed leaf from outside to inside. The right leaf must not be a pass-through.
 	var ward_space: PhysicsDirectSpaceState3D = game_instance.get_world_3d().direct_space_state
-	for leaf_index in range(2):
-		var local_leaf_x := -0.28 if leaf_index == 0 else 0.28
+	for leaf_index in range(1):
+		var local_leaf_x := 0.0
 		var ray_start: Vector3 = wardrobe_body.to_global(Vector3(local_leaf_x, 1.10, 0.66))
 		var ray_end: Vector3 = wardrobe_body.to_global(Vector3(local_leaf_x, 1.10, 0.0))
 		var leaf_query := PhysicsRayQueryParameters3D.create(ray_start, ray_end, 1)
@@ -629,7 +696,7 @@ func _run_scene_collision_tests() -> void:
 		return
 
 	await _cleanup_collision_test(null, game_instance)
-	print("Prison-cell validation passed: single-room-only layout, CC0 props and textures, four drawers/one lockpick, exact keyhole target, and invulnerable spectator mode.")
+	print("Prison-cell validation passed: one cell, six independent drawers, single-door wardrobe look/flashlight, full-size user props, animated antagonist, lockpick and door collisions.")
 	quit(0)
 
 func _find_door_area(door_title: String) -> Area3D:
@@ -640,7 +707,15 @@ func _find_door_area(door_title: String) -> Area3D:
 
 func _test_imported_models() -> bool:
 	var asset_paths: Array[String] = [
-		"res://assets/models/blind_stalker.glb",
+		"res://assets/models/user_antagonist.glb",
+		"res://assets/models/user_prison_bed.glb",
+		"res://assets/models/user_toilet.glb",
+		"res://assets/models/user_sink.glb",
+		"res://assets/models/user_wardrobe_body.glb",
+		"res://assets/models/user_wardrobe_door.glb",
+		"res://assets/models/user_drawer_cabinet_body.glb",
+		"res://assets/models/user_drawer.glb",
+		"res://assets/models/user_lockpick.glb",
 		"res://assets/models/furniture_desk.glb",
 		"res://assets/models/furniture_bookcase.glb",
 		"res://assets/models/furniture_chair.glb",
@@ -668,20 +743,25 @@ func _test_imported_models() -> bool:
 			return false
 
 
-	var stalker_scene := load("res://assets/models/blind_stalker.glb") as PackedScene
+	var stalker_scene := load("res://assets/models/user_antagonist.glb") as PackedScene
 	var stalker_model := stalker_scene.instantiate() as Node3D
 	var animation_nodes: Array[Node] = stalker_model.find_children("*", "AnimationPlayer", true, false)
-	if animation_nodes.is_empty():
-		push_error("Blind Stalker model has no imported AnimationPlayer.")
+	if animation_nodes.is_empty() or stalker_model.find_children("*", "Skeleton3D", true, false).is_empty():
+		push_error("The supplied antagonist has no imported Skeleton3D/AnimationPlayer rig.")
 		stalker_model.free()
 		return false
 	var animation_player := animation_nodes[0] as AnimationPlayer
 	var imported_animations: Array[String] = []
 	for animation_name in animation_player.get_animation_list():
 		imported_animations.append(str(animation_name).to_lower())
-	for animation_name in ["idle", "walk", "run", "attack", "roar", "die"]:
-		if not imported_animations.has(animation_name):
-			push_error("Blind Stalker model is missing the %s animation." % animation_name)
+	for animation_name in ["idle", "walk", "run", "attack"]:
+		var animation_found := false
+		for imported_animation in imported_animations:
+			if imported_animation.ends_with(animation_name):
+				animation_found = true
+				break
+		if not animation_found:
+			push_error("The supplied antagonist is missing the %s animation." % animation_name)
 			stalker_model.free()
 			return false
 	stalker_model.free()

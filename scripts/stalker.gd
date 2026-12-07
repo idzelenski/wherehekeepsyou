@@ -26,13 +26,32 @@ const NAV_CELL_SIZE: float = 0.625
 const NAV_OFFSET_X: float = -27.5
 const NAV_OFFSET_Z: float = -10.0
 var door_pause_timer: float = 0.0
+var capture_in_progress: bool = false
 
 func set_visual_model(model: Node3D) -> void:
 	visual_model = model
 	var animation_nodes: Array[Node] = model.find_children("*", "AnimationPlayer", true, false)
 	if not animation_nodes.is_empty():
 		visual_animation_player = animation_nodes[0] as AnimationPlayer
+		for animation_name in visual_animation_player.get_animation_list():
+			var animation := visual_animation_player.get_animation(animation_name)
+			if animation == null:
+				continue
+			var normalized_name := str(animation_name).to_lower()
+			if normalized_name.ends_with("idle") or normalized_name.ends_with("walk") or normalized_name.ends_with("run"):
+				animation.loop_mode = Animation.LOOP_LINEAR
 	_update_visual_animation("idle")
+
+func _begin_attack_and_capture() -> void:
+	if capture_in_progress:
+		return
+	capture_in_progress = true
+	velocity = Vector3.ZERO
+	_update_visual_animation("attack")
+	# Let the supplied attack clip visibly play before the game-over overlay pauses the tree.
+	await get_tree().create_timer(0.58).timeout
+	if is_instance_valid(game_manager):
+		game_manager.on_player_caught()
 
 func _update_visual_animation(animation_name: String) -> void:
 	if not is_instance_valid(visual_animation_player):
@@ -218,6 +237,9 @@ func _try_open_nearby_door() -> bool:
 	return false
 
 func _physics_process(delta: float) -> void:
+	if capture_in_progress:
+		velocity = Vector3.ZERO
+		return
 	if target == null or (target.has_method("is_spectator") and target.is_spectator()) or base_speed <= 0.0:
 		velocity = Vector3.ZERO
 		return
@@ -238,8 +260,7 @@ func _physics_process(delta: float) -> void:
 		if to_wardrobe.length() < 1.25:
 			if hiding_spot.has_method("open_wardrobe_for_stalker"):
 				hiding_spot.open_wardrobe_for_stalker()
-			if game_manager != null:
-				game_manager.on_player_caught()
+			_begin_attack_and_capture()
 			return
 		state = "chase"
 		last_known_position = hiding_position
@@ -307,8 +328,7 @@ func _physics_process(delta: float) -> void:
 	_update_visual_animation(requested_animation)
 
 	if state == "chase" and sees_player and not target.is_hidden and global_position.distance_to(target.global_position) < 1.05:
-		if game_manager != null:
-			game_manager.on_player_caught()
+		_begin_attack_and_capture()
 
 func _can_see_target() -> bool:
 	if target == null or (target.has_method("is_spectator") and target.is_spectator()) or target.is_hidden:

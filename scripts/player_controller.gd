@@ -95,12 +95,13 @@ func _unhandled_input(event: InputEvent) -> void:
 					lockpick_progress = 0.0
 					show_hint("Удерживай ПКМ, не отпуская отмычку...")
 				else:
-					show_hint("Нужна отмычка. Проверь четыре ящика.")
+					show_hint("Нужна отмычка. Проверь шесть ящиков.")
 		elif not event.pressed:
 			lockpick_target = null
 			lockpick_hold_time = 0.0
 			lockpick_progress = 0.0
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and (not is_hidden or spectator_mode):
+	# Looking around must continue to work after the wardrobe door closes.
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
 		pitch = clampf(pitch - event.relative.y * MOUSE_SENSITIVITY, deg_to_rad(-83), deg_to_rad(83))
 		camera.rotation.x = pitch
@@ -129,7 +130,8 @@ func _physics_process(delta: float) -> void:
 
 	if Input.is_action_just_pressed("drop_item") and not is_hidden:
 		_drop_held_item()
-	if Input.is_action_just_pressed("flashlight") and not is_hidden:
+	# The flashlight remains available inside the wardrobe.
+	if Input.is_action_just_pressed("flashlight"):
 		flashlight.visible = not flashlight.visible
 	if Input.is_action_just_pressed("interact"):
 		# The same raycast is used while hidden, so E only works when aiming at the actual door.
@@ -402,6 +404,8 @@ func _refresh_held_item_visual() -> void:
 		_attach_held_model("res://assets/models/archive_keycard.glb", 0.68, Vector3(0.001, 0.087, 0.0))
 	elif held_item_id == "archive_file":
 		_attach_held_model("res://assets/models/furniture_books.glb", 2.0, Vector3(0.075, 0.052, -0.04725))
+	elif held_item_id == "lockpick":
+		_attach_held_model("res://assets/models/user_lockpick.glb", 0.18, Vector3(-0.2045, 0.081, 0.0), Vector3(0.0, 0.0, deg_to_rad(-15.0)))
 	else:
 		var fallback := MeshInstance3D.new()
 		var fallback_mesh := BoxMesh.new()
@@ -416,7 +420,7 @@ func _refresh_held_item_visual() -> void:
 	pickup_tween.set_ease(Tween.EASE_OUT)
 	pickup_tween.tween_property(held_item_visual, "scale", Vector3.ONE, 0.22)
 
-func _attach_held_model(model_path: String, model_scale: float, model_center: Vector3) -> void:
+func _attach_held_model(model_path: String, model_scale: float, model_center: Vector3, model_rotation: Vector3 = Vector3.ZERO) -> void:
 	var packed_scene := load(model_path) as PackedScene
 	if packed_scene == null or held_item_visual == null:
 		return
@@ -425,6 +429,7 @@ func _attach_held_model(model_path: String, model_scale: float, model_center: Ve
 		return
 	model.scale = Vector3.ONE * model_scale
 	model.position = -(model_center * model_scale)
+	model.rotation = model_rotation
 	held_item_visual.add_child(model)
 
 func _held_material(color: Color, roughness: float) -> StandardMaterial3D:

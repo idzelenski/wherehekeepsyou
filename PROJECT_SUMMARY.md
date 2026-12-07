@@ -14,6 +14,13 @@
 - The antagonist asset is currently static: one mesh, no skin/skeleton and no animation clips. It must be rigged and animated before being used as the moving enemy.
 - These source files are staged for integration; the active cell still uses its existing assets until scale, orientation, collisions, door pivot and rigging are validated.
 
+## Current supplied assets — v0.1.24
+- The active cell uses the user's supplied bed, toilet, sink, wardrobe body/door, six drawer instances, lockpick and antagonist model.
+- The wardrobe is hollow, with one side-hinged door and three horizontal eye slits. Hidden-player movement, mouse look and flashlight remain enabled.
+- The antagonist source had no rig; a 17-joint skin and Idle/Walk/Run/Attack clips were added to its GLB.
+- The exit door is scaled to stay under the 2.60 m opening. Furniture collision and placement checks use the imported model bounds.
+- Six independent drawers are created from one shared source mesh; exactly one contains the lockpick.
+
 ## Current development slice
 The active map is **one prison cell only**. No previous house, corridor, upper floor, basement, attic, archive, kitchen, or exterior areas are instantiated.
 

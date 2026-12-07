@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.24 — User assets, single-door wardrobe and six-drawer cabinet
+- Replaced placeholder/legacy furniture with the user's GLB models: full-size bed, separate toilet and sink, hollow wardrobe body plus one hinged door with three horizontal viewing slits, six individual drawer instances, and the supplied lockpick.
+- Repositioned bed, wardrobe, cabinet, toilet and sink with clearance from visible plaster wall faces; the bed now has an adult single-bed footprint and a fitted collider derived from its mesh bounds.
+- Resized the steel exit door to fit below the 2.60 m opening lintel and matched its blocking/interaction volumes to the visible door.
+- Preserved physical entry into the wardrobe. Walking, mouse look and X flashlight toggle remain active while hidden; E opens the actual door without teleporting the player.
+- One of six drawers is randomized as the lockpick reward. Each has its own moving physics body, fitted collision and raycast target. Identical source drawer meshes are instanced instead of stored six times.
+- Added a 17-joint skin and Idle/Walk/Run/Attack clips to the supplied static antagonist mesh; Attack plays on capture.
+- Optimized only original user-provided embedded JPEG textures and mesh density; no replacement textures were painted or generated.
+- Added automated checks for model imports/animation clips, adult bed bounds, wall clearances, sanitary fixture sizes, door height, six independent drawers and hidden wardrobe controls.
+
+
 ## Unreleased — User-supplied model intake
 - Recovered and verified all seven Dropbox source archives (about 279 MiB) through a temporary GitHub Actions transfer workflow; removed the temporary workflow after the transfer.
 - Extracted and CRC-checked 13 GLB files: antagonist, bed, sink, toilet, wardrobe body/door, cabinet body, six independent drawer meshes, and lockpick. Embedded image textures are present in the GLB files.

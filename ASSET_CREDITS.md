@@ -2,22 +2,12 @@
 
 ## Assets used in the active prison cell
 
-- **Grab3D — Old Wardrobe** — antique two-door armoire with separate door leaves and cobweb detail. CC0 1.0; free for personal and commercial use, no attribution required.
-  - Source: https://grab3d.com/models/furniture/old-wardrobe/
-  - License: CC0 1.0
-- **Kenney Furniture Kit** — single bed, toilet, and bathroom sink. CC0 1.0.
-  - Source: https://kenney.nl/assets/furniture-kit
-  - Model mirrors: https://www.innerscene.com/tools/library/3d-parts/bed-single-7169beb8, https://www.innerscene.com/tools/library/3d-parts/toilet-3f1ac211, https://www.innerscene.com/tools/library/3d-parts/bathroom-sink-fd93773e
-- **InnerScene — TIER 65 tall drawer chest** — imported wooden chest with separate drawer assemblies. CC0 1.0.
-  - Source: https://www.innerscene.com/tools/library/3d-parts/tier-65-tall-drawer-chest-8db735a7
+- **User-supplied GLB models** — antagonist, adult bed, sink, toilet, hollow wardrobe body, separate wardrobe door, cabinet body, independent drawer mesh and lockpick. Supplied by the project owner. Embedded source material textures are retained; only mesh density and source JPEG resolution were optimized for runtime. No replacement textures were created.
 - **Vinish.dev Prison Kit** — imported cell-block wall section with barred window and steel cell door. CC BY 4.0; attribution: “Prison Cell” by vinish.dev.
   - Source: https://vinish.dev/free-3d-models/
   - License: https://creativecommons.org/licenses/by/4.0/
 - **Vinish.dev Horror Props** — Haunted Portrait model. CC BY 4.0.
   - Source: https://vinish.dev/free-3d-models/
-  - License: https://creativecommons.org/licenses/by/4.0/
-- **Blind Stalker** by vinish.dev — imported animated horror creature. CC BY 4.0; attribution required.
-  - Source: https://vinish.dev/free-3d-models/monsters
   - License: https://creativecommons.org/licenses/by/4.0/
 - **ambientCG — Plaster007, Concrete021, WoodFloor003, Concrete036 and Fabric022** — external CC0 1.0 surface textures.
   - Source: https://ambientcg.com/
@@ -28,18 +18,14 @@
 
 ## Files used by the active cell
 
-- `assets/models/old_wardrobe.glb` — Grab3D Old Wardrobe (CC0 1.0)
-- `assets/models/prison_bed.glb`, `assets/models/prison_toilet.glb`, `assets/models/prison_sink.glb` — Kenney (CC0 1.0)
-- `assets/models/prison_drawer_chest.glb` — InnerScene TIER 65 chest (CC0 1.0)
-- `assets/models/prison_cell_wall.glb`, `assets/models/prison_cell_door.glb`, `assets/models/haunted_portrait.glb`, `assets/models/blind_stalker.glb` — Vinish.dev (CC BY 4.0)
-- `assets/textures/plaster_color.jpg`, `concrete_color.jpg`, `cell_floor_color.jpg`, `wood_floor_color.jpg`, `carpet_color.jpg` — ambientCG (CC0 1.0)
-- `assets/textures/blood_pool_decal.png` — Free Game 3D Assets (CC0 1.0)
+- `assets/models/user_antagonist.glb`, `user_prison_bed.glb`, `user_toilet.glb`, `user_sink.glb`, `user_wardrobe_body.glb`, `user_wardrobe_door.glb`, `user_drawer_cabinet_body.glb`, `user_drawer.glb` and `user_lockpick.glb` — provided by the project owner.
+- `assets/models/prison_cell_wall.glb`, `assets/models/prison_cell_door.glb` and `assets/models/haunted_portrait.glb` — Vinish.dev (CC BY 4.0).
+- `assets/models/furniture_wall_lamp.glb` and shared UI props — project CC0 assets.
+- `assets/textures/plaster_color.jpg`, `concrete_color.jpg`, `cell_floor_color.jpg`, `wood_floor_color.jpg`, `carpet_color.jpg` — ambientCG (CC0 1.0).
+- `assets/textures/blood_pool_decal.png` — Free Game 3D Assets (CC0 1.0).
 
 ## Legacy files kept in the repository
 
-The following downloaded assets are retained for reference but are **not instantiated in the active prison cell**:
-- The former modern wardrobe and louvered utility door from InnerScene.
-- The combined Vinish.dev steel toilet/sink prop (the active scene now uses separate Kenney toilet and sink models).
-- Earlier Kenney/Quaternius furniture and the old louver base-color texture.
+Earlier Kenney, Grab3D, InnerScene and Vinish.dev prop downloads remain for reference. The active cell no longer instantiates the old wardrobe, old four/five-drawer chest, old bed, separate Kenney toilet/sink or combined toilet/sink models. Existing licence notes are preserved for those legacy assets.
 
-No custom-painted or generated textures are used. Visible surfaces are from externally sourced licensed textures or imported models.
+No custom-painted or generated textures are used. Visible source textures remain embedded in the user-provided GLBs or are loaded from external licensed texture files above.

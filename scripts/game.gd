@@ -14,7 +14,7 @@ class CircularProgressControl:
 const PLAYER_SCRIPT := preload("res://scripts/player_controller.gd")
 const INTERACTABLE_SCRIPT := preload("res://scripts/interactable.gd")
 const STALKER_SCRIPT := preload("res://scripts/stalker.gd")
-const MODEL_STALKER := "res://assets/models/blind_stalker.glb"
+const MODEL_STALKER := "res://assets/models/user_antagonist.glb"
 const MODEL_DESK := "res://assets/models/furniture_desk.glb"
 const MODEL_BOOKCASE := "res://assets/models/furniture_bookcase.glb"
 const MODEL_CHAIR := "res://assets/models/furniture_chair.glb"
@@ -23,16 +23,19 @@ const MODEL_RADIO := "res://assets/models/furniture_radio.glb"
 const MODEL_WALL_LAMP := "res://assets/models/furniture_wall_lamp.glb"
 const MODEL_BOOKS := "res://assets/models/furniture_books.glb"
 const MODEL_KEYCARD := "res://assets/models/archive_keycard.glb"
-const MODEL_BED := "res://assets/models/prison_bed.glb"
-const MODEL_TOILET := "res://assets/models/prison_toilet.glb"
-const MODEL_SINK := "res://assets/models/prison_sink.glb"
+const MODEL_BED := "res://assets/models/user_prison_bed.glb"
+const MODEL_TOILET := "res://assets/models/user_toilet.glb"
+const MODEL_SINK := "res://assets/models/user_sink.glb"
 const MODEL_CELL_WALL := "res://assets/models/prison_cell_wall.glb"
 const MODEL_CELL_DOOR := "res://assets/models/prison_cell_door.glb"
 const MODEL_TOILET_SINK := "res://assets/models/prison_toilet_sink.glb"
 const MODEL_WARDROBE := "res://assets/models/prison_wardrobe.glb"
-const MODEL_OLD_WARDROBE := "res://assets/models/old_wardrobe.glb"
+const MODEL_USER_WARDROBE_BODY := "res://assets/models/user_wardrobe_body.glb"
+const MODEL_WARDROBE_DOOR := "res://assets/models/user_wardrobe_door.glb"
 const MODEL_LOUVERED_DOOR := "res://assets/models/louvered_utility_door.glb"
-const MODEL_DRAWER_CHEST := "res://assets/models/prison_drawer_chest.glb"
+const MODEL_DRAWER_CHEST := "res://assets/models/user_drawer_cabinet_body.glb"
+const MODEL_DRAWER := "res://assets/models/user_drawer.glb"
+const MODEL_LOCKPICK := "res://assets/models/user_lockpick.glb"
 const MODEL_HAUNTED_PORTRAIT := "res://assets/models/haunted_portrait.glb"
 
 var player
@@ -80,7 +83,7 @@ func _ready() -> void:
 	_spawn_stalker()
 	_build_hud()
 	_update_objective()
-	_show_hint("Найди отмычку в одном из четырёх ящиков. Вскрой дверь через скважину.", 6.0)
+	_show_hint("Найди отмычку в одном из шести ящиков. Вскрой дверь через скважину.", 6.0)
 
 func _create_materials() -> void:
 	mat_floor = _material(Color("#202a26"), 0.95)
@@ -136,8 +139,6 @@ func _build_level() -> void:
 func _build_prison_cell() -> void:
 	_add_static_box("CellFloor", Vector3(0.0, -0.2, 0.0), Vector3(10.0, 0.4, 9.0), mat_floor)
 	_add_static_box("CellCeiling", Vector3(0.0, 3.25, 0.0), Vector3(10.0, 0.25, 9.0), mat_ceiling)
-
-	# Physical walls. Their visible faces are supplied by imported wall and external CC0 textures.
 	_add_collision_only("CellWestWall", Vector3(-5.0, 1.5, 0.0), Vector3(0.25, 3.0, 9.0))
 	_add_collision_only("CellEastWall", Vector3(5.0, 1.5, 0.0), Vector3(0.25, 3.0, 9.0))
 	_add_collision_only("CellSouthWall", Vector3(0.0, 1.5, 4.5), Vector3(10.0, 3.0, 0.25))
@@ -146,13 +147,11 @@ func _build_prison_cell() -> void:
 	_add_collision_only("CellDoorLintel", Vector3(0.0, 2.8, -4.5), Vector3(2.0, 0.4, 0.25))
 	_add_collision_only("CellDoorJambLeft", Vector3(-0.88, 1.4, -4.5), Vector3(0.24, 2.8, 0.25))
 	_add_collision_only("CellDoorJambRight", Vector3(0.88, 1.4, -4.5), Vector3(0.24, 2.8, 0.25))
-
 	_create_imported_cell_walls()
 	_create_cell_lockpick_door()
 
-	# Kenney bed is already near real-world scale. Derive the collider from every actual mesh,
-	# including the mattress and pillow, so the shape cannot drift away from the visible model.
-	var bed := _add_visual_model(self, MODEL_BED, Vector3(-2.8, 0.0, -1.6), 1.0, Vector3.ZERO, PI * 0.5)
+	# The supplied bed is enlarged non-uniformly to a real adult single-bed footprint.
+	var bed := _add_scaled_visual_model(self, MODEL_BED, Vector3(-4.17, 0.0, -1.60), Vector3(2.05, 0.95, 1.65), Vector3.ZERO, PI * 0.5)
 	if bed != null:
 		bed.name = "ImportedCellBed"
 		var bed_bounds := _combined_mesh_bounds(bed, self)
@@ -161,48 +160,26 @@ func _build_prison_cell() -> void:
 		bed_body.set_meta("model_bounds_size", bed_bounds.size)
 		bed_body.set_meta("model_bounds_center", bed_bounds.get_center())
 
-	# Toilet and sink are separate imported Kenney models. They are placed on different
-	# sections of the east wall, with a visible gap and independent fitted colliders.
-	var toilet_center := Vector3(4.51, 0.475, -3.2)
-	var toilet := _add_visual_model(self, MODEL_TOILET, toilet_center, 1.0, Vector3(0.5023, 0.4747, -0.329), PI * 0.5)
+	# Full-size sanitary fixtures face into the cell; their colliders fit the imported meshes.
+	var toilet := _add_scaled_visual_model(self, MODEL_TOILET, Vector3(4.25, 0.0, -3.15), Vector3(0.90, 1.0, 0.90), Vector3.ZERO, -PI * 0.5)
 	if toilet != null:
 		toilet.name = "ToiletVisual"
-		var toilet_body := StaticBody3D.new()
-		toilet_body.name = "ToiletCollisionBody"
-		toilet_body.position = toilet_center
-		toilet_body.rotation.y = PI * 0.5
-		toilet_body.collision_layer = 1
-		toilet_body.collision_mask = 1
-		toilet_body.add_to_group("world_solid")
-		add_child(toilet_body)
-		_add_collision_shape(toilet_body, Vector3.ZERO, Vector3(1.02, 0.98, 0.69))
-
-	var sink_center := Vector3(4.66, 0.28, -2.0)
-	var sink := _add_visual_model(self, MODEL_SINK, sink_center, 1.0, Vector3(0.17, -0.12, -0.145), PI * 0.5)
+		var toilet_bounds := _combined_mesh_bounds(toilet, self)
+		_add_collision_only("ToiletCollisionBody", toilet_bounds.get_center(), toilet_bounds.size + Vector3(0.035, 0.025, 0.035))
+	var sink := _add_scaled_visual_model(self, MODEL_SINK, Vector3(4.35, 0.0, -1.65), Vector3(1.05, 1.0, 1.0), Vector3.ZERO, -PI * 0.5)
 	if sink != null:
 		sink.name = "SinkVisual"
-		var sink_body := StaticBody3D.new()
-		sink_body.name = "SinkCollisionBody"
-		sink_body.position = sink_center
-		sink_body.rotation.y = PI * 0.5
-		sink_body.collision_layer = 1
-		sink_body.collision_mask = 1
-		sink_body.add_to_group("world_solid")
-		add_child(sink_body)
-		_add_collision_shape(sink_body, Vector3.ZERO, Vector3(0.34, 0.58, 0.31))
+		var sink_bounds := _combined_mesh_bounds(sink, self)
+		_add_collision_only("SinkCollisionBody", sink_bounds.get_center(), sink_bounds.size + Vector3(0.035, 0.025, 0.035))
 
-	_create_prison_wardrobe(Vector3(4.47, 0.0, 0.45))
-	_create_prison_drawers(Vector3(-4.62, 0.0, 2.72))
-
-	# Darkened externally sourced blood decal and an imported disturbing portrait.
+	_create_prison_wardrobe(Vector3(4.34, 0.0, 0.55))
+	_create_prison_drawers(Vector3(-4.45, 0.0, 2.65))
 	_add_blood_decal("CellBloodDecal", Vector3(-1.0, 0.012, 2.15), Vector2(1.15, 1.0))
 	_add_visual_model(self, MODEL_HAUNTED_PORTRAIT, Vector3(4.79, 1.75, 0.15), 1.0, Vector3.ZERO, -PI * 0.5)
-
 	_add_wall_light(Vector3(-4.72, 2.65, -2.5), 0.045)
 	_add_wall_light(Vector3(4.72, 2.65, 2.6), 0.035)
 	_create_cell_ceiling_light()
 	_create_cell_patrol_markers()
-
 func _create_imported_cell_walls() -> void:
 	# Exactly one barred window: the imported prison wall segment is used only opposite the entrance.
 	var barred_window_wall := _add_visual_model(self, MODEL_CELL_WALL, Vector3(0.0, 0.0, 4.36), 1.0, Vector3.ZERO, PI)
@@ -253,15 +230,15 @@ func _create_cell_lockpick_door() -> void:
 	var packed_door := load(MODEL_CELL_DOOR) as PackedScene
 	var imported_door := packed_door.instantiate() as Node3D if packed_door != null else null
 	if imported_door != null:
-		imported_door.scale = Vector3.ONE * 1.25
+		imported_door.scale = Vector3.ONE * 1.12
 		imported_door.position = Vector3(0.72, 0.0, 0.0)
 		body.add_child(imported_door)
 
 	var blocker := CollisionShape3D.new()
 	var blocker_shape := BoxShape3D.new()
-	blocker_shape.size = Vector3(1.48, 2.9, 0.28)
+	blocker_shape.size = Vector3(1.42, 2.62, 0.28)
 	blocker.shape = blocker_shape
-	blocker.position = Vector3(0.72, 1.45, 0.0)
+	blocker.position = Vector3(0.72, 1.31, 0.0)
 	body.add_child(blocker)
 
 	# The keyhole and the broad door panel are separate targets. Aim at the keyhole for picking;
@@ -271,7 +248,7 @@ func _create_cell_lockpick_door() -> void:
 	door_area.name = "PrisonDoorInteraction"
 	door_area.add_to_group("stalker_door")
 	door_area.set_meta("door_title", "Тюремная дверь")
-	door_area.position = Vector3(0.72, 1.43, 0.18)
+	door_area.position = Vector3(0.72, 1.30, 0.18)
 	door_area.collision_layer = 2
 	door_area.collision_mask = 0
 	door_area.set("kind", "door")
@@ -284,14 +261,14 @@ func _create_cell_lockpick_door() -> void:
 	body.add_child(door_area)
 	var door_target := CollisionShape3D.new()
 	var door_target_box := BoxShape3D.new()
-	door_target_box.size = Vector3(1.38, 2.55, 0.15)
+	door_target_box.size = Vector3(1.34, 2.36, 0.15)
 	door_target.shape = door_target_box
 	door_area.add_child(door_target)
 
 	var keyhole_area := Area3D.new()
 	keyhole_area.set_script(INTERACTABLE_SCRIPT)
 	keyhole_area.name = "ExactKeyholeInteraction"
-	keyhole_area.position = Vector3(1.05, 1.25, 0.24)
+	keyhole_area.position = Vector3(1.05, 1.15, 0.24)
 	keyhole_area.collision_layer = 2
 	keyhole_area.collision_mask = 0
 	keyhole_area.set("kind", "lockpick")
@@ -319,92 +296,88 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 	wardrobe_root.add_to_group("hiding_wardrobe")
 	add_child(wardrobe_root)
 
-	var packed_wardrobe := load(MODEL_OLD_WARDROBE) as PackedScene
+	var packed_wardrobe := load(MODEL_USER_WARDROBE_BODY) as PackedScene
 	if packed_wardrobe == null:
-		push_error("Missing imported CC0 old wardrobe model.")
+		push_error("Missing user-supplied wardrobe body model.")
 		return
 	var wardrobe_model := packed_wardrobe.instantiate() as Node3D
-	wardrobe_model.name = "ImportedOldWardrobe"
+	wardrobe_model.name = "UserWardrobeBody"
+	wardrobe_model.scale = Vector3(2.0, 2.05, 2.1)
 	wardrobe_root.add_child(wardrobe_model)
 
-	var model_parts := wardrobe_model.find_child("old-wardrobe", true, false) as Node3D
-	if model_parts == null:
-		model_parts = wardrobe_model
-
-	# The antique wardrobe's original frame remains intact. Only the two original leaves move.
-	var left_leaf := model_parts.find_child("old-wardrobe_door_left", true, false) as MeshInstance3D
-	var right_leaf := model_parts.find_child("old-wardrobe_door_right", true, false) as MeshInstance3D
-	var wardrobe_doors: Array[Node3D] = []
-	var closed_angles: Array[float] = [deg_to_rad(2.5), deg_to_rad(-2.5)]
-	var open_angles: Array[float] = [deg_to_rad(-88.0), deg_to_rad(88.0)]
-
-	for leaf_index in range(2):
-		var source_leaf: MeshInstance3D = left_leaf if leaf_index == 0 else right_leaf
-		if source_leaf == null or source_leaf.mesh == null:
-			continue
-		var hinge_body := AnimatableBody3D.new()
-		hinge_body.name = "WardrobeDoorLeftPhysics" if leaf_index == 0 else "WardrobeDoorRightPhysics"
-		hinge_body.position = source_leaf.position
-		hinge_body.rotation = source_leaf.rotation
-		hinge_body.collision_layer = 1
-		hinge_body.collision_mask = 1
-		hinge_body.sync_to_physics = true
-		hinge_body.add_to_group("world_solid")
-		wardrobe_root.add_child(hinge_body)
-
-		source_leaf.reparent(hinge_body, true)
-		source_leaf.transform = Transform3D.IDENTITY
-
-		var leaf_bounds: AABB = source_leaf.mesh.get_aabb()
-		var leaf_shape := CollisionShape3D.new()
-		leaf_shape.name = "WardrobeDoorSolidCollision"
-		var leaf_box := BoxShape3D.new()
-		leaf_box.size = leaf_bounds.size + Vector3(0.012, 0.012, 0.025)
-		leaf_shape.shape = leaf_box
-		leaf_shape.position = leaf_bounds.position + leaf_bounds.size * 0.5
-		hinge_body.add_child(leaf_shape)
-		wardrobe_doors.append(hinge_body)
-
-	# Additional solid frame collision. The back is offset slightly away from the outer wall,
-	# leaving enough interior depth for the player's crouched capsule.
+	# The supplied shell is hollow. Side, back, top and bottom collisions leave the front open.
+	var body_width := 0.607 * 2.0
+	var body_height := 0.955 * 2.05
+	var body_depth := 0.416 * 2.1
 	var shell_body := StaticBody3D.new()
 	shell_body.name = "WardrobeShellCollision"
 	shell_body.collision_layer = 1
 	shell_body.collision_mask = 1
 	shell_body.add_to_group("world_solid")
 	wardrobe_root.add_child(shell_body)
-	_add_collision_shape(shell_body, Vector3(-0.59, 1.03, -0.005), Vector3(0.055, 2.06, 0.70))
-	_add_collision_shape(shell_body, Vector3(0.59, 1.03, -0.005), Vector3(0.055, 2.06, 0.70))
-	_add_collision_shape(shell_body, Vector3(0.0, 1.03, -0.335), Vector3(1.18, 2.06, 0.055))
-	_add_collision_shape(shell_body, Vector3(0.0, 2.04, -0.005), Vector3(1.18, 0.05, 0.70))
-	_add_collision_shape(shell_body, Vector3(0.0, 0.025, -0.005), Vector3(1.18, 0.05, 0.70))
+	var wall_thickness := 0.075
+	_add_collision_shape(shell_body, Vector3(-body_width * 0.5 + wall_thickness * 0.5, body_height * 0.5, 0.06), Vector3(wall_thickness, body_height, body_depth - 0.06))
+	_add_collision_shape(shell_body, Vector3(body_width * 0.5 - wall_thickness * 0.5, body_height * 0.5, 0.06), Vector3(wall_thickness, body_height, body_depth - 0.06))
+	_add_collision_shape(shell_body, Vector3(0.0, body_height * 0.5, -body_depth * 0.5 + wall_thickness * 0.5), Vector3(body_width - wall_thickness * 2.0, body_height, wall_thickness))
+	_add_collision_shape(shell_body, Vector3(0.0, body_height - wall_thickness * 0.5, 0.06), Vector3(body_width, wall_thickness, body_depth))
+	_add_collision_shape(shell_body, Vector3(0.0, wall_thickness * 0.5, 0.06), Vector3(body_width, wall_thickness, body_depth))
 
-	# A narrow gap between the two solid doors stays at eye level when shut.
-	var interactable := _create_interactable("wardrobe", wardrobe_root.to_global(Vector3(0.0, 1.12, 0.325)), Vector3(1.16, 1.48, 0.18), "Старый шкаф")
+	# One separate hinged door keeps the three horizontal sight slits from the supplied model.
+	var packed_door := load(MODEL_WARDROBE_DOOR) as PackedScene
+	if packed_door == null:
+		push_error("Missing separate user-supplied wardrobe door model.")
+		return
+	var door_scale := Vector3(2.16, 1.82, 2.1)
+	var door_width := 0.525 * door_scale.x
+	var door_height := 1.079 * door_scale.y
+	var door_front_z := 0.238 * 2.1
+	var hinge_body := AnimatableBody3D.new()
+	hinge_body.name = "WardrobeSingleDoorPhysics"
+	hinge_body.position = Vector3(-door_width * 0.5, 0.0, door_front_z)
+	hinge_body.collision_layer = 1
+	hinge_body.collision_mask = 1
+	hinge_body.sync_to_physics = true
+	hinge_body.add_to_group("world_solid")
+	wardrobe_root.add_child(hinge_body)
+	var door_model := packed_door.instantiate() as Node3D
+	door_model.name = "UserWardrobeDoorWithThreeSlits"
+	door_model.scale = door_scale
+	door_model.position.x = door_width * 0.5
+	hinge_body.add_child(door_model)
+	var door_collision := CollisionShape3D.new()
+	var door_box := BoxShape3D.new()
+	door_box.size = Vector3(door_width, door_height, 0.09)
+	door_collision.shape = door_box
+	door_collision.position = Vector3(door_width * 0.5, door_height * 0.5, 0.0)
+	hinge_body.add_child(door_collision)
+
+	var wardrobe_doors: Array[Node3D] = [hinge_body]
+	var closed_angles: Array[float] = [0.0]
+	var open_angles: Array[float] = [deg_to_rad(-96.0)]
+	var interactable := _create_interactable("wardrobe", wardrobe_root.to_global(Vector3(0.0, door_height * 0.5, door_front_z)), Vector3(door_width + 0.12, door_height * 0.94, 0.22), "Шкаф")
 	interactable.name = "WardrobeDoorInteraction"
 	interactable.rotation.y = -PI * 0.5
 	interactable.add_to_group("hiding_wardrobe")
-	interactable.set("wardrobe_door", wardrobe_doors[0] if not wardrobe_doors.is_empty() else null)
+	interactable.set("wardrobe_door", hinge_body)
 	interactable.set("wardrobe_doors", wardrobe_doors)
 	interactable.set("wardrobe_closed_angles", closed_angles)
 	interactable.set("wardrobe_open_angles", open_angles)
 	interactable.set("wardrobe_body", wardrobe_root)
-	interactable.set("hidden_position", wardrobe_root.to_global(Vector3(0.0, 0.03, -0.02)))
-	interactable.set("exit_position", wardrobe_root.to_global(Vector3(0.0, 0.03, 0.48)))
+	interactable.set("hidden_position", wardrobe_root.to_global(Vector3(0.0, 0.03, 0.04)))
+	interactable.set("exit_position", wardrobe_root.to_global(Vector3(0.0, 0.03, 0.68)))
 	wardrobe_root.set_meta("wardrobe_interactable", interactable)
-	wardrobe_root.set_meta("wardrobe_door_count", wardrobe_doors.size())
+	wardrobe_root.set_meta("wardrobe_door_count", 1)
 
-	# Witness detection uses the real entrance volume; doors and shell block sight and movement.
 	var entry_trigger := Area3D.new()
 	entry_trigger.name = "WardrobeEntryVisibilityTrigger"
 	entry_trigger.collision_layer = 0
 	entry_trigger.collision_mask = 1
 	entry_trigger.monitoring = true
-	entry_trigger.position = Vector3(0.0, 1.0, 0.27)
+	entry_trigger.position = Vector3(0.0, 0.98, door_front_z - 0.04)
 	wardrobe_root.add_child(entry_trigger)
 	var trigger_shape := CollisionShape3D.new()
 	var trigger_box := BoxShape3D.new()
-	trigger_box.size = Vector3(0.95, 1.75, 0.22)
+	trigger_box.size = Vector3(body_width - 0.16, 1.78, 0.24)
 	trigger_shape.shape = trigger_box
 	entry_trigger.add_child(trigger_shape)
 	entry_trigger.body_entered.connect(_on_wardrobe_entry_body_entered.bind(interactable))
@@ -426,51 +399,71 @@ func _add_collision_shape(parent: Node3D, position: Vector3, size: Vector3) -> C
 
 func _create_prison_drawers(position: Vector3) -> void:
 	var cabinet := StaticBody3D.new()
-	cabinet.name = "FourRandomizedDrawers"
+	cabinet.name = "SixRandomizedDrawers"
 	cabinet.position = position
 	cabinet.rotation.y = PI * 0.5
 	cabinet.collision_layer = 1
 	cabinet.collision_mask = 1
 	cabinet.add_to_group("world_solid")
 	add_child(cabinet)
-	_add_collision_shape(cabinet, Vector3(0.0, 0.68, 0.0), Vector3(0.72, 1.38, 0.47))
 
-	var packed_chest := load(MODEL_DRAWER_CHEST) as PackedScene
-	if packed_chest == null:
+	var cabinet_scale := Vector3(1.1, 2.6, 1.5)
+	var cabinet_height := 0.46 * cabinet_scale.y
+	var cabinet_width := 1.055 * cabinet_scale.x
+	var cabinet_depth := 0.36 * cabinet_scale.z
+	var packed_cabinet := load(MODEL_DRAWER_CHEST) as PackedScene
+	if packed_cabinet == null:
+		push_error("Missing user-supplied cabinet body model.")
 		return
-	var chest_model := packed_chest.instantiate() as Node3D
-	cabinet.add_child(chest_model)
-	var chest_parts := chest_model.find_child("TIER 65", true, false) as Node3D
-	if chest_parts == null:
-		return
+	var cabinet_visual := packed_cabinet.instantiate() as Node3D
+	cabinet_visual.name = "UserDrawerCabinetBody"
+	cabinet_visual.scale = cabinet_scale
+	cabinet.add_child(cabinet_visual)
+	# The cabinet is hollow at the front: only the carcass panels are solid, so drawers can slide freely.
+	var side_thickness := 0.07
+	_add_collision_shape(cabinet, Vector3(-cabinet_width * 0.5 + side_thickness * 0.5, cabinet_height * 0.5, 0.0), Vector3(side_thickness, cabinet_height, cabinet_depth))
+	_add_collision_shape(cabinet, Vector3(cabinet_width * 0.5 - side_thickness * 0.5, cabinet_height * 0.5, 0.0), Vector3(side_thickness, cabinet_height, cabinet_depth))
+	_add_collision_shape(cabinet, Vector3(0.0, cabinet_height * 0.5, -cabinet_depth * 0.5 + side_thickness * 0.5), Vector3(cabinet_width - side_thickness * 2.0, cabinet_height, side_thickness))
+	_add_collision_shape(cabinet, Vector3(0.0, cabinet_height - side_thickness * 0.5, 0.0), Vector3(cabinet_width, side_thickness, cabinet_depth))
+	_add_collision_shape(cabinet, Vector3(0.0, side_thickness * 0.5, 0.0), Vector3(cabinet_width, side_thickness, cabinet_depth))
 
-	var random_lockpick_drawer := randi_range(0, 3)
-	var drawer_heights: Array[float] = [0.27, 0.493, 0.716, 0.939]
-	var original_parts := chest_parts.get_children()
-	for index in range(4):
+	var packed_drawer := load(MODEL_DRAWER) as PackedScene
+	if packed_drawer == null:
+		push_error("Missing user-supplied independent drawer model.")
+		return
+	var random_lockpick_drawer := randi_range(0, 5)
+	var drawer_scale := Vector3(1.1, 0.54, 0.44)
+	var drawer_height := 0.356 * drawer_scale.y
+	var drawer_step := cabinet_height / 6.0
+	var drawer_front_z := 0.195 * cabinet_scale.z
+	var drawer_model_front := 0.396 * drawer_scale.z
+	var drawer_closed_z := drawer_front_z - drawer_model_front
+
+	for index in range(6):
 		var pivot := AnimatableBody3D.new()
-		pivot.name = "DrawerPhysicsBody%d" % index
+		pivot.name = "DrawerPhysicsBody%d" % (index + 1)
 		pivot.collision_layer = 1
 		pivot.collision_mask = 1
 		pivot.sync_to_physics = true
-		chest_parts.add_child(pivot)
+		pivot.add_to_group("world_solid")
+		pivot.position = Vector3(0.0, 0.006 + float(index) * drawer_step, drawer_closed_z)
+		cabinet.add_child(pivot)
+		var drawer_model := packed_drawer.instantiate() as Node3D
+		drawer_model.name = "IndependentDrawerModel%d" % (index + 1)
+		drawer_model.scale = drawer_scale
+		pivot.add_child(drawer_model)
 		var drawer_collision := CollisionShape3D.new()
-		var drawer_collision_box := BoxShape3D.new()
-		drawer_collision_box.size = Vector3(0.55, 0.19, 0.38)
-		drawer_collision.shape = drawer_collision_box
-		drawer_collision.position = Vector3(0.0, drawer_heights[index], 0.035)
+		drawer_collision.name = "DrawerSolidCollision%d" % (index + 1)
+		var drawer_box := BoxShape3D.new()
+		drawer_box.size = Vector3(0.98, drawer_height, 0.37)
+		drawer_collision.shape = drawer_box
+		drawer_collision.position = Vector3(-0.028, drawer_height * 0.5, -0.012)
 		pivot.add_child(drawer_collision)
-		var finger_hole_name := "Finger hole | dark drawer interior" + ("" if index == 0 else "_%03d" % index)
-		for part in original_parts:
-			var part_name := str(part.name)
-			if part_name.begins_with("Drawer %d |" % index) or part_name == finger_hole_name:
-				part.reparent(pivot, true)
 
-		# The target is a child of the moving drawer pivot, so it follows the actual face as it opens.
 		var area := Area3D.new()
 		area.set_script(INTERACTABLE_SCRIPT)
-		area.name = "DrawerInteraction%d" % index
-		area.position = Vector3(0.0, drawer_heights[index], 0.239)
+		area.name = "DrawerInteraction%d" % (index + 1)
+		area.position = Vector3(0.0, drawer_height * 0.5, drawer_model_front + 0.015)
 		area.collision_layer = 2
 		area.collision_mask = 0
 		area.set("kind", "drawer")
@@ -483,14 +476,9 @@ func _create_prison_drawers(position: Vector3) -> void:
 		pivot.add_child(area)
 		var drawer_target := CollisionShape3D.new()
 		var drawer_target_box := BoxShape3D.new()
-		drawer_target_box.size = Vector3(0.56, 0.14, 0.12)
+		drawer_target_box.size = Vector3(0.96, drawer_height * 0.72, 0.12)
 		drawer_target.shape = drawer_target_box
 		area.add_child(drawer_target)
-
-	# The downloaded chest has five complete drawers; the fifth is intentionally omitted from this four-drawer puzzle.
-	for part in original_parts:
-		if str(part.name).begins_with("Drawer 4 |") or str(part.name) == "Finger hole | dark drawer interior_004":
-			part.queue_free()
 
 func _add_blood_decal(decal_name: String, center: Vector3, decal_size: Vector2) -> void:
 	var texture := load("res://assets/textures/blood_pool_decal.png") as Texture2D
@@ -772,13 +760,28 @@ func _add_visual_model(parent: Node3D, model_path: String, position: Vector3, mo
 	parent.add_child(model)
 	return model
 
+func _add_scaled_visual_model(parent: Node3D, model_path: String, position: Vector3, model_scale: Vector3, model_center: Vector3, rotation_y: float = 0.0) -> Node3D:
+	var packed_scene := load(model_path) as PackedScene
+	if packed_scene == null:
+		push_error("Could not load imported model: " + model_path)
+		return null
+	var model := packed_scene.instantiate() as Node3D
+	if model == null:
+		return null
+	model.scale = model_scale
+	var center_offset := Vector3(model_center.x * model_scale.x, model_center.y * model_scale.y, model_center.z * model_scale.z).rotated(Vector3.UP, rotation_y)
+	model.position = position - center_offset
+	model.rotation.y = rotation_y
+	parent.add_child(model)
+	return model
+
 func _spawn_collectibles_after_physics() -> void:
 	await get_tree().physics_frame
 	# The only collectible in this slice is spawned when its randomized drawer opens.
 	pass
 
 func spawn_lockpick(drawer_position: Vector3) -> void:
-	_create_item(to_local(drawer_position + Vector3(0.36, 0.08, 0.0)), "lockpick", "Отмычка", Color("#bca06b"))
+	_create_item(to_local(drawer_position + Vector3(0.24, 0.08, 0.0)), "lockpick", "Отмычка", Color("#bca06b"))
 
 func _create_door(position: Vector3, size: Vector3, kind: String, required_item: String, door_title: String) -> void:
 	var spans_z: bool = size.z > size.x
@@ -871,8 +874,9 @@ func _create_item(position: Vector3, item_id: String, item_title: String, glow_c
 	var key_item: bool = item_id == "key"
 	var archive_pass_item: bool = item_id == "archive_pass"
 	var archive_file_item: bool = item_id == "archive_file"
-	var visible_size := Vector3(0.28, 0.12, 0.38) if key_item else (Vector3(0.15, 0.32, 0.05) if archive_pass_item else (Vector3(0.3, 0.21, 0.19) if archive_file_item else Vector3(0.18, 0.328, 0.18)))
-	var hitbox_size := Vector3(0.38, 0.28, 0.48) if key_item else (Vector3(0.22, 0.38, 0.12) if archive_pass_item else (Vector3(0.36, 0.28, 0.26) if archive_file_item else Vector3(0.32, 0.58, 0.32)))
+	var lockpick_item: bool = item_id == "lockpick"
+	var visible_size := Vector3(0.28, 0.12, 0.38) if key_item else (Vector3(0.15, 0.32, 0.05) if archive_pass_item else (Vector3(0.3, 0.21, 0.19) if archive_file_item else (Vector3(0.22, 0.045, 0.05) if lockpick_item else Vector3(0.18, 0.328, 0.18))))
+	var hitbox_size := Vector3(0.38, 0.28, 0.48) if key_item else (Vector3(0.22, 0.38, 0.12) if archive_pass_item else (Vector3(0.36, 0.28, 0.26) if archive_file_item else (Vector3(0.26, 0.16, 0.12) if lockpick_item else Vector3(0.32, 0.58, 0.32))))
 	var requested_world_position := to_global(position)
 	var resolved_world_position := _resolve_item_surface_position(requested_world_position, visible_size.y)
 	var spawn_world_position := throw_origin if animate_throw else resolved_world_position
@@ -887,6 +891,8 @@ func _create_item(position: Vector3, item_id: String, item_title: String, glow_c
 		_add_visual_model(visual_root, MODEL_KEYCARD, Vector3.ZERO, 0.68, Vector3(0.001, 0.087, 0.0))
 	elif archive_file_item:
 		_add_visual_model(visual_root, MODEL_BOOKS, Vector3.ZERO, 2.0, Vector3(0.075, 0.052, -0.04725))
+	elif lockpick_item:
+		_add_visual_model(visual_root, MODEL_LOCKPICK, Vector3.ZERO, 0.17, Vector3(-0.2045, 0.081, 0.0))
 	elif key_item:
 		var metal_material := _material(glow_color, 0.28)
 		metal_material.metallic = 0.72
@@ -1123,10 +1129,10 @@ func _spawn_stalker() -> void:
 	collision.position.y = 1.05
 	stalker.add_child(collision)
 
-	# Use the downloaded, authored character; do not generate a procedural substitute.
-	var stalker_model := _add_visual_model(stalker, MODEL_STALKER, Vector3.ZERO, 1.15, Vector3.ZERO, PI)
+	# Use the user's supplied textured character with its added skeleton and animation clips.
+	var stalker_model := _add_visual_model(stalker, MODEL_STALKER, Vector3.ZERO, 1.60, Vector3.ZERO, PI)
 	if stalker_model == null:
-		push_error("Could not load the licensed Blind Stalker model: " + MODEL_STALKER)
+		push_error("Could not load the user-supplied animated antagonist model: " + MODEL_STALKER)
 		return
 	stalker.call("set_visual_model", stalker_model)
 
