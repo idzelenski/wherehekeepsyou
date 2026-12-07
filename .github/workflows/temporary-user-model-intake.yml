@@ -65,12 +65,6 @@ jobs:
           if old not in source:
               raise SystemExit("Expected window wall color check was not found")
           source = source.replace(old, new)
-          old_ghost = '\tvar original_difficulty := str(GameState.difficulty)\\n\tGameState.difficulty = "ghost"\\n\tvar ghost_enemy := (load("res://scripts/stalker.gd") as Script).new() as CharacterBody3D'
-          new_ghost = '\tvar game_state_node: Node = root.get_node_or_null("GameState")\\n\tif game_state_node == null:\\n\t\tvar game_state_script: Script = load("res://scripts/game_state.gd")\\n\t\tgame_state_node = game_state_script.new()\\n\t\tgame_state_node.name = "GameState"\\n\t\troot.add_child(game_state_node)\\n\tvar original_difficulty := str(game_state_node.get("difficulty"))\\n\tgame_state_node.set("difficulty", "ghost")\\n\tvar ghost_enemy := (load("res://scripts/stalker.gd") as Script).new() as CharacterBody3D'
-          if old_ghost not in source:
-              raise SystemExit("Expected ghost difficulty test block was not found")
-          source = source.replace(old_ghost, new_ghost)
-          source = source.replace("GameState.difficulty = original_difficulty", 'game_state_node.set("difficulty", original_difficulty)')
           source = source.replace("GameState.", 'root.get_node("GameState").')
           path.write_text(source)
 
