@@ -559,8 +559,9 @@ func _run_scene_collision_tests() -> void:
 		return
 	var hidden_flashlight := live_player.get("flashlight") as SpotLight3D
 	var flashlight_state_before := hidden_flashlight.visible
+	# Let the real player physics callback consume the X action on the next physics tick.
 	Input.action_press("flashlight")
-	live_player.call("_physics_process", 0.016)
+	await physics_frame
 	Input.action_release("flashlight")
 	if hidden_flashlight.visible == flashlight_state_before:
 		push_error("The flashlight cannot be toggled while the player is hidden in the wardrobe.")
