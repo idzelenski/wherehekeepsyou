@@ -71,7 +71,22 @@ jobs:
               raise SystemExit("Expected ghost difficulty test block was not found")
           source = source.replace(old_ghost, new_ghost)
           source = source.replace("GameState.difficulty = original_difficulty", 'game_state_node.set("difficulty", original_difficulty)')
+          source = source.replace("GameState.", 'root.get_node("GameState").')
           path.write_text(source)
+
+          game_path = Path("scripts/game.gd")
+          game_source = game_path.read_text()
+          old_target = 'door_area.position = Vector3(0.72, 1.30, 0.18)'
+          new_target = 'door_area.top_level = true\n\t# Keep the interaction target fixed in the doorway while the leaf swings.\n\tdoor_area.position = Vector3(0.0, 1.30, -4.32)'
+          if old_target not in game_source:
+              raise SystemExit("Expected prison door interaction target was not found")
+          game_source = game_source.replace(old_target, new_target, 1)
+          old_shape = 'door_target_box.size = Vector3(1.34, 2.36, 0.15)'
+          new_shape = 'door_target_box.size = Vector3(1.65, 2.55, 0.42)'
+          if old_shape not in game_source:
+              raise SystemExit("Expected prison door target bounds were not found")
+          game_source = game_source.replace(old_shape, new_shape, 1)
+          game_path.write_text(game_source)
           PY
           python -m pip install --disable-pip-version-check numpy pillow
           python tools/build_user_models.py --source-root /tmp/model-sources --output assets/models
