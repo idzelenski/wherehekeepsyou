@@ -15,11 +15,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          PATCH_B64=".github/patches/v0.1.25.patch.gz.b64"
-          if [ ! -f "$PATCH_B64" ]; then
-            echo "Waiting for the compressed project patch."
-            exit 0
-          fi
+          PATCH_DIR=".github/patches"
+          for part in 00 01 02 03 04; do
+            if [ ! -f "$PATCH_DIR/v0.1.25.chunk_$part" ]; then
+              echo "Waiting for patch chunk $part."
+              exit 0
+            fi
+          done
           mkdir -p /tmp/model-intake /tmp/model-sources
           curl -L --fail --retry 3 'https://www.dropbox.com/scl/fo/9bv5b4rbqrr92mzs98mwv/AHga4OwI_jxK1dh2zYpSFiA?rlkey=vb0ourpj08tkvpk8cad0k2i4i&dl=1' -o /tmp/model-intake/models.zip
           python - <<'PY'
@@ -51,7 +53,8 @@ jobs:
                       with archive.open(item) as source, target.open("wb") as output:
                           shutil.copyfileobj(source, output)
           PY
-          base64 -d "$PATCH_B64" | gzip -d > /tmp/wkhy-v0.1.25.patch
+          cat "$PATCH_DIR"/v0.1.25.chunk_00 "$PATCH_DIR"/v0.1.25.chunk_01 "$PATCH_DIR"/v0.1.25.chunk_02 "$PATCH_DIR"/v0.1.25.chunk_03 "$PATCH_DIR"/v0.1.25.chunk_04 > /tmp/v0.1.25.patch.gz.b64
+          base64 -d /tmp/v0.1.25.patch.gz.b64 | gzip -d > /tmp/wkhy-v0.1.25.patch
           git apply /tmp/wkhy-v0.1.25.patch
           python -m pip install --disable-pip-version-check numpy pillow scipy trimesh
           python tools/build_user_models.py --source-root /tmp/model-sources --output assets/models
@@ -78,8 +81,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          PATCH_B64=".github/patches/v0.1.25.patch.gz.b64"
-          rm -f "$PATCH_B64" .github/workflows/temporary-user-model-intake.yml MODEL_INTAKE_TRIGGER.md
+          rm -f .github/patches/v0.1.25.chunk_* .github/patches/v0.1.25.patch.gz.b64 .github/workflows/temporary-user-model-intake.yml MODEL_INTAKE_TRIGGER.md
           rmdir .github/patches 2>/dev/null || true
           sed -i 's/timeout-minutes: 10/timeout-minutes: 15/' .github/workflows/godot-validation.yml
           sed -i 's/Where-He-Keeps-You-Godot-0.1.24/Where-He-Keeps-You-Godot-0.1.25/' .github/workflows/godot-validation.yml
