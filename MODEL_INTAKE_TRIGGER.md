@@ -1,1 +1,1 @@
-Temporary model folder download trigger; remove after use.
+Temporary integration trigger after all patch chunks were uploaded.
