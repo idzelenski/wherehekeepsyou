@@ -1,0 +1,133 @@
+name: Import user-supplied models
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-user-assets.yml"
+      - "tools/build_user_models.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download the shared Dropbox folder
+        shell: bash
+        run: |
+          set -euo pipefail
+          url='https://www.dropbox.com/scl/fo/9bv5b4rbqrr92mzs98mwv/AHga4OwI_jxK1dh2zYpSFiA?rlkey=kred4v95dynfrokz4fsgx8ogu&dl=1'
+          curl --fail --location --show-error --retry 3 --retry-all-errors "$url" -o "$RUNNER_TEMP/dropbox-models.zip"
+          python3 - "$RUNNER_TEMP/dropbox-models.zip" "$RUNNER_TEMP/model-sources" <<'PY'
+          import sys
+          import zipfile
+          from pathlib import Path, PurePosixPath
+
+          source = Path(sys.argv[1])
+          destination = Path(sys.argv[2]).resolve()
+          destination.mkdir(parents=True, exist_ok=True)
+
+          with zipfile.ZipFile(source) as archive:
+              corrupt = archive.testzip()
+              if corrupt:
+                  raise SystemExit(f"Corrupt Dropbox archive member: {corrupt}")
+              for item in archive.infolist():
+                  name = item.filename.replace("\\\\", "/")
+                  while name.startswith("./"):
+                      name = name[2:]
+                  name = name.lstrip("/")
+                  if not name or name == ".":
+                      continue
+                  relative = PurePosixPath(name)
+                  if relative.is_absolute() or ".." in relative.parts:
+                      raise SystemExit(f"Unsafe Dropbox ZIP path: {item.filename}")
+                  target = destination.joinpath(*relative.parts)
+                  if not target.resolve().is_relative_to(destination):
+                      raise SystemExit(f"ZIP path escapes destination: {item.filename}")
+                  if item.is_dir():
+                      target.mkdir(parents=True, exist_ok=True)
+                  else:
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      with archive.open(item) as src, target.open("wb") as dst:
+                          import shutil
+                          shutil.copyfileobj(src, dst)
+
+          print("Dropbox folder downloaded and validated.")
+          PY
+
+      - name: Extract the seven model archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in antagonist.zip prison_bed.zip drawer_cabinet.zip single_door_wardrobe.zip lockpick.zip toilet.zip sink.zip; do
+            found="$(find "$RUNNER_TEMP/model-sources" -type f -name "$name" -print -quit)"
+            if [[ -z "$found" ]]; then
+              echo "::error::Missing source archive $name"
+              exit 1
+            fi
+            python3 - "$found" "$RUNNER_TEMP/model-sources" <<'PY'
+          import shutil
+          import sys
+          import zipfile
+          from pathlib import Path, PurePosixPath
+
+          archive_path = Path(sys.argv[1])
+          destination = Path(sys.argv[2]).resolve()
+          with zipfile.ZipFile(archive_path) as archive:
+              corrupt = archive.testzip()
+              if corrupt:
+                  raise SystemExit(f"Corrupt model archive member: {corrupt}")
+              for item in archive.infolist():
+                  name = item.filename.replace("\\\\", "/").lstrip("/")
+                  while name.startswith("./"):
+                      name = name[2:]
+                  if not name:
+                      continue
+                  relative = PurePosixPath(name)
+                  if relative.is_absolute() or ".." in relative.parts:
+                      raise SystemExit(f"Unsafe model ZIP path: {item.filename}")
+                  target = destination.joinpath(*relative.parts)
+                  if not target.resolve().is_relative_to(destination):
+                      raise SystemExit(f"ZIP path escapes destination: {item.filename}")
+                  if item.is_dir():
+                      target.mkdir(parents=True, exist_ok=True)
+                  else:
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      with archive.open(item) as src, target.open("wb") as dst:
+                          shutil.copyfileobj(src, dst)
+          PY
+          done
+
+      - name: Build optimized GLBs and rig the antagonist
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check --quiet numpy pillow
+          python3 tools/build_user_models.py --source-root "$RUNNER_TEMP/model-sources" --output assets/models
+          for model in assets/models/user_*.glb; do
+            test -s "$model"
+            test "$(head -c 4 "$model")" = "glTF"
+            printf '%-42s %8s bytes\n' "$model" "$(stat -c '%s' "$model")"
+          done
+          test "$(find assets/models -maxdepth 1 -name 'user_*.glb' | wc -l)" -eq 9
+
+      - name: Commit imported model assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/models/user_*.glb
+          if ! git diff --cached --quiet; then
+            git commit -m "Import optimized user-supplied prison models"
+            git push origin HEAD:main
+          fi
