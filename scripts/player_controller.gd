@@ -469,7 +469,7 @@ func _update_wardrobe_entry_clearance() -> void:
 	var local_position: Vector3 = wardrobe_body.to_local(global_position)
 	# Keep the narrow capsule while approaching/inside the open cabinet; restore it only after
 	# walking well clear of the doorway or moving away around the side.
-	if local_position.z > 1.30 or absf(local_position.x) > 0.85:
+	if local_position.z > 1.70 or absf(local_position.x) > 0.85:
 		set_wardrobe_entry_clearance(wardrobe_entry_clearance_spot, false)
 
 func toggle_hiding_spot(spot: Node3D, preserve_position: bool = false) -> void:
