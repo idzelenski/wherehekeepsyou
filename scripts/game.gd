@@ -319,8 +319,12 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 	_add_collision_shape(shell_body, Vector3(-body_width * 0.5 + wall_thickness * 0.5, body_height * 0.5, 0.06), Vector3(wall_thickness, body_height, body_depth - 0.06))
 	_add_collision_shape(shell_body, Vector3(body_width * 0.5 - wall_thickness * 0.5, body_height * 0.5, 0.06), Vector3(wall_thickness, body_height, body_depth - 0.06))
 	_add_collision_shape(shell_body, Vector3(0.0, body_height * 0.5, -body_depth * 0.5 + wall_thickness * 0.5), Vector3(body_width - wall_thickness * 2.0, body_height, wall_thickness))
-	_add_collision_shape(shell_body, Vector3(0.0, body_height - wall_thickness * 0.5, 0.06), Vector3(body_width, wall_thickness, body_depth))
-	_add_collision_shape(shell_body, Vector3(0.0, wall_thickness * 0.5, 0.06), Vector3(body_width, wall_thickness, body_depth))
+	# Keep the head clearance open: the old thick top collider hung below the actual carcass ceiling.
+	var top_panel_thickness := 0.025
+	_add_collision_shape(shell_body, Vector3(0.0, body_height - top_panel_thickness * 0.5, 0.06), Vector3(body_width, top_panel_thickness, body_depth))
+	# The floor already provides the bottom collision; keep the cabinet base collider below floor level.
+	var bottom_panel_thickness := 0.03
+	_add_collision_shape(shell_body, Vector3(0.0, -bottom_panel_thickness * 0.5, 0.06), Vector3(body_width, bottom_panel_thickness, body_depth))
 
 	# One separate hinged door keeps the three horizontal sight slits from the supplied model.
 	var packed_door := load(MODEL_WARDROBE_DOOR) as PackedScene
