@@ -78,6 +78,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          PATCH_B64=".github/patches/v0.1.25.patch.gz.b64"
           rm -f "$PATCH_B64" .github/workflows/temporary-user-model-intake.yml MODEL_INTAKE_TRIGGER.md
           rmdir .github/patches 2>/dev/null || true
           sed -i 's/timeout-minutes: 10/timeout-minutes: 15/' .github/workflows/godot-validation.yml
