@@ -16,7 +16,7 @@ jobs:
         run: |
           set -euo pipefail
           PATCH_DIR=".github/patches"
-          for part in 00 01 02 03 04; do
+          for part in 00 01 02 03 04 05 06; do
             if [ ! -f "$PATCH_DIR/v0.1.25.chunk_$part" ]; then
               echo "Waiting for patch chunk $part."
               exit 0
@@ -53,8 +53,8 @@ jobs:
                       with archive.open(item) as source, target.open("wb") as output:
                           shutil.copyfileobj(source, output)
           PY
-          cat "$PATCH_DIR"/v0.1.25.chunk_00 "$PATCH_DIR"/v0.1.25.chunk_01 "$PATCH_DIR"/v0.1.25.chunk_02 "$PATCH_DIR"/v0.1.25.chunk_03 "$PATCH_DIR"/v0.1.25.chunk_04 > /tmp/v0.1.25.patch.gz.b64
-          base64 -d /tmp/v0.1.25.patch.gz.b64 | gzip -d > /tmp/wkhy-v0.1.25.patch
+          cat "$PATCH_DIR"/v0.1.25.chunk_00 "$PATCH_DIR"/v0.1.25.chunk_01 "$PATCH_DIR"/v0.1.25.chunk_02 "$PATCH_DIR"/v0.1.25.chunk_03 "$PATCH_DIR"/v0.1.25.chunk_04 "$PATCH_DIR"/v0.1.25.chunk_05 "$PATCH_DIR"/v0.1.25.chunk_06 > /tmp/v0.1.25.patch.xz.b64
+          base64 -d /tmp/v0.1.25.patch.xz.b64 | xz -d > /tmp/wkhy-v0.1.25.patch
           git apply /tmp/wkhy-v0.1.25.patch
           python -m pip install --disable-pip-version-check numpy pillow scipy trimesh
           python tools/build_user_models.py --source-root /tmp/model-sources --output assets/models
