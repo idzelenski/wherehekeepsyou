@@ -475,7 +475,7 @@ func _run_scene_collision_tests() -> void:
 	# Move forward from the cell entrance through the open doors; no hidden_position teleport is used.
 	var entry_position: Vector3 = live_player.global_position
 	Input.action_press("move_forward")
-	for entry_frame in range(26):
+	for entry_frame in range(22):
 		await physics_frame
 	Input.action_release("move_forward")
 	var entry_local_position: Vector3 = wardrobe_body.to_local(live_player.global_position)
