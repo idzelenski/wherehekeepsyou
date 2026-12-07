@@ -20,14 +20,52 @@ jobs:
           set -euo pipefail
           url='https://www.dropbox.com/scl/fo/9bv5b4rbqrr92mzs98mwv/AHga4OwI_jxK1dh2zYpSFiA?rlkey=kred4v95dynfrokz4fsgx8ogu&dl=1'
           curl --fail --location --show-error --retry 3 --retry-all-errors "$url" -o "$RUNNER_TEMP/dropbox-models.zip"
-          unzip -tq "$RUNNER_TEMP/dropbox-models.zip"
           mkdir -p "$RUNNER_TEMP/dropbox-models" imported-model-zips
-          unzip -q "$RUNNER_TEMP/dropbox-models.zip" -d "$RUNNER_TEMP/dropbox-models"
+          python3 - "$RUNNER_TEMP/dropbox-models.zip" "$RUNNER_TEMP/dropbox-models" <<'PY'
+          import shutil
+          import sys
+          import zipfile
+          from pathlib import Path, PurePosixPath
+
+          archive = Path(sys.argv[1])
+          destination = Path(sys.argv[2]).resolve()
+          destination.mkdir(parents=True, exist_ok=True)
+
+          with zipfile.ZipFile(archive) as source:
+              bad_member = source.testzip()
+              if bad_member:
+                  raise SystemExit(f"Corrupt ZIP member: {bad_member}")
+
+              for member in source.infolist():
+                  name = member.filename.replace("\\\\", "/")
+                  while name.startswith("./"):
+                      name = name[2:]
+                  name = name.lstrip("/")
+                  if not name or name == ".":
+                      continue
+
+                  relative = PurePosixPath(name)
+                  if relative.is_absolute() or ".." in relative.parts:
+                      raise SystemExit(f"Unsafe ZIP path: {member.filename}")
+
+                  target = destination.joinpath(*relative.parts)
+                  if not target.resolve().is_relative_to(destination):
+                      raise SystemExit(f"ZIP path escapes destination: {member.filename}")
+
+                  if member.is_dir():
+                      target.mkdir(parents=True, exist_ok=True)
+                  else:
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      with source.open(member) as src, target.open("wb") as dst:
+                          shutil.copyfileobj(src, dst)
+
+          print("Dropbox folder ZIP validated and extracted with Python.")
+          PY
           for name in antagonist.zip prison_bed.zip drawer_cabinet.zip single_door_wardrobe.zip lockpick.zip toilet.zip sink.zip; do
             found="$(find "$RUNNER_TEMP/dropbox-models" -type f -name "$name" -print -quit)"
             if [[ -z "$found" ]]; then
               echo "::error::Missing expected archive: $name"
-              find "$RUNNER_TEMP/dropbox-models" -maxdepth 3 -type f -printf '%p (%s bytes)\n'
+              find "$RUNNER_TEMP/dropbox-models" -maxdepth 4 -type f -printf '%p (%s bytes)\\n'
               exit 1
             fi
             cp "$found" "imported-model-zips/$name"
