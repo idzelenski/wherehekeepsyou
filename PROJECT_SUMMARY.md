@@ -7,6 +7,13 @@
 - Target hardware: integrated Radeon Vega 8; keep models, textures and lighting efficient.
 - Language: Russian UI.
 
+## Incoming user-supplied models — staged, not yet integrated
+- Source: user-provided Hunyuan3D ZIP archives, recovered from Dropbox via a temporary GitHub Actions artifact and extracted locally.
+- Seven archives contain 13 GLB assets: antagonist; prison bed; toilet; sink; wardrobe body and separate door; cabinet body and six separate drawers; lockpick.
+- GLB files contain embedded image textures. No new or painted textures were created.
+- The antagonist asset is currently static: one mesh, no skin/skeleton and no animation clips. It must be rigged and animated before being used as the moving enemy.
+- These source files are staged for integration; the active cell still uses its existing assets until scale, orientation, collisions, door pivot and rigging are validated.
+
 ## Current development slice
 The active map is **one prison cell only**. No previous house, corridor, upper floor, basement, attic, archive, kitchen, or exterior areas are instantiated.
 
