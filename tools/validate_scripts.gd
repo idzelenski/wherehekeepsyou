@@ -246,7 +246,7 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 
-	var chest_model := game_instance.get_node_or_null("FourRandomizedDrawers") as StaticBody3D
+	var chest_model := game_instance.get_node_or_null("SixRandomizedDrawers") as StaticBody3D
 	if chest_model == null or chest_model.find_children("*", "CollisionShape3D", true, false).is_empty():
 		push_error("Imported drawer chest has no physical body collision.")
 		await _cleanup_collision_test(null, game_instance)
