@@ -101,7 +101,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			lockpick_hold_time = 0.0
 			lockpick_progress = 0.0
 	# Looking around must continue to work after the wardrobe door closes.
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseMotion and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or is_hidden):
 		rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
 		pitch = clampf(pitch - event.relative.y * MOUSE_SENSITIVITY, deg_to_rad(-83), deg_to_rad(83))
 		camera.rotation.x = pitch

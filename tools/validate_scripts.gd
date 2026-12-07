@@ -546,7 +546,7 @@ func _run_scene_collision_tests() -> void:
 	var hidden_yaw_before := live_player.rotation.y
 	var hidden_pitch_before: float = (live_player.get("camera") as Camera3D).rotation.x
 	var previous_mouse_mode := Input.mouse_mode
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var look_event := InputEventMouseMotion.new()
 	look_event.relative = Vector2(32.0, 24.0)
 	live_player.call("_unhandled_input", look_event)
