@@ -535,7 +535,7 @@ func _run_scene_collision_tests() -> void:
 		return
 	# The player must still be able to look around and toggle the flashlight while hidden.
 	var hidden_yaw_before := live_player.rotation.y
-	var hidden_pitch_before := live_player.get("camera").rotation.x
+	var hidden_pitch_before: float = (live_player.get("camera") as Camera3D).rotation.x
 	var look_event := InputEventMouseMotion.new()
 	look_event.relative = Vector2(32.0, 24.0)
 	live_player.call("_unhandled_input", look_event)
