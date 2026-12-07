@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — User-supplied model intake
+- Recovered and verified all seven Dropbox source archives (about 279 MiB) through a temporary GitHub Actions transfer workflow; removed the temporary workflow after the transfer.
+- Extracted and CRC-checked 13 GLB files: antagonist, bed, sink, toilet, wardrobe body/door, cabinet body, six independent drawer meshes, and lockpick. Embedded image textures are present in the GLB files.
+- Structural inspection found the antagonist GLB is a single static mesh with no skin/skeleton and no animation clips. It needs a separate rigging/animation pass before it can replace the animated Stalker.
+- The new models have been staged and inspected in the working environment, but have not yet replaced the active scene assets. Existing game code and room layout remain unchanged by this intake step.
+
+
 ## 0.1.23 — Prison-cell collision, layout and atmosphere pass
 - Closed the visible gap around the imported steel exit door: the north-wall plaster panels now overlap the door-frame bounds slightly, and the jamb collision stays continuous.
 - Replaced the modern three-door wardrobe with the imported antique two-door Grab3D wardrobe, including its original worn finish and cobweb detail. Each leaf is its own AnimatableBody3D with a fitted solid collision shape.
