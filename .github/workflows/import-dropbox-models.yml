@@ -1,0 +1,46 @@
+name: Temporary Dropbox model import
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-dropbox-models.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  import-model-archives:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download shared Dropbox folder
+        shell: bash
+        run: |
+          set -euo pipefail
+          url='https://www.dropbox.com/scl/fo/9bv5b4rbqrr92mzs98mwv/AHga4OwI_jxK1dh2zYpSFiA?rlkey=kred4v95dynfrokz4fsgx8ogu&dl=1'
+          curl --fail --location --show-error --retry 3 --retry-all-errors "$url" -o "$RUNNER_TEMP/dropbox-models.zip"
+          unzip -tq "$RUNNER_TEMP/dropbox-models.zip"
+          mkdir -p "$RUNNER_TEMP/dropbox-models" imported-model-zips
+          unzip -q "$RUNNER_TEMP/dropbox-models.zip" -d "$RUNNER_TEMP/dropbox-models"
+          for name in antagonist.zip prison_bed.zip drawer_cabinet.zip single_door_wardrobe.zip lockpick.zip toilet.zip sink.zip; do
+            found="$(find "$RUNNER_TEMP/dropbox-models" -type f -name "$name" -print -quit)"
+            if [[ -z "$found" ]]; then
+              echo "::error::Missing expected archive: $name"
+              find "$RUNNER_TEMP/dropbox-models" -maxdepth 3 -type f -printf '%p (%s bytes)\n'
+              exit 1
+            fi
+            cp "$found" "imported-model-zips/$name"
+          done
+          echo "Downloaded archives:"
+          ls -lh imported-model-zips
+          sha256sum imported-model-zips/*.zip
+
+      - name: Upload source archives as a temporary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dropbox-model-source-archives
+          path: imported-model-zips/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
