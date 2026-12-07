@@ -466,15 +466,12 @@ func _run_scene_collision_tests() -> void:
 	live_player.collision_layer = 1
 	live_player.collision_mask = 1
 	wardrobe_interaction.call("interact", live_player)
-	print("WARDROBE CLEARANCE IMMEDIATE radius=", ((live_player.get("body_collision") as CollisionShape3D).shape as CapsuleShape3D).radius, " spot_valid=", is_instance_valid(live_player.get("wardrobe_entry_clearance_spot")), " hidden=", live_player.get("is_hidden"))
 	if not bool(wardrobe_interaction.get("wardrobe_open")) or bool(live_player.get("is_hidden")):
 		push_error("Wardrobe auto-hid the player instead of opening its doors first.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	await create_timer(0.38).timeout
-	print("WARDROBE CLEARANCE AFTER TIMER radius=", ((live_player.get("body_collision") as CollisionShape3D).shape as CapsuleShape3D).radius, " spot_valid=", is_instance_valid(live_player.get("wardrobe_entry_clearance_spot")))
-	print("WARDROBE DOOR ANGLE=", (wardrobe_doors[0] as Node3D).rotation.y)
 	# Reset only the test start point/velocity before the walk; the measured entry remains entirely physical.
 	Input.action_release("move_left")
 	Input.action_release("move_right")
@@ -491,11 +488,6 @@ func _run_scene_collision_tests() -> void:
 		await physics_frame
 	Input.action_release("move_forward")
 	var entry_local_position: Vector3 = wardrobe_body.to_local(live_player.global_position)
-	print("WARDROBE ENTRY DEBUG start=", entry_position, " end=", live_player.global_position, " local=", entry_local_position, " delta=", live_player.global_position.distance_to(entry_position))
-	for collision_index in range(live_player.get_slide_collision_count()):
-		var entry_collision := live_player.get_slide_collision(collision_index)
-		var entry_collider := entry_collision.get_collider() as Node
-		print("WARDROBE ENTRY BLOCKER=", entry_collider.get_path() if is_instance_valid(entry_collider) else "freed", " hit=", entry_collision.get_position(), " normal=", entry_collision.get_normal())
 	if live_player.global_position.distance_to(entry_position) < 1.0 or entry_local_position.z < -0.18 or entry_local_position.z > 0.29 or absf(entry_local_position.x) > 0.39:
 		push_error("Player could not physically walk through the open wardrobe doors into the cabinet interior.")
 		await _cleanup_collision_test(null, game_instance)
@@ -553,10 +545,14 @@ func _run_scene_collision_tests() -> void:
 	# The player must still be able to look around and toggle the flashlight while hidden.
 	var hidden_yaw_before := live_player.rotation.y
 	var hidden_pitch_before: float = (live_player.get("camera") as Camera3D).rotation.x
+	var previous_mouse_mode := Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var look_event := InputEventMouseMotion.new()
 	look_event.relative = Vector2(32.0, 24.0)
 	live_player.call("_unhandled_input", look_event)
-	if is_equal_approx(hidden_yaw_before, live_player.rotation.y) or is_equal_approx(hidden_pitch_before, live_player.get("camera").rotation.x):
+	var mouse_look_worked := not is_equal_approx(hidden_yaw_before, live_player.rotation.y) and not is_equal_approx(hidden_pitch_before, (live_player.get("camera") as Camera3D).rotation.x)
+	Input.mouse_mode = previous_mouse_mode
+	if not mouse_look_worked:
 		push_error("Mouse look is disabled while the player is hidden in the wardrobe.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
