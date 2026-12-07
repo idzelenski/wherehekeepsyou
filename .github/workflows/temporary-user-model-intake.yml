@@ -56,8 +56,9 @@ jobs:
           cat "$PATCH_DIR"/v0.1.25.chunk_00 "$PATCH_DIR"/v0.1.25.chunk_01 "$PATCH_DIR"/v0.1.25.chunk_02 "$PATCH_DIR"/v0.1.25.chunk_03 "$PATCH_DIR"/v0.1.25.chunk_04 "$PATCH_DIR"/v0.1.25.chunk_05 "$PATCH_DIR"/v0.1.25.chunk_06 > /tmp/v0.1.25.patch.xz.b64
           base64 -d /tmp/v0.1.25.patch.xz.b64 | xz -d > /tmp/wkhy-v0.1.25.patch
           git apply /tmp/wkhy-v0.1.25.patch
-          python -m pip install --disable-pip-version-check numpy pillow scipy trimesh
+          python -m pip install --disable-pip-version-check numpy pillow
           python tools/build_user_models.py --source-root /tmp/model-sources --output assets/models
+          python tools/generate_water_audio.py --output assets/sounds
           test -s assets/models/user_prison_door.glb
           test -s assets/models/antagonist_machete.glb
       - name: Download Godot 4.7.2
