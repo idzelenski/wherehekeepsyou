@@ -472,6 +472,7 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	await create_timer(0.38).timeout
+	print("WARDROBE DOOR DEBUG angle=", (wardrobe_doors[0] as Node3D).rotation.y, " target=", (wardrobe_interaction.get("wardrobe_open_angles") as Array)[0], " capsule_radius=", ((live_player.get("body_collision") as CollisionShape3D).shape as CapsuleShape3D).radius)
 	# Reset only the test start point/velocity before the walk; the measured entry remains entirely physical.
 	Input.action_release("move_left")
 	Input.action_release("move_right")
