@@ -1,0 +1,24 @@
+name: Temporary user model intake
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download uploaded model archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/model-intake
+          curl -L --fail --retry 2 'https://ucc00e83b6af657acfe6b1ba3598.dl.dropboxusercontent.com/cd/0/get/DNWjOc7s-lzwHUis3LlTXUdCjnjOU2OI_pT1X7Ri9dyp7V2gdj4oC7uTQ7NJFo5a6Qi9vsfMkrXRlvClmnmFPdSCGNfJYSJMBvvxQaSdVLQmQfhWJyHRNMlRgZ00APUZTVo3u-7ctIRvEOC24It-1Ltd8CgJwnGfFX8OuhBi7-77qw/file?c_luid=74226f6f' -o /tmp/model-intake/antagonist_machete.zip
+          curl -L --fail --retry 2 'https://uc783602723e5579b251d24d5155.dl.dropboxusercontent.com/cd/0/get/DNWuQHnEXEcKwMiBgmVDllI_oUDkzajxqLuZ14O7dn2kizS10ilz2Sm04yCR8J4oNcwLI99AU1tErShPhDgBYJ5I78SA0JNpdVrSaV4YIIpGKIHQ_e3WFX_rBQFuiZMF_yZ8435C-WgsMrgkflfVWKyPiJ-YKGp34j00CG-ZOrZCBA/file?c_luid=74226f6f' -o /tmp/model-intake/player_prison_door.zip
+          unzip -l /tmp/model-intake/antagonist_machete.zip
+          unzip -l /tmp/model-intake/player_prison_door.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: temporary-user-model-archives
+          path: /tmp/model-intake/
+          retention-days: 1
