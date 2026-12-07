@@ -56,6 +56,16 @@ jobs:
           cat "$PATCH_DIR"/v0.1.25.chunk_00 "$PATCH_DIR"/v0.1.25.chunk_01 "$PATCH_DIR"/v0.1.25.chunk_02 "$PATCH_DIR"/v0.1.25.chunk_03 "$PATCH_DIR"/v0.1.25.chunk_04 "$PATCH_DIR"/v0.1.25.chunk_05 "$PATCH_DIR"/v0.1.25.chunk_06 > /tmp/v0.1.25.patch.xz.b64
           base64 -d /tmp/v0.1.25.patch.xz.b64 | xz -d > /tmp/wkhy-v0.1.25.patch
           git apply /tmp/wkhy-v0.1.25.patch
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("tools/validate_scripts.gd")
+          source = path.read_text()
+          old = 'window_surface_material.albedo_color.distance_to(Color("#514a40"))'
+          new = 'Vector4(window_surface_material.albedo_color.r, window_surface_material.albedo_color.g, window_surface_material.albedo_color.b, window_surface_material.albedo_color.a).distance_to(Vector4(0.317647, 0.290196, 0.250980, 1.0))'
+          if old not in source:
+              raise SystemExit("Expected window wall color check was not found")
+          path.write_text(source.replace(old, new))
+          PY
           python -m pip install --disable-pip-version-check numpy pillow
           python tools/build_user_models.py --source-root /tmp/model-sources --output assets/models
           python tools/generate_water_audio.py --output assets/sounds
