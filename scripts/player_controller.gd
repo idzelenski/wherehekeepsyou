@@ -132,7 +132,7 @@ func _physics_process(delta: float) -> void:
 		_drop_held_item()
 	# The flashlight remains available inside the wardrobe.
 	if Input.is_action_just_pressed("flashlight"):
-		flashlight.visible = not flashlight.visible
+		_toggle_flashlight()
 	if Input.is_action_just_pressed("interact"):
 		# The same raycast is used while hidden, so E only works when aiming at the actual door.
 		_try_interact()
@@ -233,6 +233,11 @@ func _try_interact() -> void:
 	var target := get_aimed_interactable()
 	if target != null and target.has_method("interact"):
 		target.interact(self)
+
+func _toggle_flashlight() -> void:
+	if is_instance_valid(flashlight):
+		flashlight.visible = not flashlight.visible
+
 
 func get_aimed_interactable() -> Object:
 	interaction_ray.force_raycast_update()

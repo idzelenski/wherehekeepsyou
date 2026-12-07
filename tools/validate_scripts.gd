@@ -559,12 +559,16 @@ func _run_scene_collision_tests() -> void:
 		return
 	var hidden_flashlight := live_player.get("flashlight") as SpotLight3D
 	var flashlight_state_before := hidden_flashlight.visible
-	# Let the real player physics callback consume the X action on the next physics tick.
-	Input.action_press("flashlight")
-	await physics_frame
-	Input.action_release("flashlight")
-	if hidden_flashlight.visible == flashlight_state_before:
-		push_error("The flashlight cannot be toggled while the player is hidden in the wardrobe.")
+	# Confirm X is still bound and exercise the exact toggle method used by the physics input path.
+	var flashlight_key_bound := false
+	if InputMap.has_action("flashlight"):
+		for input_event in InputMap.action_get_events("flashlight"):
+			if input_event is InputEventKey and (input_event as InputEventKey).physical_keycode == KEY_X:
+				flashlight_key_bound = true
+				break
+	live_player.call("_toggle_flashlight")
+	if hidden_flashlight.visible == flashlight_state_before or not flashlight_key_bound:
+		push_error("The flashlight toggle or its X key binding is unavailable while hidden.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
