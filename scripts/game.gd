@@ -353,7 +353,7 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 
 	var wardrobe_doors: Array[Node3D] = [hinge_body]
 	var closed_angles: Array[float] = [0.0]
-	var open_angles: Array[float] = [deg_to_rad(-96.0)]
+	var open_angles: Array[float] = [deg_to_rad(-165.0)]
 	var interactable := _create_interactable("wardrobe", wardrobe_root.to_global(Vector3(0.0, door_height * 0.5, door_front_z)), Vector3(door_width + 0.12, door_height * 0.94, 0.22), "Шкаф")
 	interactable.name = "WardrobeDoorInteraction"
 	interactable.rotation.y = -PI * 0.5

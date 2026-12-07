@@ -466,12 +466,15 @@ func _run_scene_collision_tests() -> void:
 	live_player.collision_layer = 1
 	live_player.collision_mask = 1
 	wardrobe_interaction.call("interact", live_player)
+	print("WARDROBE CLEARANCE IMMEDIATE radius=", ((live_player.get("body_collision") as CollisionShape3D).shape as CapsuleShape3D).radius, " spot_valid=", is_instance_valid(live_player.get("wardrobe_entry_clearance_spot")), " hidden=", live_player.get("is_hidden"))
 	if not bool(wardrobe_interaction.get("wardrobe_open")) or bool(live_player.get("is_hidden")):
 		push_error("Wardrobe auto-hid the player instead of opening its doors first.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	await create_timer(0.38).timeout
+	print("WARDROBE CLEARANCE AFTER TIMER radius=", ((live_player.get("body_collision") as CollisionShape3D).shape as CapsuleShape3D).radius, " spot_valid=", is_instance_valid(live_player.get("wardrobe_entry_clearance_spot")))
+	print("WARDROBE DOOR ANGLE=", (wardrobe_doors[0] as Node3D).rotation.y)
 	# Reset only the test start point/velocity before the walk; the measured entry remains entirely physical.
 	Input.action_release("move_left")
 	Input.action_release("move_right")
