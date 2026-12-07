@@ -457,8 +457,9 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 
-	# The antique wardrobe doors open first; the player must enter from outside under their own movement.
-	live_player.global_position = Vector3(3.0, 0.03, 0.42)
+	# Open the wardrobe, then line the test character up directly with the actual door opening.
+	live_player.global_position = Vector3(3.0, 0.03, 0.55)
+	live_player.velocity = Vector3.ZERO
 	live_player.rotation.y = -PI * 0.5
 	live_stalker.set_physics_process(false)
 	live_player.set("spectator_mode", false)
@@ -471,15 +472,22 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	await create_timer(0.38).timeout
+	# Reset only the test start point/velocity before the walk; the measured entry remains entirely physical.
+	Input.action_release("move_left")
+	Input.action_release("move_right")
+	Input.action_release("move_backward")
+	Input.action_release("move_forward")
+	live_player.global_position = Vector3(3.0, 0.03, 0.55)
+	live_player.velocity = Vector3.ZERO
+	live_player.rotation.y = -PI * 0.5
 
-	# Move forward from the cell entrance through the open doors; no hidden_position teleport is used.
+	# Move forward through the open door under normal CharacterBody3D movement; no hiding-position teleport is used.
 	var entry_position: Vector3 = live_player.global_position
 	Input.action_press("move_forward")
 	for entry_frame in range(22):
 		await physics_frame
 	Input.action_release("move_forward")
 	var entry_local_position: Vector3 = wardrobe_body.to_local(live_player.global_position)
-	print("WARDROBE ENTRY DEBUG start=", entry_position, " end=", live_player.global_position, " delta=", live_player.global_position.distance_to(entry_position), " local=", entry_local_position)
 	if live_player.global_position.distance_to(entry_position) < 1.0 or entry_local_position.z < -0.18 or entry_local_position.z > 0.29 or absf(entry_local_position.x) > 0.39:
 		push_error("Player could not physically walk through the open wardrobe doors into the cabinet interior.")
 		await _cleanup_collision_test(null, game_instance)
