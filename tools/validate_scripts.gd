@@ -472,7 +472,6 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	await create_timer(0.38).timeout
-	print("WARDROBE DOOR DEBUG angle=", (wardrobe_doors[0] as Node3D).rotation.y, " target=", (wardrobe_interaction.get("wardrobe_open_angles") as Array)[0], " capsule_radius=", ((live_player.get("body_collision") as CollisionShape3D).shape as CapsuleShape3D).radius)
 	# Reset only the test start point/velocity before the walk; the measured entry remains entirely physical.
 	Input.action_release("move_left")
 	Input.action_release("move_right")
@@ -489,7 +488,6 @@ func _run_scene_collision_tests() -> void:
 		await physics_frame
 	Input.action_release("move_forward")
 	var entry_local_position: Vector3 = wardrobe_body.to_local(live_player.global_position)
-	print("WARDROBE ENTRY DEBUG start=", entry_position, " end=", live_player.global_position, " delta=", live_player.global_position.distance_to(entry_position), " local=", entry_local_position)
 	if live_player.global_position.distance_to(entry_position) < 1.0 or entry_local_position.z < -0.18 or entry_local_position.z > 0.29 or absf(entry_local_position.x) > 0.39:
 		push_error("Player could not physically walk through the open wardrobe doors into the cabinet interior.")
 		await _cleanup_collision_test(null, game_instance)
