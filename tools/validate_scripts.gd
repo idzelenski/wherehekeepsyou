@@ -491,6 +491,11 @@ func _run_scene_collision_tests() -> void:
 		await physics_frame
 	Input.action_release("move_forward")
 	var entry_local_position: Vector3 = wardrobe_body.to_local(live_player.global_position)
+	print("WARDROBE ENTRY DEBUG start=", entry_position, " end=", live_player.global_position, " local=", entry_local_position, " delta=", live_player.global_position.distance_to(entry_position))
+	for collision_index in range(live_player.get_slide_collision_count()):
+		var entry_collision := live_player.get_slide_collision(collision_index)
+		var entry_collider := entry_collision.get_collider() as Node
+		print("WARDROBE ENTRY BLOCKER=", entry_collider.get_path() if is_instance_valid(entry_collider) else "freed", " hit=", entry_collision.get_position(), " normal=", entry_collision.get_normal())
 	if live_player.global_position.distance_to(entry_position) < 1.0 or entry_local_position.z < -0.18 or entry_local_position.z > 0.29 or absf(entry_local_position.x) > 0.39:
 		push_error("Player could not physically walk through the open wardrobe doors into the cabinet interior.")
 		await _cleanup_collision_test(null, game_instance)
