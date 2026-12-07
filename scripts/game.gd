@@ -230,7 +230,7 @@ func _create_cell_lockpick_door() -> void:
 	var packed_door := load(MODEL_CELL_DOOR) as PackedScene
 	var imported_door := packed_door.instantiate() as Node3D if packed_door != null else null
 	if imported_door != null:
-		imported_door.scale = Vector3.ONE * 1.12
+		imported_door.scale = Vector3(1.25, 1.12, 1.25)
 		imported_door.position = Vector3(0.72, 0.0, 0.0)
 		body.add_child(imported_door)
 
