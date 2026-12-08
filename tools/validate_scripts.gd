@@ -792,6 +792,30 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	# The item sphere must be selectable from every horizontal side and from above/below.
+	var item_ray_directions: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK, Vector3.UP, Vector3.DOWN]
+	for ray_direction in item_ray_directions:
+		var angled_query := PhysicsRayQueryParameters3D.create(
+			opened_item_global_position + ray_direction * 0.30,
+			opened_item_global_position - ray_direction * 0.30,
+			2
+		)
+		angled_query.collide_with_areas = true
+		angled_query.collide_with_bodies = false
+		angled_query.hit_from_inside = true
+		var angled_exclusions: Array[RID] = [live_player.get_rid()]
+		for drawer_node in drawers:
+			angled_exclusions.append((drawer_node as Area3D).get_rid())
+			var drawer_body := drawer_node.get_parent() as CollisionObject3D
+			if drawer_body != null:
+				angled_exclusions.append(drawer_body.get_rid())
+		angled_query.exclude = angled_exclusions
+		var angled_hit: Dictionary = drawer_space.intersect_ray(angled_query)
+		if angled_hit.is_empty() or angled_hit.get("collider") != lockpick_in_drawer:
+			push_error("The lockpick target cannot be reached from one of the six approach directions.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
 	reward_drawer.call("interact", live_player)
 	await create_timer(0.42).timeout
 	if lockpick_in_drawer.get_parent() != reward_pivot or lockpick_in_drawer.global_position.distance_to(opened_item_global_position) < 0.30:
@@ -819,6 +843,8 @@ func _run_scene_collision_tests() -> void:
 	var toilet_audio := toilet_interaction.get("device_audio_player") as AudioStreamPlayer3D
 	if sink_water == null or sink_water.visible or sink_stream == null or sink_stream.visible or toilet_water == null or not toilet_water.visible or sink_audio == null or sink_audio.stream == null or toilet_audio == null or toilet_audio.stream == null:
 		push_error("Dirty sink/toilet water meshes or their 3D water audio streams are missing.")
+	if not (sink_water.material_override is ShaderMaterial) or not (toilet_water.material_override is ShaderMaterial) or not (sink_stream.material_override is ShaderMaterial):
+		push_error("Murky sink/toilet water and the faucet stream must use the animated water shaders.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
