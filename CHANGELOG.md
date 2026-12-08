@@ -7,7 +7,8 @@
 - Added independent one-second open/close cooldowns to each door, each drawer and the wardrobe.
 - Stalker no longer stops at a locked door when the player remains on the same side. Chase and search recover around furniture; a fresh sighting cancels an outdated detour.
 - Capture immediately drops the held item and removes its first-person visual before the jumpscare animation.
-- Corrected the cell-door transform to use the right hinge, moved the keyhole to the opposite side of the leaf and mirrored its opening direction.
+- Corrected the cell-door transform to use the right hinge, moved the keyhole to the opposite side of the leaf and mirrored its opening direction; fine-tuned the left north plaster panel to match the imported GLB bounds.
+- Verification note: Godot asset import and script compilation passed on earlier CI revisions. The last headless validator run failed the north-panel/door gap assertion before the final panel-width and interior drawer-target corrections; those latest changes have not yet been rerun in CI. No visual playthrough is claimed.
 
 ## 0.1.41 — Wall texture, item physics and Stalker navigation
 - Restored the plaster albedo texture on broad cell walls at low triplanar frequency; normal maps remain disabled. Disabled the flashlight shadow map to remove distant shadow shimmer while preserving the 3D spotlight beam.
