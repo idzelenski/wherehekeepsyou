@@ -1,4 +1,11 @@
-# PROJECT SUMMARY — Where He Keeps You\n\n## Current release — v0.1.35 (2026-12-08)\nArchive SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.\nThe complete 0.1.35 source tree and assets are synchronized to GitHub main.\nRepository: https://github.com/idzelenski/wherehekeepsyou\nBranch main is the authoritative current project, not just a patch or ZIP pointer.\n## GitHub source synchronization — COMPLETE\n
+# PROJECT SUMMARY — Where He Keeps You
+
+## Current release — v0.1.35 (2026-12-08)
+Archive SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
+The complete 0.1.35 source tree and assets are synchronized to GitHub main.
+Repository: https://github.com/idzelenski/wherehekeepsyou
+Branch main is the authoritative current project, not just a patch or ZIP pointer.
+## GitHub source synchronization — COMPLETE\n
 
 ## Identity
 - Название: **Where He Keeps You**.
