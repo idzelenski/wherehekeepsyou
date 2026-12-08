@@ -77,11 +77,9 @@ func _build_player_body() -> void:
 	flashlight.light_energy = 3.2
 	flashlight.spot_range = 13.5
 	flashlight.spot_angle = 42.0
-	flashlight.shadow_enabled = true
-	# Higher bias reduces shadow-map acne/shimmer on broad plaster walls.
-	flashlight.shadow_bias = 0.075
-	flashlight.shadow_normal_bias = 2.0
-	flashlight.shadow_blur = 2.5
+	# Disable the noisy real-time shadow map. The 3D spotlight still illuminates
+	# surfaces, while eliminating crawling shadow noise on distant plaster walls.
+	flashlight.shadow_enabled = false
 	camera.add_child(flashlight)
 
 	interaction_ray = RayCast3D.new()
@@ -265,50 +263,74 @@ func _try_interact() -> void:
 func get_aimed_interactable() -> Object:
 	var ray_from: Vector3 = interaction_ray.global_position
 	var ray_to: Vector3 = interaction_ray.to_global(interaction_ray.target_position)
-
-	# Always test collectible item areas first, regardless of which drawer volume
-	# the camera ray happens to enter first. This makes the lockpick selectable
-	# from the front, back, left, right and from above the tray.
-	var item_query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, interaction_ray.collision_mask)
-	item_query.collide_with_areas = true
-	item_query.collide_with_bodies = false
-	item_query.hit_from_inside = true
-	var item_exclusions: Array[RID] = [get_rid()]
-	for drawer_node in get_tree().get_nodes_in_group("prison_drawer"):
-		if drawer_node is CollisionObject3D:
-			item_exclusions.append((drawer_node as CollisionObject3D).get_rid())
-		var drawer_body := drawer_node.get_parent() as CollisionObject3D
-		if drawer_body != null:
-			item_exclusions.append(drawer_body.get_rid())
-	item_query.exclude = item_exclusions
-	var item_hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(item_query)
-	if not item_hit.is_empty():
-		var item_target: Object = item_hit.get("collider")
-		if item_target != null and item_target.has_method("get_prompt") and str(item_target.get("kind")) == "item":
-			if is_hidden:
-				return null
-			return item_target
-
 	interaction_ray.force_raycast_update()
-	if not interaction_ray.is_colliding():
-		return null
-	var target: Object = interaction_ray.get_collider()
-	if target != null and target.has_method("get_prompt") and target.has_method("interact"):
+
+	var primary_target: Object = null
+	if interaction_ray.is_colliding():
+		primary_target = interaction_ray.get_collider()
+
+	# If the ray hits the outside/front of an open drawer, keep the drawer target.
+	# Otherwise the old item-priority ray could see through the drawer front and
+	# pick the lockpick when the player was trying to close the drawer.
+	var allow_item_through_drawer := false
+	if primary_target != null and primary_target.has_method("get_prompt"):
+		var primary_kind := str(primary_target.get("kind"))
+		if primary_kind == "item":
+			return null if is_hidden else primary_target
+		if primary_kind == "drawer":
+			var drawer_pivot := primary_target.get("drawer_visual") as Node3D
+			if not bool(primary_target.get("opened")) or not is_instance_valid(drawer_pivot):
+				return null if is_hidden else primary_target
+			var local_ray_origin: Vector3 = drawer_pivot.to_local(ray_from)
+			var world_ray_direction: Vector3 = (ray_to - ray_from).normalized()
+			var local_ray_direction: Vector3 = drawer_pivot.global_transform.basis.inverse() * world_ray_direction
+			var aimed_at_outer_front := local_ray_origin.z > 0.22 and local_ray_direction.z < -0.50 and local_ray_direction.y > -0.42
+			if aimed_at_outer_front:
+				return null if is_hidden else primary_target
+			allow_item_through_drawer = true
+		elif primary_kind != "door":
+			return null if is_hidden else primary_target
+
+	# Only let a collectible override an open drawer when the view is not aimed
+	# straight into its external front panel. The separate target remains reachable
+	# from the top, back and side angles.
+	if primary_target == null or allow_item_through_drawer:
+		var item_query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, interaction_ray.collision_mask)
+		item_query.collide_with_areas = true
+		item_query.collide_with_bodies = false
+		item_query.hit_from_inside = true
+		var item_exclusions: Array[RID] = [get_rid()]
+		for drawer_node in get_tree().get_nodes_in_group("prison_drawer"):
+			if drawer_node is CollisionObject3D:
+				item_exclusions.append((drawer_node as CollisionObject3D).get_rid())
+			var drawer_body := drawer_node.get_parent() as CollisionObject3D
+			if drawer_body != null:
+				item_exclusions.append(drawer_body.get_rid())
+		item_query.exclude = item_exclusions
+		var item_hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(item_query)
+		if not item_hit.is_empty():
+			var item_target: Object = item_hit.get("collider")
+			if item_target != null and item_target.has_method("get_prompt") and str(item_target.get("kind")) == "item":
+				if is_hidden:
+					return null
+				return item_target
+
+	if primary_target != null and primary_target.has_method("get_prompt") and primary_target.has_method("interact"):
 		# Preserve precise keyhole selection through the prison door's broad aim volume.
-		if str(target.get("kind")) == "door":
+		if str(primary_target.get("kind")) == "door":
 			var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, interaction_ray.collision_mask)
 			query.collide_with_areas = true
 			query.collide_with_bodies = false
 			query.hit_from_inside = true
-			query.exclude = [get_rid(), target.get_rid()]
+			query.exclude = [get_rid(), primary_target.get_rid()]
 			var secondary_hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 			if not secondary_hit.is_empty():
 				var secondary_target: Object = secondary_hit.get("collider")
 				if secondary_target != null and secondary_target.has_method("get_prompt") and str(secondary_target.get("kind")) == "lockpick":
-					target = secondary_target
-		if is_hidden and str(target.get("kind")) != "wardrobe":
+					primary_target = secondary_target
+		if is_hidden and str(primary_target.get("kind")) != "wardrobe":
 			return null
-		return target
+		return primary_target
 	return null
 
 func get_interaction_prompt() -> String:
@@ -429,6 +451,12 @@ func _animate_held_item_exit() -> void:
 	if held_item_id == "" and is_instance_valid(held_item_anchor):
 		held_item_anchor.visible = false
 
+func _disable_cast_shadows_recursive(root_node: Node) -> void:
+	if root_node is GeometryInstance3D:
+		(root_node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for child in root_node.get_children():
+		_disable_cast_shadows_recursive(child)
+
 func _refresh_held_item_visual() -> void:
 	if not is_instance_valid(held_item_anchor):
 		return
@@ -507,6 +535,7 @@ func _refresh_held_item_visual() -> void:
 		fallback.material_override = _held_material(Color("#bd9b55"), 0.45)
 		held_item_visual.add_child(fallback)
 
+	_disable_cast_shadows_recursive(held_item_visual)
 	held_item_visual.scale = Vector3.ONE * 0.08
 	var pickup_tween := create_tween()
 	pickup_tween.set_trans(Tween.TRANS_BACK)
