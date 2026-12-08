@@ -4,8 +4,10 @@ Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
 Synchronization: COMPLETE PROJECT SOURCE AND ASSETS ARE COMMITTED TO MAIN; 0.1.36 includes the flashlight toggle parser fix.
-Authoritative archive: Where-He-Keeps-You-Godot-0.1.35 (1).zip
-Archive SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc
+Authoritative source: GitHub main (complete project tree and assets).
+Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip
+Base archive for release 0.1.35: Where-He-Keeps-You-Godot-0.1.35 (1).zip
+Base archive SHA-256 (0.1.35 only): 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc
 
 Release 0.1.36 changes:
 - Added the missing PlayerController._toggle_flashlight() implementation. Pressing X now toggles the existing 3D spotlight visibility; all established flashlight settings are preserved.
