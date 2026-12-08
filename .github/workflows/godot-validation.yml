@@ -1,110 +1,54 @@
 name: Godot validation
 
-permissions:
-  contents: write
-
 on:
   push:
     branches: [main]
+    paths:
+      - 'project.godot'
+      - 'scenes/**'
+      - 'scripts/**'
+      - 'tools/**'
+      - 'assets/**'
   pull_request:
     branches: [main]
+    paths:
+      - 'project.godot'
+      - 'scenes/**'
+      - 'scripts/**'
+      - 'tools/**'
+      - 'assets/**'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Download licensed character and CC0 environment textures
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p assets/models assets/textures /tmp/ambientcg
-          curl -L --fail --retry 3 https://vinish-models.pages.dev/monsters/blind-stalker.glb -o assets/models/blind_stalker.glb
-          test -s assets/models/blind_stalker.glb
-          curl -L --fail --retry 3 https://www.innerscene.com/api/library/bed-single-7169beb8/download -o assets/models/prison_bed.glb
-          curl -L --fail --retry 3 https://www.innerscene.com/api/library/toilet-3f1ac211/download -o assets/models/prison_toilet.glb
-          curl -L --fail --retry 3 https://www.innerscene.com/api/library/bathroom-sink-fd93773e/download -o assets/models/prison_sink.glb
-          curl -L --fail --retry 3 https://vinish-models.pages.dev/prison-kit/cell-block-wall.glb -o assets/models/prison_cell_wall.glb
-          curl -L --fail --retry 3 https://vinish-models.pages.dev/prison-kit/cell-door.glb -o assets/models/prison_cell_door.glb
-          curl -L --fail --retry 3 https://vinish-models.pages.dev/prison-kit/steel-toilet-sink.glb -o assets/models/prison_toilet_sink.glb
-          curl -L --fail --retry 3 https://vinish-models.pages.dev/horror-props/haunted-portrait.glb -o assets/models/haunted_portrait.glb
-          curl -L --fail --retry 3 https://www.innerscene.com/api/library/three-door-wardrobe-original-interior-furnishing-4bc43436/download -o assets/models/prison_wardrobe.glb
-          curl -L --fail --retry 3 https://www.innerscene.com/api/library/louver-louvered-utility-door-7d8616c6/download -o assets/models/louvered_utility_door.glb
-          curl -L --fail --retry 3 https://www.innerscene.com/api/library/tier-65-tall-drawer-chest-8db735a7/download -o assets/models/prison_drawer_chest.glb
-          curl -L --fail --retry 3 https://grab3d.com/dl/old-wardrobe/old-wardrobe.glb -o assets/models/old_wardrobe.glb
-          for model in assets/models/prison_bed.glb assets/models/prison_toilet.glb assets/models/prison_sink.glb assets/models/prison_cell_wall.glb assets/models/prison_cell_door.glb assets/models/prison_toilet_sink.glb assets/models/haunted_portrait.glb assets/models/prison_wardrobe.glb assets/models/prison_drawer_chest.glb assets/models/louvered_utility_door.glb assets/models/old_wardrobe.glb; do
-            test -s "$model"
-            test "$(head -c 4 "$model")" = "glTF"
-          done
-          download_material() {
-            local asset_id="$1"
-            local target_prefix="$2"
-            local archive="/tmp/ambientcg/${asset_id}.zip"
-            local folder="/tmp/ambientcg/${asset_id}"
-            mkdir -p "$folder"
-            curl -L --fail --retry 3 "https://ambientcg.com/get?file=${asset_id}_1K-JPG.zip" -o "$archive"
-            unzip -q -o "$archive" -d "$folder"
-            local color normal
-            color="$(find "$folder" -type f -iname '*Color.jpg' -print -quit)"
-            normal="$(find "$folder" -type f -iname '*NormalGL.jpg' -print -quit)"
-            if [ -z "$color" ]; then
-              echo "Missing Color map for ${asset_id}" >&2
-              exit 1
-            fi
-            cp "$color" "assets/textures/${target_prefix}_color.jpg"
-            if [ -n "$normal" ]; then
-              cp "$normal" "assets/textures/${target_prefix}_normal.jpg"
-            fi
-          }
-          download_material Plaster007 plaster
-          download_material Concrete021 cell_floor
-          download_material WoodFloor003 wood_floor
-          download_material Concrete036 concrete
-          download_material Fabric022 carpet
-          curl -L --fail --retry 3 'https://3d-api.freegameui.net/files/materials/metal-hvac-louver-vent-matte-gray/4f7cc8dd689e/map_basecolor.png?dl=1' -o assets/textures/wardrobe_louver_basecolor.png
-          curl -L --fail --retry 3 'https://3d-api.freegameui.net/files/decals/blood-pool-small-skin-forming-pigment-night-20261011/ce5f6b40c951/image.png?dl=1' -o assets/textures/blood_pool_decal.png
-          test -s assets/textures/plaster_color.jpg
-          test -s assets/textures/cell_floor_color.jpg
-          test -s assets/textures/wood_floor_color.jpg
-          test -s assets/textures/concrete_color.jpg
-          test -s assets/textures/carpet_color.jpg
-          test -s assets/textures/wardrobe_louver_basecolor.png
-          test -s assets/textures/blood_pool_decal.png
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
-            git add assets/models/blind_stalker.glb assets/models/prison_bed.glb assets/models/prison_toilet.glb assets/models/prison_sink.glb assets/models/prison_cell_wall.glb assets/models/prison_cell_door.glb assets/models/prison_toilet_sink.glb assets/models/haunted_portrait.glb assets/models/prison_wardrobe.glb assets/models/prison_drawer_chest.glb assets/models/louvered_utility_door.glb assets/models/old_wardrobe.glb assets/textures
-            if ! git diff --cached --quiet; then
-              git commit -m "Add licensed Stalker and CC0 horror-house textures"
-              git push origin HEAD:main
-            fi
-          fi
 
       - name: Download Godot 4.7.2
         shell: bash
         run: |
           set -euo pipefail
-          curl -L --fail --retry 3 \
-            https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip \
-            -o /tmp/godot.zip
+          curl -L --fail --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o /tmp/godot.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
           sudo ln -sf /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
 
-      - name: Import 3D assets and project resources
+      - name: Import project resources
         run: godot --headless --editor --path . --quit
 
-      - name: Validate scripts, layouts and runtime collisions
+      - name: Validate scripts, layouts and collisions
         run: godot --headless --path . --script res://tools/validate_scripts.gd
 
-      - name: Start the main menu scene
+      - name: Start main menu
         run: godot --headless --path . --quit-after 3
 
-      - name: Start the game scene
+      - name: Start game scene
         run: godot --headless --path . --quit-after 5 res://scenes/game.tscn
 
       - name: Package complete project
@@ -115,10 +59,10 @@ jobs:
           rsync -a --exclude='.git' --exclude='.godot' ./ /tmp/package/Where_He_Keeps_You/
           test -d /tmp/package/Where_He_Keeps_You
 
-      - name: Upload complete project ZIP
+      - name: Upload complete project
         uses: actions/upload-artifact@v4
         with:
-          name: Where-He-Keeps-You-Godot-0.1.24
+          name: Where-He-Keeps-You-Godot-0.1.35
           path: /tmp/package/
           if-no-files-found: error
           retention-days: 7
