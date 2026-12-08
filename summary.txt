@@ -14,7 +14,7 @@ Release 0.1.39 changes:
 - Removed the high-frequency plaster albedo from broad walls/ceiling; north wall side panels overlap the imported door edges slightly and the lintel overlaps the top edge to close visible seams.
 - Reoriented the antagonist machete so the blade points down and slightly forward, with the grip positioned closer to the palm.
 - Replaced flat sink/toilet water with subtle animated murky-water shaders and added a thin animated faucet stream.
-- Stalker can force open a locked door without consuming the player's lockpick; this prevents Ghost patrol and higher-difficulty pursuit from freezing at the doorway.
+- Stalker can force open a locked door without consuming the player's lockpick; close-range opening no longer depends on facing direction and waits for the door animation before moving on, preventing Ghost patrol and higher-difficulty pursuit from freezing at the doorway.
 
 Release 0.1.38 changes:
 - Lockpick now uses a spherical target volume; item ray excludes drawer areas and moving drawer bodies for all-angle pickup.
