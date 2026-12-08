@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.36 — Flashlight toggle parser fix
+- Added the missing `PlayerController._toggle_flashlight()` method. The X input now toggles the existing 3D spotlight visibility; no light position, intensity, cone, shadows, or dust settings were changed.
+
+
 ## 0.1.35 — Door restoration, wall stability, wardrobe interaction and machete grip
 - Restored the earlier 0.1.30 prison-door transform with positive X scale and original imported material orientation; restored matching north-wall panel edges and hinge-side pivot.
 - Disabled the high-frequency plaster normal map on broad wall/ceiling surfaces and reduced triplanar projection frequency to remove visible ripple/shimmer.
