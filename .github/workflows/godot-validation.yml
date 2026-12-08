@@ -63,7 +63,7 @@ jobs:
       - name: Upload complete project
         uses: actions/upload-artifact@v4
         with:
-          name: Where-He-Keeps-You-Godot-0.1.41
+          name: Where-He-Keeps-You-Godot-0.1.42
           path: /tmp/package/
           if-no-files-found: error
           retention-days: 7
