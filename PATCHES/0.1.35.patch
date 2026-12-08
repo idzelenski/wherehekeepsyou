@@ -1,0 +1,235 @@
+--- a/scripts/game.gd
++++ b/scripts/game.gd
+@@ -158,7 +158,7 @@
+ 	_add_collision_only("CellNorthWallRight", Vector3(3.0, 1.625, -4.5), Vector3(4.0, 3.25, 0.25))
+ 	_add_collision_only("CellDoorLintel", Vector3(0.0, 2.90, -4.5), Vector3(2.0, 0.70, 0.25))
+ 	_add_collision_only("CellDoorJambLeft", Vector3(-0.88, 1.4, -4.5), Vector3(0.24, 2.8, 0.25))
+-	_add_collision_only("CellDoorJambRight", Vector3(0.855, 1.4, -4.5), Vector3(0.29, 2.8, 0.25))
++	_add_collision_only("CellDoorJambRight", Vector3(0.88, 1.4, -4.5), Vector3(0.24, 2.8, 0.25))
+ 	_create_imported_cell_walls()
+ 	_create_cell_lockpick_door()
+ 
+@@ -250,8 +250,8 @@
+ 	# Preserve the original wall plane and doorway dimensions. End the plaster
+ 	# exactly at the physical left jamb. The previous panel
+ 	# extended 10 cm into the opening and buried the wall-side hinge leaf.
+-	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.83, 1.625, -4.36), Vector3(4.34, 3.25, 0.25), "plaster_color.jpg")
+-	_add_textured_wall_panel("CellNorthPlasterRight", Vector3(2.855, 1.625, -4.36), Vector3(4.29, 3.25, 0.25), "plaster_color.jpg")
++	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.88, 1.625, -4.36), Vector3(4.24, 3.25, 0.25), "plaster_color.jpg")
++	_add_textured_wall_panel("CellNorthPlasterRight", Vector3(2.83, 1.625, -4.36), Vector3(4.34, 3.25, 0.25), "plaster_color.jpg")
+ 	_add_textured_wall_panel("CellNorthDoorLintelVisual", Vector3(0.0, 2.90, -4.36), Vector3(1.44, 0.70, 0.25), "plaster_color.jpg")
+ 	# Three metal mounting leaves bridge the wall edge to the original hinge plates.
+ 	# They sit flush on the outside wall face; no plaster block occupies the hinge gap.
+@@ -295,7 +295,7 @@
+ 	wall_material.albedo_color = Color("#514a40")
+ 	wall_material.roughness = 0.98
+ 	wall_material.uv1_triplanar = true
+-	wall_material.uv1_scale = Vector3(1.1, 1.1, 1.1)
++	wall_material.uv1_scale = Vector3(0.42, 0.42, 0.42)
+ 	return wall_material
+ 
+ func _add_textured_wall_panel(panel_name: String, panel_position: Vector3, panel_size: Vector3, texture_name: String) -> void:
+@@ -310,13 +310,13 @@
+ 
+ 
+ func _create_cell_lockpick_door() -> void:
+-	# The supplied user door is a standalone leaf. Its hinge edge is on the left;
++	# The supplied user door is a standalone leaf using the earlier accepted transform;
+ 	# the handle/keyhole remain on the right, and no wall or frame is imported.
+ 	var door_width := 1.436
+ 	var door_height := 2.55
+ 	var body := AnimatableBody3D.new()
+ 	body.name = "PrisonCellDoor"
+-	body.position = Vector3(door_width * 0.5 - 0.05, 0.0, -4.5)
++	body.position = Vector3(-door_width * 0.5, 0.0, -4.5)
+ 	body.collision_layer = 1
+ 	body.collision_mask = 1
+ 	body.sync_to_physics = true
+@@ -327,10 +327,10 @@
+ 	var imported_door := packed_door.instantiate() as Node3D if packed_door != null else null
+ 	if imported_door != null:
+ 		imported_door.name = "UserPrisonDoorLeaf"
+-		# Restore the accepted 0.1.32 leaf orientation and original imported materials.
+-		# The whole door is 5 cm left of that version; the right plaster/jamb fill the new gap.
+-		imported_door.scale = Vector3(-2.55, 2.40, 2.55)
+-		imported_door.position = Vector3(-door_width * 0.5, 0.0, 0.0)
++		# Restore the earlier 0.1.30 door transform: positive scale, original
++		# imported material orientation, and the original left-side hinge pivot.
++		imported_door.scale = Vector3(2.55, 2.40, 2.55)
++		imported_door.position = Vector3(door_width * 0.5, 0.0, 0.0)
+ 		_apply_double_sided_surfaces(imported_door)
+ 		body.add_child(imported_door)
+ 	else:
+@@ -341,7 +341,7 @@
+ 	var blocker_shape := BoxShape3D.new()
+ 	blocker_shape.size = Vector3(door_width, door_height, 0.22)
+ 	blocker.shape = blocker_shape
+-	blocker.position = Vector3(-door_width * 0.5, door_height * 0.5, 0.0)
++	blocker.position = Vector3(door_width * 0.5, door_height * 0.5, 0.0)
+ 	body.add_child(blocker)
+ 
+ 	var door_area := Area3D.new()
+@@ -349,7 +349,7 @@
+ 	door_area.name = "PrisonDoorInteraction"
+ 	door_area.add_to_group("stalker_door")
+ 	door_area.set_meta("door_title", "Тюремная дверь")
+-	door_area.position = Vector3(-door_width * 0.5, door_height * 0.5, 0.115)
++	door_area.position = Vector3(door_width * 0.5, door_height * 0.5, 0.115)
+ 	door_area.collision_layer = 2
+ 	door_area.collision_mask = 0
+ 	door_area.set("kind", "door")
+@@ -357,7 +357,7 @@
+ 	door_area.set("required_item", "lockpick")
+ 	door_area.set("blocking_shape", blocker)
+ 	door_area.set("door_visual", body)
+-	door_area.set("door_open_angle", -92.0)
++	door_area.set("door_open_angle", 92.0)
+ 	door_area.set("game_manager", self)
+ 	body.add_child(door_area)
+ 	var door_target := CollisionShape3D.new()
+@@ -373,14 +373,14 @@
+ 	var keyhole_area := Area3D.new()
+ 	keyhole_area.set_script(INTERACTABLE_SCRIPT)
+ 	keyhole_area.name = "ExactKeyholeInteraction"
+-	keyhole_area.position = Vector3(door_width * 0.17, 1.12, 0.15)
++	keyhole_area.position = Vector3(door_width * 0.83, 1.12, 0.15)
+ 	keyhole_area.collision_layer = 2
+ 	keyhole_area.collision_mask = 0
+ 	keyhole_area.set("kind", "lockpick")
+ 	keyhole_area.set("title", "Скважина тюремной двери")
+ 	keyhole_area.set("blocking_shape", blocker)
+ 	keyhole_area.set("door_visual", body)
+-	keyhole_area.set("door_open_angle", -92.0)
++	keyhole_area.set("door_open_angle", 92.0)
+ 	keyhole_area.set("door_interaction", door_area)
+ 	keyhole_area.set("game_manager", self)
+ 	body.add_child(keyhole_area)
+@@ -465,7 +465,7 @@
+ 
+ 	var wardrobe_doors: Array[Node3D] = [hinge_body]
+ 	var closed_angles: Array[float] = [0.0]
+-	var open_angles: Array[float] = [deg_to_rad(-165.0)]
++	var open_angles: Array[float] = [deg_to_rad(-90.0)]
+ 	# The aim target is a child of the physical door, so it follows the leaf as it swings.
+ 	# This prevents the empty doorway from being treated as the door.
+ 	var interactable := Area3D.new()
+@@ -700,16 +700,18 @@
+ 	if wall_tex != null:
+ 		mat_wall.albedo_texture = wall_tex
+ 		mat_wall.albedo_color = Color(0.66, 0.70, 0.64)
+-		mat_wall.normal_texture = wall_normal
+-		mat_wall.normal_enabled = wall_normal != null
++		# Keep plaster albedo detail, but disable the high-frequency normal map:
++		# it creates crawling/ripple artifacts across broad wall surfaces.
++		mat_wall.normal_texture = null
++		mat_wall.normal_enabled = false
+ 		mat_wall.uv1_triplanar = true
+-		mat_wall.uv1_scale = Vector3(0.72, 0.72, 0.72)
++		mat_wall.uv1_scale = Vector3(0.42, 0.42, 0.42)
+ 		mat_ceiling.albedo_texture = wall_tex
+ 		mat_ceiling.albedo_color = Color(0.34, 0.39, 0.35)
+-		mat_ceiling.normal_texture = wall_normal
+-		mat_ceiling.normal_enabled = wall_normal != null
++		mat_ceiling.normal_texture = null
++		mat_ceiling.normal_enabled = false
+ 		mat_ceiling.uv1_triplanar = true
+-		mat_ceiling.uv1_scale = Vector3(0.9, 0.9, 0.9)
++		mat_ceiling.uv1_scale = Vector3(0.42, 0.42, 0.42)
+ 	var cell_floor_tex := load("res://assets/textures/cell_floor_color.jpg") as Texture2D
+ 	var cell_floor_normal := load("res://assets/textures/cell_floor_normal.jpg") as Texture2D
+@@ -1378,6 +1380,7 @@
+ 	var attachment := BoneAttachment3D.new()
+ 	attachment.name = "AntagonistMacheteAttachment"
+ 	attachment.bone_name = "RightHand"
++	attachment.bone_idx = skeleton.find_bone("RightHand")
+ 	skeleton.add_child(attachment)
+ 	var machete_scene := load(MODEL_MACHETE) as PackedScene
+ 	if machete_scene == null:
+@@ -1390,12 +1393,12 @@
+ 	# for both the machete's own scale and the antagonist model's 1.60 scale.
+ 	# The source model faces +Z; after the model's 180-degree correction, local -Z
+ 	# on this attachment points toward the player.
+-	var machete_scale := 0.40
++	var machete_scale := 0.32
+ 	var grip_center := Vector3(-0.40, 0.092, 0.0)
+-	# Seat the handle just outside the palm's front surface so the fingers wrap around it
+-	# instead of the shaft passing through the hand mesh.
+-	var palm_position := Vector3(-0.06, -0.035, -0.060)
+-	var weapon_axis := Vector3(0.0, 0.72, 0.694).normalized()
++	# Keep the grip at the actual right-palm height. The prior offset lowered
++	# the whole weapon by roughly 14 cm, making it appear beside the legs.
++	var palm_position := Vector3(0.0, 0.11, 0.02)
++	var weapon_axis := Vector3(0.0, 0.88, 0.475).normalized()
+ 	var weapon_rotation := Quaternion(Vector3.RIGHT, weapon_axis)
+ 	machete.scale = Vector3.ONE * machete_scale
+ 	machete.quaternion = weapon_rotation
+--- a/scripts/interactable.gd
++++ b/scripts/interactable.gd
+@@ -207,9 +207,15 @@
+ 		player.show_hint("Шкаф недоступен.")
+ 		return
+ 	var local_player_position: Vector3 = wardrobe_body.to_local(player.global_position)
+-	# The supplied full-size carcass has a wider, deeper interior than the old placeholder cabinet.
+-	if local_player_position.z < -0.18 or local_player_position.z > 0.29 or absf(local_player_position.x) > 0.39:
+-		player.show_hint("Сначала полностью зайди внутрь шкафа.")
++	# From outside, E must close the open door instead of demanding that the
++	# player enter the cabinet first. Only a player physically inside may hide.
++	var player_is_inside := local_player_position.z >= -0.18 and local_player_position.z <= 0.29 and absf(local_player_position.x) <= 0.39
++	if not player_is_inside:
++		wardrobe_open = false
++		_animate_wardrobe_doors(false)
++		if player.has_method("set_wardrobe_entry_clearance"):
++			player.set_wardrobe_entry_clearance(self, false)
++		player.show_hint("Дверца шкафа закрыта.")
++		return
+ 	player.toggle_hiding_spot(self, true)
+ 	wardrobe_open = false
+--- a/tools/validate_scripts.gd
++++ b/tools/validate_scripts.gd
+@@ -625,7 +625,7 @@
+ 		quit(1)
+ 		return
+ 	var machete_attachment := (stalker_skeletons[0] as Skeleton3D).find_child("AntagonistMacheteAttachment", true, false) as BoneAttachment3D
+-	if machete_attachment == null or machete_attachment.bone_name != "RightHand":
++	if machete_attachment == null or machete_attachment.bone_name != "RightHand" or machete_attachment.bone_idx != (stalker_skeletons[0] as Skeleton3D).find_bone("RightHand"):
+ 		push_error("The machete is not attached to the antagonist's right-hand bone.")
+ 		await _cleanup_collision_test(null, game_instance)
+ 		quit(1)
+@@ -638,8 +638,8 @@
+ 		return
+ 	var machete_axis := machete_node.transform.basis.x.normalized()
+ 	var machete_grip_position := machete_node.position + machete_node.transform.basis * Vector3(-0.40, 0.092, 0.0)
+-	if machete_axis.y > -0.85 or machete_axis.z < 0.30 or machete_node.position.length() > 0.40 or machete_grip_position.distance_to(Vector3(0.0, 0.11, 0.02)) > 0.005:
+-		push_error("Machete grip is not seated in the right palm, or its blade points backward/upward.")
++	if machete_axis.y < 0.80 or machete_axis.z < 0.35 or machete_node.position.length() > 0.40 or machete_grip_position.distance_to(Vector3(0.0, 0.11, 0.02)) > 0.005 or absf(machete_node.scale.x - 0.32) > 0.005:
++		push_error("Machete grip is not seated at the right palm, or its blade is not raised and shortened.")
+ 		await _cleanup_collision_test(null, game_instance)
+ 		quit(1)
+ 		return
+@@ -877,6 +877,26 @@
+ 		await _cleanup_collision_test(null, game_instance)
+ 		quit(1)
+ 		return
++	var wardrobe_open_angles: Array = wardrobe_interaction.get("wardrobe_open_angles")
++	if wardrobe_open_angles.size() != 1 or absf(float(wardrobe_open_angles[0]) - deg_to_rad(-90.0)) > 0.001:
++		push_error("Wardrobe door must open to a perpendicular 90-degree position.")
++		await _cleanup_collision_test(null, game_instance)
++		quit(1)
++		return
++	# Closing from outside must work without first entering the cabinet.
++	wardrobe_interaction.call("interact", live_player)
++	if bool(wardrobe_interaction.get("wardrobe_open")):
++		push_error("Wardrobe door could not be closed from outside.")
++		await _cleanup_collision_test(null, game_instance)
++		quit(1)
++		return
++	await create_timer(0.38).timeout
++	wardrobe_interaction.call("interact", live_player)
++	if not bool(wardrobe_interaction.get("wardrobe_open")):
++		push_error("Wardrobe door could not be reopened after an outside close.")
++		await _cleanup_collision_test(null, game_instance)
++		quit(1)
++		return
++	await create_timer(0.38).timeout
+ 	# Reset only the test start point/velocity before the walk; the measured entry remains entirely physical.
+ Input.action_release("move_left")
