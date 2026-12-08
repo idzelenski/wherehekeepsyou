@@ -357,6 +357,7 @@ func _run_scene_collision_tests() -> void:
 	var cabinet_local_bounds: AABB = game_instance.call("_combined_mesh_bounds", cabinet_visual, chest_model)
 	for drawer_area in drawers:
 		var drawer_pivot := drawer_area.get("drawer_visual") as Node3D
+		var drawer_body: CollisionObject3D = drawer_pivot as CollisionObject3D
 		var drawer_mesh := drawer_pivot.get_node("IndependentDrawerModel%d" % (drawers.find(drawer_area) + 1)) as Node3D
 		var drawer_local_bounds: AABB = game_instance.call("_combined_mesh_bounds", drawer_mesh, chest_model)
 		var left_fill := drawer_local_bounds.position.x - cabinet_local_bounds.position.x
