@@ -1,13 +1,28 @@
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
-Current release: 0.1.41
+Current release: 0.1.42
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
-Synchronization: COMPLETE PROJECT SOURCE AND ASSETS ARE COMMITTED TO MAIN; All project source, assets and 0.1.41 fixes are included in main.
+Synchronization: COMPLETE PROJECT SOURCE AND ASSETS ARE COMMITTED TO MAIN; All project source, assets and 0.1.42 fixes are included in main.
 Authoritative source: GitHub main (complete project tree and assets).
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip
 Base archive for release 0.1.35: Where-He-Keeps-You-Godot-0.1.35 (1).zip
 Base archive SHA-256 (0.1.35 only): 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc
+
+Release 0.1.42 changes:
+- Trimmed wall texture panels at the ceiling seam and cell-door lintel so adjoining surfaces meet without coplanar overlap.
+- Rebuilt each drawer as an open collision tray with a floor and four walls. Dropped objects that settle inside are frozen and attached to the moving drawer; the lockpick pickup target is smaller.
+- A closed drawer always has interaction priority over the lockpick inside it. In an open drawer, the lockpick is selectable only when deliberately aiming down into the tray; drawer interaction remains available from inside.
+- Added independent 1-second open/close cooldowns to each door, each drawer and the wardrobe.
+- Stalker no longer idles at a locked door when the player is still in the same room. Search and chase can both recover around furniture; fresh sighting cancels outdated detours.
+- Capture immediately drops the held item and removes its first-person mesh before the jumpscare animation.
+- Corrected the cell-door pivot to its right hinge, moved the keyhole to the opposite side and mirrored the swing direction.
+
+Mandatory GitHub workflow:
+- Every development response that changes project files must commit all actual changes to GitHub main before the response ends.
+- Verify the new main commit and keep summary.txt, PROJECT_SUMMARY.md and CHANGELOG.md synchronized.
+- Any distributable archive must come from that same commit; never claim an archive or test succeeded without verifying it.
+- Informational replies without project changes do not create empty commits.
 
 Release 0.1.41 changes:
 - Restored low-frequency plaster albedo to broad walls; normal maps remain disabled. Flashlight keeps its 3D beam but no longer renders a real-time shadow map, eliminating the crawling shadow shimmer.
