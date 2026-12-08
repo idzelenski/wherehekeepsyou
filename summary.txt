@@ -16,7 +16,9 @@ Release 0.1.42 changes:
 - Added independent 1-second open/close cooldowns to each door, each drawer and the wardrobe.
 - Stalker no longer idles at a locked door when the player is still in the same room. Search and chase can both recover around furniture; fresh sighting cancels outdated detours.
 - Capture immediately drops the held item and removes its first-person mesh before the jumpscare animation.
-- Corrected the cell-door pivot to its right hinge, moved the keyhole to the opposite side and mirrored the swing direction.
+- Corrected the cell-door pivot to its right hinge, moved the keyhole to the opposite side and mirrored the swing direction. Fine-tuned the left north plaster panel to the imported GLB bounds.
+
+Verification status: Godot asset import and GDScript compilation passed on preceding CI revisions. The last headless validator run then failed the north-panel/door gap assertion; the panel-width correction and final inside-drawer target resolution were committed afterward and have not yet been rerun. No visual playthrough has been completed, and no CI ZIP artifact has been generated.
 
 Mandatory GitHub workflow:
 - Every development response that changes project files must commit all actual changes to GitHub main before the response ends.
