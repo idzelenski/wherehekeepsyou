@@ -247,7 +247,6 @@ func _run_scene_collision_tests() -> void:
 	var right_wall_bounds: AABB = north_right.global_transform * north_right.get_aabb()
 	var left_gap := door_bounds.position.x - left_wall_bounds.end.x
 	var right_gap := right_wall_bounds.position.x - door_bounds.end.x
-	print("DOOR_DEBUG bounds=", door_bounds, " left_wall=", left_wall_bounds, " right_wall=", right_wall_bounds, " gaps=", left_gap, ",", right_gap, " leaf_transform=", door_leaf.global_transform)
 	if left_gap < -0.09 or left_gap > 0.025 or right_gap < -0.09 or right_gap > 0.025 or absf(north_right.position.x - 2.83) > 0.01 or absf(north_left.position.x + 2.83) > 0.01 or absf(north_left.position.z + 4.36) > 0.01 or absf(north_right.position.z + 4.36) > 0.01:
 		push_error("The north plaster panels must overlap the imported door edges slightly to eliminate visible side gaps.")
 		await _cleanup_collision_test(null, game_instance)
