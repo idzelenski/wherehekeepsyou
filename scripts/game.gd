@@ -251,9 +251,9 @@ func _create_imported_cell_walls() -> void:
 	# Preserve the original wall plane and doorway dimensions. End the plaster
 	# exactly at the physical left jamb. The previous panel
 	# extended 10 cm into the opening and buried the wall-side hinge leaf.
-	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.859, 1.625, -4.36), Vector3(4.282, 3.25, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellNorthPlasterRight", Vector3(2.859, 1.625, -4.36), Vector3(4.282, 3.25, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellNorthDoorLintelVisual", Vector3(0.0, 2.90, -4.36), Vector3(1.46, 0.70, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.83, 1.625, -4.36), Vector3(4.34, 3.25, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthPlasterRight", Vector3(2.83, 1.625, -4.36), Vector3(4.34, 3.25, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthDoorLintelVisual", Vector3(0.0, 2.90, -4.36), Vector3(1.60, 0.78, 0.25), "plaster_color.jpg")
 	# Three metal mounting leaves bridge the wall edge to the original hinge plates.
 	# They sit flush on the outside wall face; no plaster block occupies the hinge gap.
 	_create_cell_hinge_wall_mounts()
@@ -292,11 +292,12 @@ func _create_cell_hinge_wall_mounts() -> void:
 
 func _make_plaster_material(texture_name: String) -> StandardMaterial3D:
 	var wall_material := StandardMaterial3D.new()
-	wall_material.albedo_texture = load("res://assets/textures/%s" % texture_name) as Texture2D
+	# Avoid the noisy high-frequency plaster bitmap on large, nearly flat walls.
+	wall_material.albedo_texture = null
 	wall_material.albedo_color = Color("#514a40")
 	wall_material.roughness = 0.98
+	wall_material.metallic = 0.0
 	wall_material.uv1_triplanar = false
-	wall_material.uv1_scale = Vector3.ONE
 	return wall_material
 
 func _add_textured_wall_panel(panel_name: String, panel_position: Vector3, panel_size: Vector3, texture_name: String) -> void:
@@ -640,42 +641,83 @@ func _add_blood_decal(decal_name: String, center: Vector3, decal_size: Vector2) 
 	decal.material_override = decal_material
 	add_child(decal)
 
+func _make_murky_water_material(round_surface: bool = false) -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode cull_disabled, depth_draw_opaque;
+
+uniform bool round_surface = false;
+
+void vertex() {
+	float wave_a = sin(UV.x * 17.0 + TIME * 1.35) * 0.0025;
+	float wave_b = cos(UV.y * 13.0 - TIME * 1.05) * 0.0020;
+	VERTEX.y += wave_a + wave_b;
+}
+
+void fragment() {
+	vec2 centered_uv = UV - vec2(0.5);
+	if (round_surface && length(centered_uv * vec2(1.0, 1.0)) > 0.485) {
+		discard;
+	}
+	float ripple_a = sin((UV.x * 19.0 + UV.y * 11.0) + TIME * 1.25);
+	float ripple_b = cos((UV.x * 9.0 - UV.y * 16.0) - TIME * 0.85);
+	float surface = clamp(0.5 + ripple_a * 0.10 + ripple_b * 0.06, 0.0, 1.0);
+	vec3 deep_murk = vec3(0.018, 0.026, 0.020);
+	vec3 muddy_sheen = vec3(0.075, 0.082, 0.060);
+	ALBEDO = mix(deep_murk, muddy_sheen, surface * 0.52);
+	ROUGHNESS = 0.30;
+	METALLIC = 0.0;
+	SPECULAR = 0.58;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("round_surface", round_surface)
+	return material
+
 func _create_sink_water(sink_model: Node3D) -> void:
 	var water := MeshInstance3D.new()
 	water.name = "DirtySinkWater"
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(0.38, 0.26)
+	plane.subdivide_width = 8
+	plane.subdivide_depth = 8
 	water.mesh = plane
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#252b20")
-	material.roughness = 0.96
-	material.metallic = 0.0
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	water.material_override = material
-	# The model's basin is near its top surface; the plane sits inside the bowl.
+	water.material_override = _make_murky_water_material(false)
 	water.position = Vector3(0.0, 0.735, 0.035)
 	water.visible = false
 	sink_model.add_child(water)
 	sink_water_mesh = water
 
-	# A visible continuous stream falls from the tap into the basin.
+	# A narrow, continuously animated stream falls from the faucet into the basin.
 	var stream := MeshInstance3D.new()
 	stream.name = "RunningTapWaterStream"
 	var stream_mesh := CylinderMesh.new()
-	stream_mesh.top_radius = 0.012
+	stream_mesh.top_radius = 0.006
 	stream_mesh.bottom_radius = 0.009
 	stream_mesh.height = 0.30
-	stream_mesh.radial_segments = 10
+	stream_mesh.radial_segments = 12
 	stream.mesh = stream_mesh
-	var stream_material := StandardMaterial3D.new()
-	stream_material.albedo_color = Color(0.31, 0.36, 0.31, 0.72)
-	stream_material.roughness = 0.22
-	stream_material.metallic = 0.0
-	stream_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	stream_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	stream_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var stream_shader := Shader.new()
+	stream_shader.code = """
+shader_type spatial;
+render_mode blend_mix, depth_draw_alpha_prepass, cull_disabled;
+void vertex() {
+	VERTEX.x += sin(TIME * 8.0 + UV.y * 13.0) * 0.002;
+	VERTEX.z += cos(TIME * 7.0 + UV.y * 11.0) * 0.0015;
+}
+void fragment() {
+	float flow = 0.5 + 0.5 * sin(UV.y * 34.0 - TIME * 15.0);
+	ALBEDO = mix(vec3(0.16, 0.19, 0.15), vec3(0.32, 0.36, 0.29), flow * 0.35);
+	ALPHA = 0.42 + flow * 0.16;
+	ROUGHNESS = 0.16;
+	SPECULAR = 0.72;
+}
+"""
+	var stream_material := ShaderMaterial.new()
+	stream_material.shader = stream_shader
 	stream.material_override = stream_material
-	# Faucet is mounted at the rear edge of the basin; keep the stream inside the bowl.
 	stream.position = Vector3(0.0, 0.86, -0.13)
 	stream.visible = false
 	stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -685,18 +727,13 @@ func _create_sink_water(sink_model: Node3D) -> void:
 func _create_toilet_water(toilet_model: Node3D) -> void:
 	var water := MeshInstance3D.new()
 	water.name = "DirtyToiletWater"
-	var liquid := CylinderMesh.new()
-	liquid.top_radius = 0.145
-	liquid.bottom_radius = 0.145
-	liquid.height = 0.012
-	liquid.radial_segments = 48
+	var liquid := PlaneMesh.new()
+	liquid.size = Vector2(0.30, 0.30)
+	liquid.subdivide_width = 8
+	liquid.subdivide_depth = 8
 	water.mesh = liquid
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#292d22")
-	material.roughness = 0.98
-	material.metallic = 0.0
-	water.material_override = material
-	# Dark, opaque, stagnant liquid is visible in the bowl before the first flush.
+	water.material_override = _make_murky_water_material(true)
+	# Dark, opaque stagnant water sits inside the bowl; the surface is subtly alive.
 	water.position = Vector3(0.02, 0.285, 0.17)
 	toilet_model.add_child(water)
 	toilet_water_mesh = water
@@ -722,21 +759,20 @@ func _build_materials_from_textures() -> void:
 	var concrete_tex := load("res://assets/textures/concrete_color.jpg") as Texture2D
 	var concrete_normal := load("res://assets/textures/concrete_normal.jpg") as Texture2D
 	var carpet_tex := load("res://assets/textures/carpet_color.jpg") as Texture2D
-	if wall_tex != null:
-		mat_wall.albedo_texture = wall_tex
-		mat_wall.albedo_color = Color(0.66, 0.70, 0.64)
-		# Keep plaster albedo detail, but disable the high-frequency normal map:
-		# it creates crawling/ripple artifacts across broad wall surfaces.
-		mat_wall.normal_texture = null
-		mat_wall.normal_enabled = false
-		mat_wall.uv1_triplanar = false
-		mat_wall.uv1_scale = Vector3.ONE
-		mat_ceiling.albedo_texture = wall_tex
-		mat_ceiling.albedo_color = Color(0.34, 0.39, 0.35)
-		mat_ceiling.normal_texture = null
-		mat_ceiling.normal_enabled = false
-		mat_ceiling.uv1_triplanar = false
-		mat_ceiling.uv1_scale = Vector3.ONE
+	# Use a stable low-frequency plaster tint on broad surfaces. The imported
+	# high-frequency albedo itself shimmered at grazing angles even without normals.
+	mat_wall.albedo_texture = null
+	mat_wall.albedo_color = Color(0.42, 0.45, 0.40)
+	mat_wall.normal_texture = null
+	mat_wall.normal_enabled = false
+	mat_wall.uv1_triplanar = false
+	mat_wall.roughness = 0.98
+	mat_ceiling.albedo_texture = null
+	mat_ceiling.albedo_color = Color(0.34, 0.39, 0.35)
+	mat_ceiling.normal_texture = null
+	mat_ceiling.normal_enabled = false
+	mat_ceiling.uv1_triplanar = false
+	mat_ceiling.roughness = 0.98
 	var cell_floor_tex := load("res://assets/textures/cell_floor_color.jpg") as Texture2D
 	var cell_floor_normal := load("res://assets/textures/cell_floor_normal.jpg") as Texture2D
 	if cell_floor_tex != null:
@@ -1423,8 +1459,9 @@ func _attach_machete_to_stalker(model: Node3D) -> void:
 	var grip_center := Vector3(-0.40, 0.092, 0.0)
 	# Keep the grip at the actual right-palm height. The prior offset lowered
 	# the whole weapon by roughly 14 cm, making it appear beside the legs.
-	var palm_position := Vector3(0.0, 0.12, 0.015)
-	var weapon_axis := Vector3(0.0, 0.97, 0.24).normalized()
+	var palm_position := Vector3(0.012, 0.085, 0.045)
+	# The blade must extend down from the fist, not upward through the fingers.
+	var weapon_axis := Vector3(0.0, -0.94, 0.34).normalized()
 	var weapon_rotation := Quaternion(Vector3.RIGHT, weapon_axis)
 	machete.scale = Vector3.ONE * machete_scale
 	machete.quaternion = weapon_rotation
