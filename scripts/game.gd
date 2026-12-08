@@ -333,10 +333,10 @@ func _create_cell_lockpick_door() -> void:
 	var imported_door := packed_door.instantiate() as Node3D if packed_door != null else null
 	if imported_door != null:
 		imported_door.name = "UserPrisonDoorLeaf"
-		# Keep the original positive imported scale and mount the leaf on the
-		# actual right-side hinge pivot used by the physical hinge barrels.
-		imported_door.scale = Vector3(2.55, 2.40, 2.55)
-		imported_door.position = Vector3(-door_width * 0.5, 0.0, 0.0)
+		# The imported leaf uses a mirrored X scale so its right edge stays at
+		# the physical right-hand hinge while its original material orientation is kept.
+		imported_door.scale = Vector3(-2.55, 2.40, 2.55)
+		imported_door.position = Vector3.ZERO
 		_apply_double_sided_surfaces(imported_door)
 		body.add_child(imported_door)
 	else:
