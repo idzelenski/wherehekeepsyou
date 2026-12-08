@@ -72,6 +72,7 @@ func _build_player_body() -> void:
 	camera.add_child(held_item_anchor)
 
 	flashlight = SpotLight3D.new()
+	flashlight.name = "GrannyStyleFlashlight"
 	# Restored flashlight behaviour from the earlier build.
 	flashlight.light_color = Color("#d9e8d9")
 	flashlight.light_energy = 3.2
