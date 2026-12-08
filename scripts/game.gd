@@ -239,7 +239,7 @@ func _create_imported_cell_walls() -> void:
 			for surface_index in range(mini(3, mesh_instance.mesh.get_surface_count())):
 				mesh_instance.set_surface_override_material(surface_index, plaster_material)
 
-	# The other visible wall sections use externally sourced ambientCG plaster/concrete maps.
+	# Broad wall sections use a stable matte plaster tint to avoid high-frequency shimmer.
 	for wall_name in ["CellWestPlaster", "CellEastPlaster"]:
 		var x := -4.84 if wall_name == "CellWestPlaster" else 4.84
 		_add_textured_wall_panel(wall_name, Vector3(x, 1.625, 0.0), Vector3(0.22, 3.25, 9.0), "plaster_color.jpg")
@@ -248,9 +248,8 @@ func _create_imported_cell_walls() -> void:
 	_add_textured_wall_panel("CellSouthPlasterRight", Vector3(3.25, 1.625, 4.36), Vector3(3.5, 3.25, 0.25), "plaster_color.jpg")
 	_add_textured_wall_panel("CellWindowWallTopFiller", Vector3(0.0, 3.125, 4.36), Vector3(10.0, 0.25, 0.25), "plaster_color.jpg")
 
-	# Preserve the original wall plane and doorway dimensions. End the plaster
-	# exactly at the physical left jamb. The previous panel
-	# extended 10 cm into the opening and buried the wall-side hinge leaf.
+	# Slightly overlap the imported door edges with plaster to close the visible
+	# side gaps; the lintel also overlaps the top edge by a few centimetres.
 	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.83, 1.625, -4.36), Vector3(4.34, 3.25, 0.25), "plaster_color.jpg")
 	_add_textured_wall_panel("CellNorthPlasterRight", Vector3(2.83, 1.625, -4.36), Vector3(4.34, 3.25, 0.25), "plaster_color.jpg")
 	_add_textured_wall_panel("CellNorthDoorLintelVisual", Vector3(0.0, 2.90, -4.36), Vector3(1.60, 0.78, 0.25), "plaster_color.jpg")
@@ -752,8 +751,6 @@ func brass_material() -> StandardMaterial3D:
 	return result
 
 func _build_materials_from_textures() -> void:
-	var wall_tex := load("res://assets/textures/plaster_color.jpg") as Texture2D
-	var wall_normal := load("res://assets/textures/plaster_normal.jpg") as Texture2D
 	var floor_tex := load("res://assets/textures/wood_floor_color.jpg") as Texture2D
 	var floor_normal := load("res://assets/textures/wood_floor_normal.jpg") as Texture2D
 	var concrete_tex := load("res://assets/textures/concrete_color.jpg") as Texture2D
