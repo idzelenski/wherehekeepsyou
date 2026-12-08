@@ -131,8 +131,14 @@ func _run_scene_collision_tests() -> void:
 		return
 	for drawer in drawers:
 		var drawer_body := drawer.get("drawer_visual") as Node3D
-		if not (drawer_body is AnimatableBody3D) or drawer_body.find_children("*", "CollisionShape3D", true, false).is_empty():
-			push_error("Every moving drawer must have its own solid AnimatableBody3D collision.")
+		var drawer_collision_parts := drawer_body.find_children("*", "CollisionShape3D", true, false)
+		var storage_areas := drawer_body.find_children("*", "Area3D", true, false)
+		var has_storage_zone := false
+		for storage_area in storage_areas:
+			if str(storage_area.name).begins_with("DrawerStorageZone"):
+				has_storage_zone = true
+		if not (drawer_body is AnimatableBody3D) or drawer_collision_parts.size() < 5 or not has_storage_zone:
+			push_error("Every moving drawer must have a hollow tray and a dropped-item storage sensor.")
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
 			return
