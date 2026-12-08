@@ -5,7 +5,8 @@ Archive SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718c
 The complete 0.1.35 source tree and assets are synchronized to GitHub main.
 Repository: https://github.com/idzelenski/wherehekeepsyou
 Branch main is the authoritative current project, not just a patch or ZIP pointer.
-## GitHub source synchronization — COMPLETE\n
+## GitHub source synchronization — COMPLETE
+
 
 ## Identity
 - Название: **Where He Keeps You**.
