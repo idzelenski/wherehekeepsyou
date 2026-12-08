@@ -336,7 +336,7 @@ func _create_cell_lockpick_door() -> void:
 		# The imported leaf uses a mirrored X scale so its right edge stays at
 		# the physical right-hand hinge while its original material orientation is kept.
 		imported_door.scale = Vector3(-2.55, 2.40, 2.55)
-		imported_door.position = Vector3.ZERO
+		imported_door.position = Vector3(-door_width * 0.5, 0.0, 0.0)
 		_apply_double_sided_surfaces(imported_door)
 		body.add_child(imported_door)
 	else:
