@@ -250,9 +250,9 @@ func _create_imported_cell_walls() -> void:
 	# Preserve the original wall plane and doorway dimensions. End the plaster
 	# exactly at the physical left jamb. The previous panel
 	# extended 10 cm into the opening and buried the wall-side hinge leaf.
-	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.88, 1.625, -4.36), Vector3(4.24, 3.25, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellNorthPlasterRight", Vector3(2.83, 1.625, -4.36), Vector3(4.34, 3.25, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellNorthDoorLintelVisual", Vector3(0.0, 2.90, -4.36), Vector3(1.44, 0.70, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.859, 1.625, -4.36), Vector3(4.282, 3.25, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthPlasterRight", Vector3(2.859, 1.625, -4.36), Vector3(4.282, 3.25, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthDoorLintelVisual", Vector3(0.0, 2.90, -4.36), Vector3(1.46, 0.70, 0.25), "plaster_color.jpg")
 	# Three metal mounting leaves bridge the wall edge to the original hinge plates.
 	# They sit flush on the outside wall face; no plaster block occupies the hinge gap.
 	_create_cell_hinge_wall_mounts()
@@ -294,8 +294,8 @@ func _make_plaster_material(texture_name: String) -> StandardMaterial3D:
 	wall_material.albedo_texture = load("res://assets/textures/%s" % texture_name) as Texture2D
 	wall_material.albedo_color = Color("#514a40")
 	wall_material.roughness = 0.98
-	wall_material.uv1_triplanar = true
-	wall_material.uv1_scale = Vector3(0.42, 0.42, 0.42)
+	wall_material.uv1_triplanar = false
+	wall_material.uv1_scale = Vector3.ONE
 	return wall_material
 
 func _add_textured_wall_panel(panel_name: String, panel_position: Vector3, panel_size: Vector3, texture_name: String) -> void:
@@ -646,9 +646,9 @@ func _create_sink_water(sink_model: Node3D) -> void:
 	plane.size = Vector2(0.38, 0.26)
 	water.mesh = plane
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#171d17")
-	material.roughness = 0.28
-	material.metallic = 0.06
+	material.albedo_color = Color("#252b20")
+	material.roughness = 0.96
+	material.metallic = 0.0
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	water.material_override = material
 	# The model's basin is near its top surface; the plane sits inside the bowl.
@@ -667,9 +667,9 @@ func _create_toilet_water(toilet_model: Node3D) -> void:
 	liquid.radial_segments = 48
 	water.mesh = liquid
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("#141a14")
-	material.roughness = 0.22
-	material.metallic = 0.04
+	material.albedo_color = Color("#292d22")
+	material.roughness = 0.98
+	material.metallic = 0.0
 	water.material_override = material
 	# Dark, opaque, stagnant liquid is visible in the bowl before the first flush.
 	water.position = Vector3(0.02, 0.285, 0.17)
@@ -704,14 +704,14 @@ func _build_materials_from_textures() -> void:
 		# it creates crawling/ripple artifacts across broad wall surfaces.
 		mat_wall.normal_texture = null
 		mat_wall.normal_enabled = false
-		mat_wall.uv1_triplanar = true
-		mat_wall.uv1_scale = Vector3(0.42, 0.42, 0.42)
+		mat_wall.uv1_triplanar = false
+		mat_wall.uv1_scale = Vector3.ONE
 		mat_ceiling.albedo_texture = wall_tex
 		mat_ceiling.albedo_color = Color(0.34, 0.39, 0.35)
 		mat_ceiling.normal_texture = null
 		mat_ceiling.normal_enabled = false
-		mat_ceiling.uv1_triplanar = true
-		mat_ceiling.uv1_scale = Vector3(0.42, 0.42, 0.42)
+		mat_ceiling.uv1_triplanar = false
+		mat_ceiling.uv1_scale = Vector3.ONE
 	var cell_floor_tex := load("res://assets/textures/cell_floor_color.jpg") as Texture2D
 	var cell_floor_normal := load("res://assets/textures/cell_floor_normal.jpg") as Texture2D
 	if cell_floor_tex != null:
@@ -991,9 +991,10 @@ func spawn_lockpick(drawer_interaction: Area3D) -> void:
 	item_area.position = Vector3(0.0, 0.065, 0.045)
 	drawer_pivot.add_child(item_area)
 	var item_shape := CollisionShape3D.new()
-	var item_box := BoxShape3D.new()
-	item_box.size = Vector3(0.40, 0.045, 0.22)
-	item_shape.shape = item_box
+	# A sphere gives the small lockpick a consistent selectable volume from every side and elevation.
+	var item_target := SphereShape3D.new()
+	item_target.radius = 0.19
+	item_shape.shape = item_target
 	item_area.add_child(item_shape)
 	_add_visual_model(item_area, MODEL_LOCKPICK, Vector3.ZERO, 0.38, Vector3(-0.2045, 0.081, 0.0), deg_to_rad(4.0))
 	var pick_light := OmniLight3D.new()
@@ -1397,8 +1398,8 @@ func _attach_machete_to_stalker(model: Node3D) -> void:
 	var grip_center := Vector3(-0.40, 0.092, 0.0)
 	# Keep the grip at the actual right-palm height. The prior offset lowered
 	# the whole weapon by roughly 14 cm, making it appear beside the legs.
-	var palm_position := Vector3(0.0, 0.11, 0.02)
-	var weapon_axis := Vector3(0.0, 0.88, 0.475).normalized()
+	var palm_position := Vector3(0.0, 0.12, 0.015)
+	var weapon_axis := Vector3(0.0, 0.97, 0.24).normalized()
 	var weapon_rotation := Quaternion(Vector3.RIGHT, weapon_axis)
 	machete.scale = Vector3.ONE * machete_scale
 	machete.quaternion = weapon_rotation
