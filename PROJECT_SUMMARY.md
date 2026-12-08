@@ -3,7 +3,7 @@
 ## Current release — v0.1.38 (2026-12-08)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
-The complete project source tree and assets are synchronized to GitHub main; the latest code fix is 0.1.36.
+The complete project source tree and assets are synchronized to GitHub main; the latest code and gameplay fixes are 0.1.38.
 Repository: https://github.com/idzelenski/wherehekeepsyou
 Branch main is the authoritative current project, not just a patch or ZIP pointer.
 ## GitHub source synchronization — COMPLETE
