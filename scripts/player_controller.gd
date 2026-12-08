@@ -178,6 +178,11 @@ func _physics_process(delta: float) -> void:
 	_update_movement_noise(input_vector, wants_crouch)
 	_update_held_item_bob(delta)
 
+func _toggle_flashlight() -> void:
+	if not is_instance_valid(flashlight):
+		return
+	flashlight.visible = not flashlight.visible
+
 func _toggle_spectator_mode() -> void:
 	spectator_mode = not spectator_mode
 	is_hidden = false
