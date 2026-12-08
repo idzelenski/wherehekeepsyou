@@ -16,7 +16,7 @@ Release 0.1.41 changes:
 - Drawer outer-front interaction takes priority over an overlapping lockpick pickup sphere, while open-tray pickup remains available from other approach directions.
 - Lockpick drawer index is freshly seeded and will not repeat the same slot on consecutive scene restarts in one session.
 - Stalker uses a narrower physical/navigation capsule, collision-tested side detours and chase stuck recovery; it stops stably at locked prison doors until the player unlocks them.
-- Fixed a duplicate local name in the Godot regression validator and set the first-person spotlight node name expected by validation.
+- Fixed duplicate/missing local variables in the Godot regression validator and set the first-person spotlight node name expected by validation.
 
 Release 0.1.40 changes:
 - Stalker can open the prison door only after the player unlocks it with the lockpick; force-open method removed.
