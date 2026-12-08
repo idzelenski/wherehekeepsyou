@@ -7,7 +7,7 @@
 - Drawer-front aiming now prefers the drawer interaction when the lockpick pickup sphere overlaps the outer front; item pickup remains available through the open tray from top/back/side angles.
 - Added run-specific lockpick drawer seeding and prevents selecting the same drawer on consecutive scene restarts within the session.
 - Reduced the Stalker's navigation and physical capsule radii, added collision-tested chase detours and a chase stuck watchdog, and makes it stop smoothly at a still-locked prison door instead of pushing/jittering against it.
-- Updated validation checks for restored plaster, shadow-free items and the no-shadow flashlight. Fixed a duplicate local variable in the validator and named the flashlight node consistently with the test.
+- Updated validation checks for restored plaster, shadow-free items and the no-shadow flashlight. Fixed duplicate/missing local variables in the validator and named the flashlight node consistently with the test.
 
 
 ## 0.1.40 — Player-only prison lock, capture lock and visual cleanup
