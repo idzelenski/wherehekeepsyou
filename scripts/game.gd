@@ -202,6 +202,7 @@ func _build_prison_cell() -> void:
 		sink_interaction.rotation.y = -PI * 0.5
 		sink_interaction.set("game_manager", self)
 		sink_interaction.set("device_water_mesh", sink_water_mesh)
+		sink_interaction.set("device_water_stream", sink.get_meta("running_water_stream"))
 		var sink_audio := AudioStreamPlayer3D.new()
 		sink_audio.name = "RunningWaterAudio"
 		var sink_stream := load("res://assets/sounds/dirty_water_flow.wav") as AudioStreamWAV
@@ -676,8 +677,10 @@ func _create_sink_water(sink_model: Node3D) -> void:
 	stream.material_override = stream_material
 	# Faucet is mounted at the rear edge of the basin; keep the stream inside the bowl.
 	stream.position = Vector3(0.0, 0.86, -0.13)
+	stream.visible = false
 	stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sink_model.add_child(stream)
+	sink_model.set_meta("running_water_stream", stream)
 
 func _create_toilet_water(toilet_model: Node3D) -> void:
 	var water := MeshInstance3D.new()
