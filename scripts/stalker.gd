@@ -317,12 +317,8 @@ func _try_open_nearby_door() -> bool:
 		var horizontal_distance := Vector2(global_position.x, global_position.z).distance_to(Vector2(door_position.x, door_position.z))
 		if horizontal_distance > 1.65:
 			continue
-		# Do not open doors behind the Stalker; it must be moving toward the panel.
-		var to_door: Vector3 = door_position - global_position
-		to_door.y = 0.0
-		var forward := -global_transform.basis.z
-		if to_door.length_squared() > 0.01 and forward.dot(to_door.normalized()) < -0.15:
-			continue
+		# At close range, open the door regardless of the current facing angle.
+		# A strict forward-dot check caused the Stalker to freeze beside the leaf.
 		var opened := false
 		if can_open_normally:
 			opened = bool(door.call("open_for_stalker"))
@@ -331,7 +327,7 @@ func _try_open_nearby_door() -> bool:
 			# also lets Ghost difficulty continue its patrol instead of idling at a locked leaf.
 			opened = bool(door.call("force_open_for_stalker"))
 		if opened:
-			door_pause_timer = 0.42
+			door_pause_timer = 0.62
 			velocity.x = 0.0
 			velocity.z = 0.0
 			_update_visual_animation("idle")
