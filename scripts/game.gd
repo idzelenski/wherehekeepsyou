@@ -657,6 +657,28 @@ func _create_sink_water(sink_model: Node3D) -> void:
 	sink_model.add_child(water)
 	sink_water_mesh = water
 
+	# A visible continuous stream falls from the tap into the basin.
+	var stream := MeshInstance3D.new()
+	stream.name = "RunningTapWaterStream"
+	var stream_mesh := CylinderMesh.new()
+	stream_mesh.top_radius = 0.012
+	stream_mesh.bottom_radius = 0.009
+	stream_mesh.height = 0.30
+	stream_mesh.radial_segments = 10
+	stream.mesh = stream_mesh
+	var stream_material := StandardMaterial3D.new()
+	stream_material.albedo_color = Color(0.31, 0.36, 0.31, 0.72)
+	stream_material.roughness = 0.22
+	stream_material.metallic = 0.0
+	stream_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	stream_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	stream_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	stream.material_override = stream_material
+	# Faucet is mounted at the rear edge of the basin; keep the stream inside the bowl.
+	stream.position = Vector3(0.0, 0.86, -0.13)
+	stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sink_model.add_child(stream)
+
 func _create_toilet_water(toilet_model: Node3D) -> void:
 	var water := MeshInstance3D.new()
 	water.name = "DirtyToiletWater"
