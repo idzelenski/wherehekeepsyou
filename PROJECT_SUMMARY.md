@@ -15,7 +15,7 @@ Branch main is the authoritative current project, not just a patch or ZIP pointe
 - Drawer-front aiming now keeps the drawer as the selected target when the lockpick sphere overlaps the outer panel; open-tray pickup remains possible from other directions.
 - Drawer reward is freshly seeded per run and avoids repeating the previous slot on consecutive scene restarts in the same session.
 - Stalker body and nav capsule radii reduced to fit narrow furniture gaps; route sampling checks the whole detour path and chase now has a stuck watchdog. A still-locked cell door is approached without collision jitter and remains inaccessible to the Stalker until the player unlocks it.
-- Fixed duplicate local declaration in `tools/validate_scripts.gd` and named the flashlight node `GrannyStyleFlashlight` for the regression suite.
+- Fixed duplicate/missing local declarations in `tools/validate_scripts.gd` and named the flashlight node `GrannyStyleFlashlight` for the regression suite.
 
 
 ### Release 0.1.40
