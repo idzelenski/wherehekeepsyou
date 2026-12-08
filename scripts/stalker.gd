@@ -305,8 +305,8 @@ func _hold_at_locked_door(delta: float) -> bool:
 		# is the hinge pivot, so measuring from it made the Stalker stop/turn at a
 		# misleading point and oscillate against the door collision.
 		var door_normal := door_node.global_transform.basis.z.normalized()
-		var player_side := (target.global_position - door_node.global_position).dot(door_normal)
-		var stalker_side := (global_position - door_node.global_position).dot(door_normal)
+		var player_side: float = (target.global_position - door_node.global_position).dot(door_normal)
+		var stalker_side: float = (global_position - door_node.global_position).dot(door_normal)
 		# Stop only if the player is genuinely across this locked door.
 		if player_side * stalker_side >= 0.0:
 			continue
