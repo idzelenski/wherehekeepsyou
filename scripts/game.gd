@@ -316,7 +316,8 @@ func _add_textured_wall_panel(panel_name: String, panel_position: Vector3, panel
 
 
 func _create_cell_lockpick_door() -> void:
-	# The supplied user door is a standalone leaf using the earlier accepted transform;
+	# Release 0.1.42 door hinge alignment diagnostics use the imported leaf AABB.
+# The supplied user door is a standalone leaf using the earlier accepted transform;
 	# the handle/keyhole remain on the right, and no wall or frame is imported.
 	var door_width := 1.436
 	var door_height := 2.55
