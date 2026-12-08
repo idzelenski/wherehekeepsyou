@@ -1,5 +1,5 @@
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
-Current release: 0.1.37
+Current release: 0.1.38
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
@@ -8,6 +8,14 @@ Authoritative source: GitHub main (complete project tree and assets).
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip
 Base archive for release 0.1.35: Where-He-Keeps-You-Godot-0.1.35 (1).zip
 Base archive SHA-256 (0.1.35 only): 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc
+
+Release 0.1.38 changes:
+- Lockpick now uses a spherical target volume; item ray excludes drawer areas and moving drawer bodies for all-angle pickup.
+- Disabled triplanar plaster projection on broad wall/ceiling surfaces and aligned north-wall panel edges and lintel to close visible seams around the shifted door.
+- Repositioned and reoriented the machete grip at the RightHand palm.
+- Darkened and roughened sink/toilet water; added a tap stream tied to the sink water toggle.
+- Removed Stalker's early stop at locked doors so it continues pathfinding and patrol/chase movement.
+- Updated regression checks for these changes.
 
 Release 0.1.37 changes:
 - Fixed the GDScript parser error in `scripts/stalker.gd` by explicitly typing the door node as `Node3D` and `to_door` as `Vector3`; door stopping behavior is unchanged.
