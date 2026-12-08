@@ -276,6 +276,18 @@ func get_aimed_interactable() -> Object:
 	if primary_target != null and primary_target.has_method("get_prompt"):
 		var primary_kind := str(primary_target.get("kind"))
 		if primary_kind == "item":
+			# The resting lockpick is a child of its moving drawer. If the ray
+			# enters through the drawer's outside front, prefer the drawer target
+			# even when the spherical item pickup volume overlaps it.
+			var item_parent := primary_target.get_parent() as Node3D
+			if is_instance_valid(item_parent):
+				for sibling in item_parent.get_children():
+					if sibling is Area3D and str((sibling as Area3D).get("kind")) == "drawer" and bool((sibling as Area3D).get("opened")):
+						var local_ray_origin: Vector3 = item_parent.to_local(ray_from)
+						var local_ray_direction: Vector3 = item_parent.global_transform.basis.inverse() * (ray_to - ray_from).normalized()
+						var aimed_at_outer_front := local_ray_origin.z > 0.22 and local_ray_direction.z < -0.50 and local_ray_direction.y > -0.42
+						if aimed_at_outer_front:
+							return null if is_hidden else sibling
 			return null if is_hidden else primary_target
 		if primary_kind == "drawer":
 			var drawer_pivot := primary_target.get("drawer_visual") as Node3D
