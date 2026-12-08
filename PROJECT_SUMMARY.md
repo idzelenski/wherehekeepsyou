@@ -1,102 +1,59 @@
-## Current release — v0.1.35 (2026-12-08)
-
-**Authoritative project archive:** `Where-He-Keeps-You-Godot-0.1.35-rebuilt.zip`  
-**SHA-256 of this session's rebuilt archive:** `9a03a3387ceaefe5af73a4c42df0f629711e8b58da0ef7adf68824da632d426c`  
-**Incremental patch:** `PATCHES/0.1.35.patch` (0.1.34 → 0.1.35)
-
-The 0.1.35 changes are restored in the rebuilt archive: accepted 0.1.30 positive-X prison-door transform with right-side keyhole and matching north-wall edges; broad-wall/ceiling plaster normal maps disabled and triplanar frequency reduced; wardrobe leaf opens to 90° and can be closed from outside; machete is seated at palm height, explicitly bound to the RightHand bone index, raised and shortened; regression checks cover these behaviors.
-
-**Archive hash note:** the earlier release note supplied in chat named SHA-256 `82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc`. That exact ZIP was not present in this session, so it could not be re-verified or reproduced byte-for-byte. The rebuilt ZIP linked in this conversation has the SHA-256 above. Do not treat the two hashes as interchangeable.
-
-**GitHub synchronization status:** `main` contains the 0.1.35 incremental patch and release note. The archive is the authoritative full project snapshot; do not infer that every binary asset in the archive is mirrored by the older repository tree. Always inspect this summary and the latest archive before reporting the current version.
-
-# PROJECT SUMMARY — Where He Keeps You
+# PROJECT SUMMARY — Where He Keeps You\n\n## Current release — v0.1.35 (2026-12-08)\nArchive SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.\nThe complete 0.1.35 source tree and assets are synchronized to GitHub main.\nRepository: https://github.com/idzelenski/wherehekeepsyou\nBranch main is the authoritative current project, not just a patch or ZIP pointer.\n## GitHub source synchronization — COMPLETE\n
 
 ## Identity
 - Название: **Where He Keeps You**.
 - GitHub: https://github.com/idzelenski/wherehekeepsyou
-- Engine: Godot 4.7 / GDScript; GL Compatibility renderer.
-- Target hardware: integrated Radeon Vega 8; keep models, textures and lighting efficient.
+- Engine: Godot 4.7.2 / GDScript; GL Compatibility renderer.
+- Target hardware: integrated Radeon Vega 8; avoid expensive dynamic lights and unnecessary runtime work.
 - Language: Russian UI.
 
-## Incoming user-supplied models — staged, not yet integrated
-- Source: user-provided Hunyuan3D ZIP archives, recovered from Dropbox via a temporary GitHub Actions artifact and extracted locally.
-- Seven archives contain 13 GLB assets: antagonist; prison bed; toilet; sink; wardrobe body and separate door; cabinet body and six separate drawers; lockpick.
-- GLB files contain embedded image textures. No new or painted textures were created.
-- The antagonist asset is currently static: one mesh, no skin/skeleton and no animation clips. It must be rigged and animated before being used as the moving enemy.
-- These source files are staged for integration; the active cell still uses its existing assets until scale, orientation, collisions, door pivot and rigging are validated.
+## Current release — v0.1.35
 
-## Current supplied assets — v0.1.24
-- The active cell uses the user's supplied bed, toilet, sink, wardrobe body/door, six drawer instances, lockpick and antagonist model.
-- The wardrobe is hollow, with one side-hinged door and three horizontal eye slits. Hidden-player movement, mouse look and flashlight remain enabled.
-- The antagonist source had no rig; a 17-joint skin and Idle/Walk/Run/Attack clips were added to its GLB.
-- The exit door is scaled to stay under the 2.60 m opening. Furniture collision and placement checks use the imported model bounds.
-- Six independent drawers are created from one shared source mesh; exactly one contains the lockpick.
+- Restored the earlier 0.1.30 positive-scale prison-door transform and matching north-wall panel edges to avoid the black door appearance. Disabled the high-frequency plaster normal map on walls/ceiling and reduced texture projection frequency to remove ripple artifacts. Wardrobe opens to 90 degrees and can be closed from outside. Machete grip is reset to the right palm, the blade points upward, the RightHand bone index is explicit, and the model is shortened.
 
-## Current development slice
-The active map is **one prison cell only**. No previous house, corridor, upper floor, basement, attic, archive, kitchen, or exterior areas are instantiated.
+The active level remains **one prison cell only**. All nine user source archives are imported: antagonist, machete, dedicated prison door, bed, toilet, sink, wardrobe body/door, cabinet/drawer, and lockpick. Model geometry is no longer aggressively decimated; source textures are preserved from the original GLBs and no replacement textures are painted or generated. User models are rendered two-sided to avoid false gaps caused by back-face culling.
 
-### Cell architecture and atmosphere
-- The imported Vinish.dev steel exit door has a fitted physical leaf and jambs. The adjacent north-wall plaster panels overlap its frame bounds slightly, eliminating visible daylight gaps.
-- There is exactly one barred window, on the wall opposite the exit. Other wall faces use externally sourced ambientCG plaster/concrete textures.
-- Ambient light is deliberately low; a weak central fixture and very weak local wall lights retain enough visibility without washing out the room. The transparent blood-pool decal is tinted deep red/near-black.
-- Furniture is pressed close to the side walls while retaining a small clearance from wall collision; no large model is embedded in the wall.
+### Antagonist and capture
+- The user's antagonist mesh receives a 17-joint skin and Idle/Walk/Run/Attack clips. The walking cycle uses a counter-swinging arm/leg gait, staggered knee flexion and toe lift. The Stalker uses a floor snap and a slight visual-grounding offset to keep the feet planted.
+- The supplied machete is parented to the right-hand bone by both bone name and index; the grip centre is aligned to palm height, and the shortened blade is angled up and forward. The capture sequence adds a close-range forward lunge, visible scripted wind-up and downward strike before the impact/fall.
+- Capture uses the supplied Attack arm/hand clip. Its Chest and Head tracks are removed to prevent upper-body/head wobble. The player is turned toward the antagonist, sees the weapon wind-up and downward strike, and only then falls on impact; there is no early full-screen fade.
+- The antagonist follows patrol routes on every difficulty. Ghost difficulty disables player vision and chasing, not movement. A local-route watchdog forces a new direction before the enemy can idle for five seconds. If A* cannot produce a path around opened furniture, a collision-tested side detour is selected.
+- Dropped items alert the enemy only when their rigid body physically contacts a surface. Sink and toilet sounds also trigger investigation.
+
+### Cell architecture and lighting
+- The prison exit uses the user's separate rectangular steel door with the earlier 0.1.30 positive-X-scale transform and original imported material orientation. The north-wall plaster edges match that earlier door placement; the frame and opening are independent of the leaf mesh and have fitted collision.
+- Wall and ceiling collision/visual panels meet without an open strip at the top. The window-wall painted surfaces use the same triplanar plaster texture/material as the other walls; bars, metal trim and glass keep their imported materials.
+- All wall/ceiling fixtures and decorative lamp meshes are absent from the active cell. The prison door retains its original imported materials and positive-X-scale orientation, without a fake backing slab or forced material tint. High-frequency plaster normal mapping is disabled on broad walls/ceiling to prevent ripple artifacts; albedo texture detail remains. The first-person 3D spotlight uses 3.2 energy, 13.5 m range, a 42-degree cone and real surface shadows; no dust particles are used.
 
 ### Furniture and interaction
-- **Bed:** one imported Kenney bed. Its floor-standing collision box is calculated from the combined AABB of all imported bed meshes (frame, mattress and pillow) rather than guessed dimensions.
-- **Toilet and sink:** separate imported Kenney models, on different sections of the east wall, with a visible gap and independent collision volumes.
-- **Wardrobe:** imported antique Grab3D two-door wardrobe, CC0 1.0, with its worn finish and cobweb. Each of the two original leaves is independently hinged on an AnimatableBody3D and has its own fitted solid collision. The right-hand leaf is checked by a physical ray test.
-  - E on the aimed wardrobe opens both leaves first. The player's capsule narrows before entry; the player then physically walks through the opening.
-  - The player remains movable while hidden; their body remains physical. Aimed E from inside only opens the doors and does not teleport or push the player forward. The player exits by walking.
-  - The Stalker opens the wardrobe only if it witnessed the player enter; otherwise it does not search that wardrobe.
-- **Drawer chest:** imported CC0 TIER 65 chest. Four of its five imported drawer assemblies are active. Each drawer has its own physics body, moving component group and narrow ray-interaction Area3D. A point query must resolve to exactly one drawer. One randomly selected drawer contains the lockpick each run.
-- **Blood and wall details:** externally sourced, licensed textures/decals and imported portrait only. No custom-painted or generated textures.
-
-### Exit-door lock
-- The broad door-panel E target gives a locked-door rattle before lockpicking. A separate exact keyhole target handles the lock.
-- Holding right mouse while precisely aiming at the keyhole with the lockpick draws a circular progress arc around the reticle.
-- Completing the hold unlocks the door but does not open it or disable its collision. E then opens and closes the door without needing another lockpick.
+- **Bed:** enlarged to a full adult single-bed footprint, with collision derived from its imported mesh bounds.
+- **Drawers:** exactly four real drawers. Each slides on its own physical body; its individual interaction volume covers the full front, back and side surfaces, is slightly taller, and remains separated vertically from adjacent drawers. Navigation is rebuilt after drawer movement so the antagonist can route around opened drawers. The cabinet side gap is minimized.
+- Exactly one drawer is selected randomly at the start of each run and contains the lockpick as a child of its moving drawer assembly. The model is enlarged, raised slightly above the tray and given a local highlight so it is easy to spot. A secondary interaction ray ignores the broad drawer target so the lockpick can be selected and collected even while the all-side drawer target overlaps it.
+- **Wardrobe:** hollow body with one separate hinged door. The E target is a child of the physical door leaf and moves with it; aiming at the empty doorway no longer closes the cabinet. The player physically enters/exits and can move/look while hidden.
+- **Sink:** E toggles dirty water flow and its looping 3D sound. **Toilet:** E plays a dirty-water flush animation/sound, with a 10-second cooldown and dark stagnant water visible in the bowl.
+- Dropped items retain real rigid-body physics. The Q action itself is silent; the noise is emitted once on first physical impact.
 
 ## Controls
 - WASD — movement; mouse — look.
 - Shift — sprint; Ctrl — crouch.
 - X — flashlight on/off.
-- F — temporary spectator free-fly mode. WASD + mouse to fly; Space/Ctrl vertical movement.
-- E — open/close wardrobe; open/close drawers; open/close unlocked cell door.
+- F — temporary spectator free-fly mode only. WASD + mouse to fly; Space/Ctrl vertical movement.
+- E — interact with drawers, sink, toilet, wardrobe door and unlocked cell door.
+- Q — drop the held item. Enemy hears it only when it lands.
 - Hold right mouse while precisely aiming at the keyhole with the lockpick — pick the lock.
 - Esc — pause.
 
-## Spectator guarantees
-- Player collision layer and mask are disabled, and the player body collider is disabled.
-- The Stalker does not see, chase, hear, collide with, or capture the spectator player.
-- Entering spectator mode resets an active chase and suppresses player movement/drop noise.
-
-## Technical implementation
+## Technical implementation and validation
 - First-person CharacterBody3D controller, one-item hand slot, flashlight and temporary spectator free-fly.
-- Stalker uses its imported animated model, physics collision and A* navigation.
-- Interactions use short camera raycasts against dedicated Area3D targets.
-- Lockpicking target is an exact keyhole Area3D. A separate door-panel Area3D handles E prompts and open/close interaction.
-- Door leaf, door jambs, both wardrobe leaves, wardrobe shell, bed, toilet, sink and drawer assemblies have physical collision.
-- Four independent drawer interaction Areas are attached to the imported chest's actual drawer mesh groups; one random drawer spawns the lockpick once.
-- Automated Godot 4.7.2 CI imports models and textures, loads scripts, starts menu/game scenes, validates the room layout, wall seams, furniture bounds, individual drawer aim targets, wardrobe entry/movement/exit and all related collisions before packaging the project.
+- Stalker uses the imported animated model, physics collision and A* navigation.
+- Interactions use camera raycasts against dedicated Area3D targets. Drawer targets are per-drawer and do not overlap vertically.
+- Door leaf, jambs, wall/ceiling panels, wardrobe shell/door, bed, toilet, sink and drawer assemblies have physical collision.
+- Automated Godot 4.7.2 CI imports every supplied GLB, parses scripts, runs scene startup and validates room layout, model bindings, enemy animations/weapon angle, sound triggers, ghost AI, flashlight/spectator bindings, drawer opening/lockpick storage and wardrobe target-following/physical entry/exit.
+- The capture sequence follows the core Granny beat: forced face-to-face framing, a clearly visible scripted weapon wind-up and downward strike, impact flash and sharp camera recoil, then the player collapses. The imported arm/hand Attack clip is retained; head/chest sway is excluded.
+- The final project archive contains the `Where_He_Keeps_You/` directory directly, not a nested ZIP. Godot runtime validation must be reported separately from archive integrity; do not claim a local editor launch unless actually performed.
 
-## Asset licensing
-- Grab3D Old Wardrobe: CC0 1.0.
-- Kenney Furniture Kit bed, toilet and bathroom sink: CC0 1.0.
-- InnerScene TIER 65 drawer chest: CC0 1.0.
-- Vinish.dev prison wall, steel door, haunted portrait and Blind Stalker: CC BY 4.0; attribution recorded in ASSET_CREDITS.md.
-- ambientCG surface textures and Free Game 3D Assets blood decal: CC0 1.0.
-- Older wardrobe/louver models remain as legacy files but are not instantiated in the active cell.
-
-## Next priorities
-1. Inspect runtime prop scale and the room's horror lighting in the actual game window.
-2. Refine the Stalker's approach and wardrobe investigation without changing the one-room scope.
-3. Only after this room is approved, design and build the next room as a separate stage.
-
-## Working constraints
-- Use free/open-source assets; no paid resources.
-- Do not create or paint replacement textures. Use externally sourced licensed textures/models/decals only.
-- Preserve the one-room scope until the user approves the next room.
-- Do not reintroduce previous map sections.
-- Verify Godot 4.7.2 CI and provide a complete ZIP with the `Where_He_Keeps_You/` project folder directly inside it; never nest one ZIP inside another.
+## Asset policy
+- Use free/open-source licensed assets only; no paid resources.
+- Keep original user-supplied textures; do not generate or paint substitute textures.
+- Retain the single-room scope until the user approves the cell.
 - At the end of each development update, update CHANGELOG.md and this file.

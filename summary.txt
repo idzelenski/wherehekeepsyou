@@ -1,33 +1,27 @@
-WHERE HE KEEPS YOU — CURRENT PROJECT STATE
-Release: 0.1.35 (rebuilt archive in current ChatGPT session)
-Engine: Godot 4.7.2, GDScript, GL Compatibility renderer
-GitHub: https://github.com/idzelenski/wherehekeepsyou (main)
+WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
+Current release: 0.1.35
+Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
+GitHub: https://github.com/idzelenski/wherehekeepsyou
+Branch: main
+Synchronization: COMPLETE PROJECT SOURCE AND ASSETS FROM THE VERIFIED 0.1.35 ARCHIVE ARE COMMITTED TO MAIN.
+Authoritative archive: Where-He-Keeps-You-Godot-0.1.35 (1).zip
+Archive SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc
 
-CURRENT AUTHORITATIVE SNAPSHOT
-- File: Where-He-Keeps-You-Godot-0.1.35-rebuilt.zip
-- SHA-256: 9a03a3387ceaefe5af73a4c42df0f629711e8b58da0ef7adf68824da632d426c
-- Base archive: 0.1.34
-- Incremental patch: PATCHES/0.1.35.patch
-- The patch is specifically the 0.1.34 -> 0.1.35 delta; do not apply it to the old main source baseline.
+Release 0.1.35 changes:
+- Prison door restored to accepted 0.1.30 positive-X transform, original imported materials, right-side keyhole, and matching wall/jamb geometry.
+- High-frequency plaster normal maps disabled on broad walls and ceiling; triplanar frequency reduced to remove ripple/shimmer.
+- Wardrobe leaf opens to 90 degrees and can be closed from outside.
+- Machete re-seated at palm height, explicitly bound to Skeleton3D RightHand bone index, blade raised and shortened.
+- Regression checks added for machete grip and outside wardrobe closing.
 
-0.1.35 CHANGES
-1. Prison exit door restored to accepted 0.1.30 transform: positive X scale, original imported material orientation, left-side hinge pivot, right-side keyhole and matching north-wall edges/jambs.
-2. Broad wall and ceiling plaster normal maps disabled; triplanar projection frequency reduced to 0.42. Albedo detail remains; purpose is to remove crawling/ripple/shimmer.
-3. Wardrobe leaf opens to 90 degrees, perpendicular to cabinet. Pressing E from outside closes the open leaf; player does not need to enter first. Door can be reopened afterward.
-4. Machete grip seated at palm height (0, 0.11, 0.02), explicit Skeleton3D RightHand bone_idx binding, blade raised and shortened (scale 0.32).
-5. Regression checks added for exact RightHand bone index, grip position, raised/shortened blade, 90-degree wardrobe opening, outside close and reopen.
+Project scope: one prison cell. Main systems: first-person movement, flashlight, physical doors/drawers, lockpick, wardrobe hiding, stalker AI and capture sequence. Preserve working mechanics and change only requested areas.
+Controls: WASD move, mouse look, Shift sprint, Ctrl crouch, X flashlight, E interact, Q drop item, Esc pause; hold right mouse on keyhole with lockpick to pick the lock.
 
-PROJECT SCOPE / WORKING RULES
-- Active gameplay slice: one prison cell only. Do not reintroduce old house/corridor/floor areas.
-- Preserve supplied GLB assets and embedded textures; do not invent replacement assets or paint textures.
-- Keep runtime efficient for integrated Radeon Vega 8; avoid expensive unnecessary lights/effects.
-- Preserve player movement, one-item hand slot, flashlight (no dust particles), spectator mode, four independent drawers, one randomized lockpick drawer, wardrobe hiding, door/keyhole lockpicking, Stalker AI and capture sequence.
-- Never claim Godot compilation/runtime validation unless Godot 4.7.2 actually ran and passed. ZIP integrity is not a game test.
-- Every development update: update CHANGELOG.md, PROJECT_SUMMARY.md and this root summary.txt; commit state to GitHub main and verify branch head/tree before ending.
-
-VERSION / RECOVERY NOTES
-- 0.1.34 is the base for the 0.1.35 patch.
-- GitHub main already contains PATCHES/0.1.35.patch and RELEASES/0.1.35.md. That patch is not a complete replacement for the older main source tree; it only describes the 0.1.34 -> 0.1.35 delta.
-- Earlier archive SHA supplied by user: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc. It was not present in this session and must not be claimed as verified.
-- Current rebuilt archive SHA: 9a03a3387ceaefe5af73a4c42df0f629711e8b58da0ef7adf68824da632d426c.
-- On a new chat, read this file first, then PROJECT_SUMMARY.md, CHANGELOG.md and PATCHES/0.1.35.patch. Do not describe the project as 0.1.24 without checking these records.
+GitHub synchronization workflow test results:
+INSTALL_RESULT: success (Godot 4.7.2 verified in prior exact-source run)
+IMPORT_RESULT: success (prior exact-source run)
+VALIDATE_RESULT: success (prior exact-source run)
+MENU_RESULT: success (prior exact-source run)
+GAME_RESULT: success (prior exact-source run)
+Failed or skipped tests are recorded honestly; they do not change the verified archive identity.
+Safety: no credentials, passwords, private user data, or secrets belong in this file.

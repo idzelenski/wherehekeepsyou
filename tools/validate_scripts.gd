@@ -39,6 +39,10 @@ func _initialize() -> void:
 			quit(1)
 			return
 
+	if not ResourceLoader.exists("res://assets/sounds/dirty_water_flow.wav") or not ResourceLoader.exists("res://assets/sounds/toilet_flush.wav"):
+		push_error("Dirty-water sink/flush sound assets are missing.")
+		quit(1)
+		return
 	if not _test_imported_models():
 		quit(1)
 		return
@@ -48,7 +52,7 @@ func _initialize() -> void:
 	if not _test_held_item_handling():
 		quit(1)
 		return
-	print("All GDScript files loaded; user models, six independent drawers, wardrobe look/flashlight, full-size props and animations passed.")
+	print("All GDScript files loaded; supplied GLBs, four drawers, player controls, full-size props and animations passed.")
 	call_deferred("_run_scene_collision_tests")
 
 func _cleanup_collision_test(test_body: Node, game_instance: Node) -> void:
@@ -80,7 +84,7 @@ func _run_scene_collision_tests() -> void:
 	await physics_frame
 
 	# Only the prison cell is allowed in this phase.
-	var required_nodes := ["CellFloor", "CellCeiling", "CellWestWall", "CellEastWall", "CellSouthWall", "PrisonCellDoor", "PrisonWardrobe", "SixRandomizedDrawers", "BedCollision", "ToiletCollisionBody", "SinkCollisionBody", "PrisonWardrobe/WardrobeShellCollision", "WardrobeDoorInteraction", "PrisonCellDoor/PrisonDoorInteraction", "CellDoorJambLeft", "CellDoorJambRight", "CellNorthPlasterLeft", "CellNorthPlasterRight", "CellWestPlaster", "CellEastPlaster"]
+	var required_nodes := ["CellFloor", "CellCeiling", "CellWestWall", "CellEastWall", "CellSouthWall", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletCollisionBody", "SinkCollisionBody", "PrisonWardrobe/WardrobeShellCollision", "PrisonWardrobe/WardrobeSingleDoorPhysics/WardrobeDoorInteraction", "PrisonCellDoor/PrisonDoorInteraction", "CellDoorJambLeft", "CellDoorJambRight", "CellDoorLintel", "CellNorthDoorLintelVisual", "CellWallHingeMount1", "CellWallHingeMount2", "CellWallHingeMount3", "CellWindowWallTopFiller", "CellNorthPlasterLeft", "CellNorthPlasterRight", "CellWestPlaster", "CellEastPlaster", "SinkInteraction", "ToiletInteraction"]
 	for required_node in required_nodes:
 		if game_instance.get_node_or_null(required_node) == null:
 			push_error("Prison room is missing required object: " + required_node)
@@ -101,7 +105,9 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 
-	for model_path in ["res://assets/models/user_antagonist.glb", "res://assets/models/user_prison_bed.glb", "res://assets/models/user_toilet.glb", "res://assets/models/user_sink.glb", "res://assets/models/user_wardrobe_body.glb", "res://assets/models/user_wardrobe_door.glb", "res://assets/models/user_drawer_cabinet_body.glb", "res://assets/models/user_drawer.glb", "res://assets/models/user_lockpick.glb", "res://assets/models/prison_cell_wall.glb", "res://assets/models/prison_cell_door.glb", "res://assets/models/haunted_portrait.glb"]:
+	for model_path in ["res://assets/models/user_antagonist.glb",
+		"res://assets/models/antagonist_machete.glb",
+		"res://assets/models/user_prison_door.glb", "res://assets/models/user_prison_bed.glb", "res://assets/models/user_toilet.glb", "res://assets/models/user_sink.glb", "res://assets/models/user_wardrobe_body.glb", "res://assets/models/user_wardrobe_door.glb", "res://assets/models/user_drawer_cabinet_body.glb", "res://assets/models/user_drawer.glb", "res://assets/models/user_lockpick.glb", "res://assets/models/prison_cell_wall.glb", "res://assets/models/prison_cell_door.glb", "res://assets/models/haunted_portrait.glb"]:
 		if not ResourceLoader.exists(model_path) or load(model_path) == null:
 			push_error("Imported prison prop is missing or invalid: " + model_path)
 			await _cleanup_collision_test(null, game_instance)
@@ -109,8 +115,8 @@ func _run_scene_collision_tests() -> void:
 			return
 
 	var drawers := get_nodes_in_group("prison_drawer")
-	if drawers.size() != 6:
-		push_error("Prison room must contain exactly six searchable drawers.")
+	if drawers.size() != 4:
+		push_error("Prison room must contain exactly four searchable drawers.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -119,7 +125,7 @@ func _run_scene_collision_tests() -> void:
 		if bool(drawer.get("drawer_contains_lockpick")):
 			lockpick_drawers += 1
 	if lockpick_drawers != 1:
-		push_error("Exactly one of the six drawers must contain the lockpick.")
+		push_error("Exactly one of the four drawers must contain the lockpick.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -156,6 +162,12 @@ func _run_scene_collision_tests() -> void:
 			return
 
 	var keyhole := game_instance.get_meta("cell_door_area", null) as Area3D
+	var prison_door_body := game_instance.get_node("PrisonCellDoor") as AnimatableBody3D
+	if prison_door_body.position.x <= 0.0 or absf(prison_door_body.position.x - 0.668) > 0.012 or keyhole == null or keyhole.position.x >= 0.30:
+		push_error("Prison door must pivot at its actual right hinge barrels; handle/keyhole remains on the left.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 	if keyhole == null or str(keyhole.get("kind")) != "lockpick":
 		push_error("The door does not expose a dedicated keyhole interaction target.")
 		await _cleanup_collision_test(null, game_instance)
@@ -170,14 +182,48 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var door_shape := door_interaction.get("blocking_shape") as CollisionShape3D
+	if absf(float(door_interaction.get("door_open_angle")) + 92.0) > 0.1:
+		push_error("The opposite-side door hinge must swing in the mirrored direction.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 	if door_shape == null or door_shape.disabled:
 		push_error("The locked door must keep its physical collision enabled.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	var door_aim_shapes := door_interaction.find_children("*", "CollisionShape3D", true, false)
+	var door_aim_shape := door_aim_shapes[0] as CollisionShape3D if not door_aim_shapes.is_empty() else null
+	if door_aim_shape == null or not (door_aim_shape.shape is CylinderShape3D):
+		push_error("Door aim volume must be yaw-independent so the door remains selectable at every opening angle.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var door_target_cylinder := door_aim_shape.shape as CylinderShape3D
+	if door_target_cylinder.radius < 0.75 or door_target_cylinder.height < 2.30:
+		push_error("Door aim volume is too small to select the opened leaf from oblique angles.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 
-	# Both plaster panels must overlap the imported steel-door bounds slightly; no daylight slit.
-	var door_mesh := game_instance.get_node("PrisonCellDoor").find_child("Cell_Door", true, false) as MeshInstance3D
+	# The left wall ends at the physical jamb. The opening is not narrowed; the
+	# three independent wall-side hinge plates meet both the jamb and the leaf.
+	var door_leaf := game_instance.get_node("PrisonCellDoor/UserPrisonDoorLeaf") as Node3D
+	if door_leaf == null or absf(door_leaf.scale.x + 2.55) > 0.005 or absf(door_leaf.rotation.y) > 0.005 or game_instance.get_node_or_null("PrisonCellDoor/PrisonDoorVisibleBacking") != null:
+		push_error("The original imported prison-door orientation/materials were not restored.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var world_environment := game_instance.get_node("PrisonWorldEnvironment") as WorldEnvironment
+	if world_environment == null or world_environment.environment == null or absf(world_environment.environment.ambient_light_energy - 0.12) > 0.005:
+		push_error("The prison room ambient balance has drifted from the approved dim setting.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var door_meshes: Array[Node] = door_leaf.find_children("*", "MeshInstance3D", true, false) if door_leaf != null else []
+	if door_leaf is MeshInstance3D:
+		door_meshes.append(door_leaf)
+	var door_mesh := door_meshes[0] as MeshInstance3D if not door_meshes.is_empty() else null
 	var north_left := game_instance.get_node("CellNorthPlasterLeft") as MeshInstance3D
 	var north_right := game_instance.get_node("CellNorthPlasterRight") as MeshInstance3D
 	if door_mesh == null or north_left == null or north_right == null:
@@ -191,21 +237,67 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	var left_wall_bounds: = north_left.global_transform * north_left.get_aabb()
+	var left_wall_bounds: AABB = north_left.global_transform * north_left.get_aabb()
 	var right_wall_bounds: AABB = north_right.global_transform * north_right.get_aabb()
 	var left_overlap := left_wall_bounds.intersection(door_bounds)
-	var right_overlap := right_wall_bounds.intersection(door_bounds)
-	if left_overlap.size.x < 0.02 or right_overlap.size.x < 0.02:
-		push_error("A visible gap remains between the steel door frame and the north wall.")
+	var right_gap := right_wall_bounds.position.x - door_bounds.end.x
+	if left_overlap.size.x < 0.04 or right_gap < 0.035 or right_gap > 0.065 or absf(north_right.position.x - 2.855) > 0.01 or absf(right_wall_bounds.position.x - 0.71) > 0.01 or absf(north_left.position.z + 4.36) > 0.01 or absf(north_right.position.z + 4.36) > 0.01:
+		push_error("The right plaster wall does not stop at the jamb while preserving the original doorway width.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	var wardrobe_interaction := game_instance.get_node_or_null("WardrobeDoorInteraction") as Area3D
+	var left_jamb := game_instance.get_node("CellDoorJambRight") as StaticBody3D
+	var jamb_shape := left_jamb.get_child(0) as CollisionShape3D if left_jamb != null and left_jamb.get_child_count() > 0 else null
+	var jamb_box := jamb_shape.shape as BoxShape3D if jamb_shape != null else null
+	if jamb_box == null:
+		push_error("The right door jamb has no box collision.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var jamb_bounds: AABB = jamb_shape.global_transform * AABB(-jamb_box.size * 0.5, jamb_box.size)
+	for hinge_index in range(3):
+		var hinge_mount := game_instance.get_node("CellWallHingeMount%d" % (hinge_index + 1)) as MeshInstance3D
+		if hinge_mount == null:
+			push_error("A wall-side hinge mounting plate is missing.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+		var mount_bounds: AABB = hinge_mount.global_transform * hinge_mount.get_aabb()
+		if absf(hinge_mount.position.x - 0.66) > 0.005 or not mount_bounds.intersects(jamb_bounds) or not mount_bounds.intersects(door_bounds) or absf(mount_bounds.end.z + 4.485) > 0.004:
+			push_error("A wall-side hinge plate is not attached to the outside wall face and door-side hinge leaf.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+	var wardrobe_interaction := game_instance.get_node_or_null("PrisonWardrobe/WardrobeSingleDoorPhysics/WardrobeDoorInteraction") as Area3D
 	if wardrobe_interaction == null or wardrobe_interaction.get("wardrobe_body") == null:
-		push_error("Single-door wardrobe interaction is missing.")
+		push_error("Single-door wardrobe interaction is missing from the actual door leaf.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	var actual_wardrobe_leaf := wardrobe_interaction.get_parent() as AnimatableBody3D
+	var wardrobe_hit_shapes := wardrobe_interaction.find_children("*", "CollisionShape3D", true, false)
+	if actual_wardrobe_leaf == null or actual_wardrobe_leaf.name != "WardrobeSingleDoorPhysics" or wardrobe_hit_shapes.is_empty():
+		push_error("Wardrobe E-target is not attached to the physical door panel.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var wardrobe_hit_box := (wardrobe_hit_shapes[0] as CollisionShape3D).shape as BoxShape3D
+	if wardrobe_hit_box == null or wardrobe_hit_box.size.x < 1.0 or wardrobe_hit_box.size.y < 1.8 or wardrobe_hit_box.size.z > 0.10:
+		push_error("Wardrobe interaction target is not tightly fitted to the door leaf.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var wardrobe_target_before_rotation := wardrobe_interaction.global_position
+	var wardrobe_leaf_rotation := actual_wardrobe_leaf.rotation.y
+	actual_wardrobe_leaf.rotation.y = deg_to_rad(18.0)
+	await process_frame
+	if wardrobe_interaction.global_position.distance_to(wardrobe_target_before_rotation) < 0.02:
+		push_error("Wardrobe interaction target stays in the doorway instead of following the door.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	actual_wardrobe_leaf.rotation.y = wardrobe_leaf_rotation
+	await process_frame
 	var wardrobe_body := wardrobe_interaction.get("wardrobe_body") as Node3D
 	if wardrobe_body.find_child("UserWardrobeBody", true, false) == null:
 		push_error("The active wardrobe is not the imported antique CC0 model.")
@@ -246,7 +338,7 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 
-	var chest_model := game_instance.get_node_or_null("SixRandomizedDrawers") as StaticBody3D
+	var chest_model := game_instance.get_node_or_null("FourRandomizedDrawers") as StaticBody3D
 	if chest_model == null or chest_model.find_children("*", "CollisionShape3D", true, false).is_empty():
 		push_error("Imported drawer chest has no physical body collision.")
 		await _cleanup_collision_test(null, game_instance)
@@ -261,6 +353,53 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	var cabinet_visual := chest_model.get_node("UserDrawerCabinetBody") as Node3D
+	var cabinet_local_bounds: AABB = game_instance.call("_combined_mesh_bounds", cabinet_visual, chest_model)
+	for drawer_area in drawers:
+		var drawer_pivot := drawer_area.get("drawer_visual") as Node3D
+		var drawer_mesh := drawer_pivot.get_node("IndependentDrawerModel%d" % (drawers.find(drawer_area) + 1)) as Node3D
+		var drawer_local_bounds: AABB = game_instance.call("_combined_mesh_bounds", drawer_mesh, chest_model)
+		var left_fill := drawer_local_bounds.position.x - cabinet_local_bounds.position.x
+		var right_fill := cabinet_local_bounds.end.x - drawer_local_bounds.end.x
+		if left_fill < 0.012 or right_fill < 0.012 or left_fill > 0.045 or right_fill > 0.045:
+			push_error("Drawer mesh leaves an excessive gap at the cabinet's left/right edge.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+		var target_shapes := drawer_area.find_children("*", "CollisionShape3D", true, false)
+		var target_shape := target_shapes[0] as CollisionShape3D if not target_shapes.is_empty() else null
+		var target_box := target_shape.shape as BoxShape3D if target_shape != null else null
+		if target_box == null or target_box.size.x < 1.08 or target_box.size.z < 0.37 or target_box.size.y > 0.14:
+			push_error("A drawer's reach target does not cover its side surfaces without covering the tray.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+		# The same drawer target must be reachable by a ray from each of its four sides.
+		var test_y: float = drawer_area.position.y
+		var side_ray_starts: Array[Vector3] = [
+			Vector3(0.0, test_y, 0.42),
+			Vector3(0.0, test_y, -0.42),
+			Vector3(0.65, test_y, -0.012),
+			Vector3(-0.65, test_y, -0.012)
+		]
+		var side_ray_ends: Array[Vector3] = [
+			Vector3(0.0, test_y, -0.25),
+			Vector3(0.0, test_y, 0.25),
+			Vector3(0.40, test_y, -0.012),
+			Vector3(-0.40, test_y, -0.012)
+		]
+		for side_index in range(side_ray_starts.size()):
+			var side_from: Vector3 = drawer_body.to_global(side_ray_starts[side_index])
+			var side_to: Vector3 = drawer_body.to_global(side_ray_ends[side_index])
+			var side_query := PhysicsRayQueryParameters3D.create(side_from, side_to, 2)
+			side_query.collide_with_areas = true
+			side_query.collide_with_bodies = false
+			var side_hit: Dictionary = drawer_space.intersect_ray(side_query)
+			if side_hit.is_empty() or side_hit.get("collider") != drawer_area:
+				push_error("A drawer cannot be selected from one of its four sides.")
+				await _cleanup_collision_test(null, game_instance)
+				quit(1)
+				return
 
 
 	# The cell must remain genuinely dim; no broad ambient wash or bright ceiling lamp.
@@ -272,23 +411,71 @@ func _run_scene_collision_tests() -> void:
 		return
 	var world_environment := prison_environments[0] as WorldEnvironment
 	print("PRISON_AMBIENT_ENERGY ", world_environment.environment.ambient_light_energy)
-	if world_environment.environment.ambient_light_energy > 0.20:
-		push_error("Prison cell ambient light is too bright for the intended horror mood.")
+	if world_environment.environment.ambient_light_energy < 0.06 or world_environment.environment.ambient_light_energy > 0.13:
+		push_error("Prison cell ambient fill does not match the earlier visible-without-flashlight lighting.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var subtle_fill_lights := game_instance.find_children("SubtleAmbientFill", "DirectionalLight3D", true, false)
+	if subtle_fill_lights.size() != 1 or absf((subtle_fill_lights[0] as DirectionalLight3D).light_energy - 0.015) > 0.001:
+		push_error("The earlier subtle directional ambient fill has not been restored.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	var ceiling_lights := game_instance.find_children("*", "OmniLight3D", true, false)
-	for ceiling_light in ceiling_lights:
-		if ceiling_light.light_energy > 0.30:
-			push_error("A prison-cell light exceeds the intended low-light atmosphere.")
-			await _cleanup_collision_test(null, game_instance)
-			quit(1)
-			return
+	if not ceiling_lights.is_empty():
+		push_error("A wall/ceiling OmniLight remains; the flashlight must be the sole light source.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var spot_lights := game_instance.find_children("*", "SpotLight3D", true, false)
+	if spot_lights.size() != 1 or str(spot_lights[0].name) != "GrannyStyleFlashlight":
+		push_error("The player should have exactly one first-person flashlight.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var restored_flashlight := spot_lights[0] as SpotLight3D
+	if absf(restored_flashlight.light_energy - 2.0) > 0.01 or absf(restored_flashlight.spot_range - 15.0) > 0.01 or absf(restored_flashlight.spot_angle - 38.0) > 0.01 or restored_flashlight.shadow_enabled:
+		push_error("The earlier flashlight beam settings have not been restored.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 
 	# Only one wall may use the barred-window module; all other walls are textured plaster.
 	var windowed_walls: Array = get_nodes_in_group("single_barred_window_wall")
 	if windowed_walls.size() != 1 or str(windowed_walls[0].name) != "CellWindowWallOppositeDoor":
 		push_error("There must be exactly one barred window, on the wall opposite the entrance.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var window_wall := windowed_walls[0] as Node3D
+	var window_meshes: Array[Node] = window_wall.find_children("*", "MeshInstance3D", true, false)
+	if window_wall is MeshInstance3D:
+		window_meshes.append(window_wall)
+	if window_meshes.is_empty():
+		push_error("Imported window wall has no mesh for material consistency validation.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var window_mesh_instance := window_meshes[0] as MeshInstance3D
+	var window_surface_material := window_mesh_instance.get_surface_override_material(0) as StandardMaterial3D
+	if window_surface_material == null or window_surface_material.albedo_texture == null or not window_surface_material.uv1_triplanar or window_surface_material.albedo_texture.resource_path.get_file() != "plaster_color.jpg":
+		push_error("The wall section with the window is not using the same textured plaster material as the other walls.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	for plaster_surface in range(3):
+		if window_mesh_instance.get_surface_override_material(plaster_surface) != window_surface_material:
+			push_error("One painted surface on the window wall is using a different material.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+	var lintel_visual := game_instance.get_node("CellNorthDoorLintelVisual") as MeshInstance3D
+	var lintel_bounds: AABB = lintel_visual.global_transform * lintel_visual.get_aabb()
+	var side_wall_visual := game_instance.get_node("CellWestPlaster") as MeshInstance3D
+	var side_wall_bounds: AABB = side_wall_visual.global_transform * side_wall_visual.get_aabb()
+	if lintel_bounds.end.y < 3.24 or side_wall_bounds.end.y < 3.24:
+		push_error("A visible seam remains between the prison walls and ceiling.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -413,11 +600,102 @@ func _run_scene_collision_tests() -> void:
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
 			return
+	var attack_clip: Animation = null
+	for imported_animation in stalker_animation_player.get_animation_list():
+		if str(imported_animation).to_lower().ends_with("attack"):
+			attack_clip = stalker_animation_player.get_animation(imported_animation)
+			break
+	if attack_clip == null:
+		push_error("The antagonist's Attack clip could not be loaded.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	for track_index in range(attack_clip.get_track_count()):
+		var attack_track_path := str(attack_clip.track_get_path(track_index))
+		if attack_track_path.contains("Head") or attack_track_path.contains("Chest"):
+			push_error("The antagonist's Attack clip still contains head/chest sway.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+	var stalker_visual := live_stalker.get("visual_model") as Node3D
+	var stalker_skeletons: Array[Node] = stalker_visual.find_children("*", "Skeleton3D", true, false) if stalker_visual != null else []
+	if stalker_skeletons.is_empty():
+		push_error("The live antagonist has no skeleton for its held machete.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var machete_attachment := (stalker_skeletons[0] as Skeleton3D).find_child("AntagonistMacheteAttachment", true, false) as BoneAttachment3D
+	if machete_attachment == null or machete_attachment.bone_name != "RightHand" or machete_attachment.bone_idx != (stalker_skeletons[0] as Skeleton3D).find_bone("RightHand"):
+		push_error("The machete is not attached to the antagonist's right-hand bone.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var machete_node := machete_attachment.get_node_or_null("AntagonistMachete") as Node3D
+	if machete_node == null:
+		push_error("The right hand is missing its machete model.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var machete_axis := machete_node.transform.basis.x.normalized()
+	var machete_grip_position := machete_node.position + machete_node.transform.basis * Vector3(-0.40, 0.092, 0.0)
+	if machete_axis.y < 0.80 or machete_axis.z < 0.35 or machete_node.position.length() > 0.40 or machete_grip_position.distance_to(Vector3(0.0, 0.11, 0.02)) > 0.005 or absf(machete_node.scale.x - 0.32) > 0.005:
+		push_error("Machete grip is not seated at the right palm, or its blade is not raised and shortened.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	for user_model in [stalker_visual, game_instance.get_node("ImportedCellBed"), game_instance.get_node("ToiletVisual"), game_instance.get_node("SinkVisual"), game_instance.get_node("PrisonWardrobe/UserWardrobeBody"), game_instance.get_node("FourRandomizedDrawers/UserDrawerCabinetBody"), game_instance.get_node("PrisonCellDoor/UserPrisonDoorLeaf")]:
+		var user_meshes: Array[Node] = user_model.find_children("*", "MeshInstance3D", true, false)
+		if user_model is MeshInstance3D:
+			user_meshes.append(user_model)
+		if user_meshes.is_empty():
+			push_error("A supplied model has no mesh instance: " + str(user_model.name))
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+		for mesh_node in user_meshes:
+			var mesh_instance := mesh_node as MeshInstance3D
+			for surface_index in range(mesh_instance.mesh.get_surface_count()):
+				var material := mesh_instance.get_surface_override_material(surface_index) as BaseMaterial3D
+				if material == null or material.cull_mode != BaseMaterial3D.CULL_DISABLED:
+					push_error("A supplied model surface is still single-sided and may show backface holes: " + str(user_model.name))
+					await _cleanup_collision_test(null, game_instance)
+					quit(1)
+					return
 	if live_player.global_position.distance_to(Vector3(0.0, 0.03, 2.2)) > 0.2:
 		push_error("Player spawn is not inside the prison cell.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	var game_state_node: Node = root.get_node_or_null("GameState")
+	if game_state_node == null:
+		var game_state_script: Script = load("res://scripts/game_state.gd")
+		game_state_node = game_state_script.new()
+		game_state_node.name = "GameState"
+		root.add_child(game_state_node)
+	var original_difficulty := str(game_state_node.get("difficulty"))
+	game_state_node.set("difficulty", "ghost")
+	var ghost_enemy := (load("res://scripts/stalker.gd") as Script).new() as CharacterBody3D
+	root.add_child(ghost_enemy)
+	ghost_enemy.set("target", live_player)
+	ghost_enemy.set_physics_process(false)
+	if float(ghost_enemy.get("base_speed")) <= 0.0 or float(ghost_enemy.get("vision_distance")) != 0.0:
+		push_error("Ghost difficulty must keep the Stalker moving while disabling player vision.")
+		ghost_enemy.queue_free()
+		game_state_node.set("difficulty", original_difficulty)
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	ghost_enemy.set("state", "chase")
+	ghost_enemy.call("_physics_process", 0.016)
+	if str(ghost_enemy.get("state")) != "patrol":
+		push_error("Ghost difficulty still inherits chase/attack state instead of normal patrol.")
+		ghost_enemy.queue_free()
+		game_state_node.set("difficulty", original_difficulty)
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	ghost_enemy.queue_free()
+	game_state_node.set("difficulty", original_difficulty)
 
 	# Run the interaction mechanics against the actual instantiated room objects.
 	live_player.set("spectator_mode", true)
@@ -457,6 +735,134 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 
+	# The lockpick must be a real child of the reward drawer, at the tray floor, and move with it.
+	var reward_drawer: Area3D
+	for drawer_area in drawers:
+		if bool(drawer_area.get("drawer_contains_lockpick")):
+			reward_drawer = drawer_area as Area3D
+			break
+	if reward_drawer == null:
+		push_error("Randomized lockpick drawer is missing.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var reward_pivot := reward_drawer.get("drawer_visual") as Node3D
+	reward_drawer.call("interact", live_player)
+	await create_timer(0.42).timeout
+	var lockpick_in_drawer := reward_pivot.get_node_or_null("LockpickRestingInsideDrawer") as Area3D
+	if lockpick_in_drawer == null or lockpick_in_drawer.get_parent() != reward_pivot or absf(lockpick_in_drawer.position.y - 0.065) > 0.002:
+		push_error("The lockpick does not rest inside the open drawer on its tray floor.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var drawer_item_local_position: Vector3 = lockpick_in_drawer.position
+	var opened_item_global_position: Vector3 = lockpick_in_drawer.global_position
+	var reward_target_shape := reward_drawer.find_children("*", "CollisionShape3D", true, false)[0] as CollisionShape3D
+	var reward_target_box := reward_target_shape.shape as BoxShape3D
+	var target_bottom_in_drawer := reward_drawer.position.y + reward_target_shape.position.y - reward_target_box.size.y * 0.5
+	# First ray is expected to hit the large drawer area. The controller's second
+	# ray excludes every drawer area and must then resolve the lockpick itself.
+	var item_ray_from: Vector3 = opened_item_global_position + Vector3.UP * 0.25
+	var item_ray_to: Vector3 = opened_item_global_position - Vector3.UP * 0.20
+	var first_item_query := PhysicsRayQueryParameters3D.create(item_ray_from, item_ray_to, 2)
+	first_item_query.collide_with_areas = true
+	first_item_query.collide_with_bodies = false
+	first_item_query.hit_from_inside = true
+	var first_item_exclusions: Array[RID] = [live_player.get_rid()]
+	for drawer_node in drawers:
+		if drawer_node != reward_drawer:
+			first_item_exclusions.append((drawer_node as Area3D).get_rid())
+	first_item_query.exclude = first_item_exclusions
+	var first_item_hit: Dictionary = drawer_space.intersect_ray(first_item_query)
+	if first_item_hit.is_empty() or first_item_hit.get("collider") != reward_drawer:
+		push_error("The drawer overlap regression setup did not hit the drawer first.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var item_priority_query := PhysicsRayQueryParameters3D.create(item_ray_from, item_ray_to, 2)
+	item_priority_query.collide_with_areas = true
+	item_priority_query.collide_with_bodies = false
+	var item_priority_exclusions: Array[RID] = [live_player.get_rid()]
+	for drawer_node in drawers:
+		item_priority_exclusions.append((drawer_node as Area3D).get_rid())
+	item_priority_query.exclude = item_priority_exclusions
+	var item_priority_hit: Dictionary = drawer_space.intersect_ray(item_priority_query)
+	if item_priority_hit.is_empty() or item_priority_hit.get("collider") != lockpick_in_drawer:
+		push_error("A ray through the drawer does not select the lockpick after drawer areas are excluded.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	reward_drawer.call("interact", live_player)
+	await create_timer(0.42).timeout
+	if lockpick_in_drawer.get_parent() != reward_pivot or lockpick_in_drawer.global_position.distance_to(opened_item_global_position) < 0.30:
+		push_error("Closing the drawer did not carry the lockpick back inside it.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	reward_drawer.call("interact", live_player)
+	await create_timer(0.42).timeout
+	if reward_pivot.get_node_or_null("LockpickRestingInsideDrawer") != lockpick_in_drawer or lockpick_in_drawer.position.distance_to(drawer_item_local_position) > 0.002:
+		push_error("Reopening the reward drawer did not reveal the same lockpick in its original tray position.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	reward_drawer.call("interact", live_player)
+	await create_timer(0.42).timeout
+
+	# Water switches and plumbing sounds must also be delivered to the enemy's hearing system.
+	var sink_interaction := game_instance.get_node("SinkInteraction") as Area3D
+	var toilet_interaction := game_instance.get_node("ToiletInteraction") as Area3D
+	var sink_water := sink_interaction.get("device_water_mesh") as Node3D
+	var toilet_water := toilet_interaction.get("device_water_mesh") as Node3D
+	var sink_audio := sink_interaction.get("device_audio_player") as AudioStreamPlayer3D
+	var toilet_audio := toilet_interaction.get("device_audio_player") as AudioStreamPlayer3D
+	if sink_water == null or sink_water.visible or toilet_water == null or not toilet_water.visible or sink_audio == null or sink_audio.stream == null or toilet_audio == null or toilet_audio.stream == null:
+		push_error("Dirty sink/toilet water meshes or their 3D water audio streams are missing.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	live_stalker.set("state", "patrol")
+	live_player.set("spectator_mode", false)
+	sink_interaction.call("interact", live_player)
+	if not bool(sink_interaction.get("device_active")) or not sink_water.visible or str(live_stalker.get("state")) != "search":
+		push_error("Turning on the sink did not show dirty water and alert the antagonist.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	sink_interaction.call("interact", live_player)
+	if bool(sink_interaction.get("device_active")) or sink_water.visible or sink_audio.playing:
+		push_error("Second sink press did not turn the water off cleanly.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	live_stalker.set("state", "patrol")
+	toilet_interaction.call("interact", live_player)
+	var toilet_cooldown := int(toilet_interaction.get("toilet_cooldown_until_msec"))
+	if toilet_cooldown <= Time.get_ticks_msec() or str(live_stalker.get("state")) != "search" or not toilet_audio.playing:
+		push_error("Toilet flush did not start its sound/cooldown and alert the antagonist.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	toilet_interaction.call("interact", live_player)
+	if int(toilet_interaction.get("toilet_cooldown_until_msec")) != toilet_cooldown:
+		push_error("Toilet flush ignored its ten-second cooldown.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	live_stalker.set("state", "patrol")
+	var impact_probe := RigidBody3D.new()
+	impact_probe.name = "DroppedItemImpactProbe"
+	game_instance.add_child(impact_probe)
+	impact_probe.global_position = live_stalker.global_position + Vector3(1.0, 0.0, 0.0)
+	game_instance.call("_on_dropped_item_impact", game_instance.get_node("CellFloor"), impact_probe)
+	if str(live_stalker.get("state")) != "search" or not bool(impact_probe.get_meta("impact_noise_emitted", false)):
+		push_error("The Stalker did not hear the dropped item at physical impact.")
+		await _cleanup_collision_test(impact_probe, game_instance)
+		quit(1)
+		return
+	impact_probe.queue_free()
+	live_player.set("spectator_mode", true)
+
 	# Open the wardrobe, then line the test character up directly with the actual door opening.
 	live_player.global_position = Vector3(3.0, 0.03, 0.55)
 	live_player.velocity = Vector3.ZERO
@@ -468,6 +874,26 @@ func _run_scene_collision_tests() -> void:
 	wardrobe_interaction.call("interact", live_player)
 	if not bool(wardrobe_interaction.get("wardrobe_open")) or bool(live_player.get("is_hidden")):
 		push_error("Wardrobe auto-hid the player instead of opening its doors first.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var wardrobe_open_angles: Array = wardrobe_interaction.get("wardrobe_open_angles")
+	if wardrobe_open_angles.size() != 1 or absf(float(wardrobe_open_angles[0]) - deg_to_rad(-90.0)) > 0.001:
+		push_error("Wardrobe door must open to a perpendicular 90-degree position.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	# Closing from outside must work without first entering the cabinet.
+	wardrobe_interaction.call("interact", live_player)
+	if bool(wardrobe_interaction.get("wardrobe_open")):
+		push_error("Wardrobe door could not be closed from outside.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	await create_timer(0.38).timeout
+	wardrobe_interaction.call("interact", live_player)
+	if not bool(wardrobe_interaction.get("wardrobe_open")):
+		push_error("Wardrobe door could not be reopened after an outside close.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -559,15 +985,22 @@ func _run_scene_collision_tests() -> void:
 		return
 	var hidden_flashlight := live_player.get("flashlight") as SpotLight3D
 	var flashlight_state_before := hidden_flashlight.visible
-	# Confirm X is still bound and exercise the exact toggle method used by the physics input path.
+	# X toggles only the beam; F toggles only free-fly spectator mode.
 	var flashlight_key_bound := false
+	var flashlight_has_f_key := false
 	if InputMap.has_action("flashlight"):
 		for input_event in InputMap.action_get_events("flashlight"):
 			if input_event is InputEventKey and (input_event as InputEventKey).physical_keycode == KEY_X:
 				flashlight_key_bound = true
-				break
+			if input_event is InputEventKey and (input_event as InputEventKey).physical_keycode == KEY_F:
+				flashlight_has_f_key = true
+	var spectator_key_bound := false
+	if InputMap.has_action("spectator"):
+		for input_event in InputMap.action_get_events("spectator"):
+			if input_event is InputEventKey and (input_event as InputEventKey).physical_keycode == KEY_F:
+				spectator_key_bound = true
 	live_player.call("_toggle_flashlight")
-	if hidden_flashlight.visible == flashlight_state_before or not flashlight_key_bound:
+	if hidden_flashlight.visible == flashlight_state_before or not flashlight_key_bound or flashlight_has_f_key or not spectator_key_bound:
 		push_error("The flashlight toggle or its X key binding is unavailable while hidden.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -714,7 +1147,7 @@ func _run_scene_collision_tests() -> void:
 		return
 
 	await _cleanup_collision_test(null, game_instance)
-	print("Prison-cell validation passed: one cell, six independent drawers, single-door wardrobe look/flashlight, full-size user props, animated antagonist, lockpick and door collisions.")
+	print("Prison-cell validation passed: one cell, four independent drawers, exact interactions, water/audio, dark flashlight lighting, machete capture, user door and fitted collisions.")
 	quit(0)
 
 func _find_door_area(door_title: String) -> Area3D:
@@ -726,6 +1159,8 @@ func _find_door_area(door_title: String) -> Area3D:
 func _test_imported_models() -> bool:
 	var asset_paths: Array[String] = [
 		"res://assets/models/user_antagonist.glb",
+		"res://assets/models/antagonist_machete.glb",
+		"res://assets/models/user_prison_door.glb",
 		"res://assets/models/user_prison_bed.glb",
 		"res://assets/models/user_toilet.glb",
 		"res://assets/models/user_sink.glb",
@@ -963,8 +1398,8 @@ func _test_held_item_handling() -> bool:
 		push_error("Replaced held item did not receive a hand-height throw origin.")
 		test_player.free()
 		return false
-	if noises.size() != 1 or float(noises[0].get("radius", 0.0)) < 7.5:
-		push_error("Replacing the held item did not emit a detectable drop noise.")
+	if not noises.is_empty():
+		push_error("Replacing the held item emitted noise before it hit a surface.")
 		test_player.free()
 		return false
 
@@ -978,8 +1413,8 @@ func _test_held_item_handling() -> bool:
 		push_error("Q drop did not return the held item to the world.")
 		test_player.free()
 		return false
-	if noises.size() != 2:
-		push_error("Q drop did not emit an item-drop sound.")
+	if not noises.is_empty():
+		push_error("Q drop emitted noise before physical impact.")
 		test_player.free()
 		return false
 

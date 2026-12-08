@@ -1,12 +1,94 @@
-## 0.1.35 — Door transform, plaster stability, wardrobe and machete
-
-- Restored the accepted 0.1.30 prison-door transform: positive X scale, original imported material orientation, left-side hinge pivot, right-side keyhole and matching north-wall edges.
-- Disabled the high-frequency plaster normal map on broad walls and ceiling; reduced triplanar projection frequency to remove visible ripple/shimmer.
-- Wardrobe leaf now opens to 90 degrees (perpendicular to the cabinet) and can be closed from outside.
-- Re-seated the machete at palm height, explicitly bound the RightHand bone index, raised and shortened the blade.
-- Extended regression checks for the machete grip and outside wardrobe closing.
-
 # Changelog
+
+## 0.1.35 — Door restoration, wall stability, wardrobe interaction and machete grip
+- Restored the earlier 0.1.30 prison-door transform with positive X scale and original imported material orientation; restored matching north-wall panel edges and hinge-side pivot.
+- Disabled the high-frequency plaster normal map on broad wall/ceiling surfaces and reduced triplanar projection frequency to remove visible ripple/shimmer.
+- Limited the wardrobe leaf to a 90-degree opening so it stands perpendicular to the cabinet; E now closes it from outside, while entering the cabinet still closes it for hiding.
+- Re-seated the machete at the right-hand palm, raised the blade direction, explicitly set the RightHand bone index, and shortened the weapon to a more realistic scale.
+- Updated regression checks for the machete transform and outside wardrobe closing.
+
+## 0.1.34 — Room, door, lockpick and Stalker fixes
+
+- Removed flashlight dust particles completely; retained the 3D spotlight.
+- Restored the accepted 0.1.32 prison-door orientation and imported materials; removed the black-looking replacement backing slab and forced material tint.
+- Shifted the leaf 5 cm left; extended the right plaster wall and collision jamb 5 cm to close the gap on the opposite side, while preserving the hinge-side clearance.
+- Restored the earlier dim ambient-light balance and the proven plaster material without the experimental normal map.
+- Assigned the lockpick to exactly one randomly selected drawer per run; opening other drawers no longer reveals or consumes the reward.
+- Stopped the Stalker relative to the centre of the locked door leaf rather than its hinge pivot, eliminating repeated contact/pathfinding oscillation. Increased floor snap and lowered the visual model slightly to remove the hovering appearance.
+- Moved the machete grip just outside the front surface of the palm, keeping the blade angled up and forward.
+- Updated regression checks for the shifted door, wall edge and lockpick assignment.
+
+## 0.1.33
+- Reworked flashlight lighting to illuminate 3D surfaces, enabled shadows, added beam dust particles, and raised ambient visibility slightly.
+- The first drawer searched reveals the single lockpick; enlarged its world model and improved its held position/visibility.
+- Corrected the prison door transform/material response to prevent the imported leaf rendering as a black patch.
+- Improved Stalker floor snapping, added a close-range lunge beat to the capture, and added a detour fallback around blocked furniture.
+- Increased drawer interaction target height slightly.
+
+
+## 0.1.32 — Capture strike, opposite-side hinges and interaction fixes
+- Raised the machete grip another 11 cm in rig space (17.6 cm in world space) from 0.1.31; the blade direction and right-hand attachment remain unchanged.
+- Moved the prison-door pivot, mirrored leaf and all three wall mounting plates to the opposite (right) side; moved the keyhole to the left, reversed the swing direction and adjusted the wall ends to preserve the same doorway width.
+- Enlarged the lockpick model to 0.29 scale and expanded its pickup target/highlight so it is clearly visible inside the drawer selected for that run.
+- Reworked capture timing with a scripted visible machete wind-up and downward strike; the impact flash and a sharp camera recoil now happen at the strike, immediately before the player collapses.
+- Increased each drawer's vertical aim target without letting adjacent drawer targets overlap. Rebuild stalker navigation after drawer movement, and fall back to direct collision-sliding pursuit if the sampled path is blocked.
+- Updated regression checks for the new hinge side, keyhole position and raised machete grip.
+
+## 0.1.31 — Machete grip height correction
+- Raised the machete grip by 15 cm in rig space (24 cm in world space at the antagonist model scale) from the accidentally lowered 0.1.30 position, restoring the hand-height placement. Blade direction, scale and hand attachment are unchanged.
+- Updated the automated regression check to require the corrected grip position.
+
+
+## 0.1.30 — Lockpick visibility, wall-mounted hinge plates and machete grip height
+- Increased the lockpick model scale from 0.11 to 0.18 (about 21.5 cm long), raised it from the tray floor and added a very subtle local highlight so it is visible in the dark cell.
+- Added a secondary interaction ray that ignores the four broad drawer targets and gives priority to the collectible inside a drawer. Opening drawers from any side remains unchanged.
+- Removed the plaster gap filler that covered the hinge area. The left plaster panel now ends exactly at the existing jamb; three metal mounting leaves bridge the original hinge plates to the outside wall face. Door leaf, pivot and doorway width remain unchanged.
+- Lowered the machete grip by 10.5 cm in rig space (about 16.8 cm in world space) while preserving the approved blade direction and right-hand attachment.
+- Updated the automated regression checks for item selection through drawer targets, all three hinge mounts and the revised hand-grip height.
+
+## 0.1.29 — Drawer access, hand grip, capture choreography and hinge seam
+- Replaced the drawer's front-only target with a 3D reach volume that can be selected from the front, back, left or right. Its lower edge stays above the tray so it does not mask the lockpick.
+- Recalculated the machete transform from the actual grip region in the supplied mesh, including its mesh scale and the antagonist model scale. The blade now points down and toward the player's side instead of backward.
+- Kept the imported Attack arm/hand strike, removed its Chest and Head sway tracks, and shortened the transition into the strike so the antagonist's face stays level.
+- Rebuilt the capture timing: the player is turned toward the antagonist, the weapon is raised and swung before the camera falls, and the screen only flashes briefly at impact instead of fading to black at the start.
+- Enlarged and repositioned only the plaster filler between the left hinge edge and jamb. Door leaf dimensions, hinge pivot, doorway width and door placement are unchanged.
+- Updated regression checks for all-side drawer targeting, tray clearance and the complete hinge-to-jamb filler.
+
+## 0.1.28 — GDScript type annotation fix
+- Added explicit `Node3D` and `Vector3` types in the jumpscare positioning code to resolve Godot parser inference errors.
+
+
+## 0.1.27 — Regression correction and capture sequence
+- Restored the drawer interaction target's original full-height/front depth and centred it on each drawer; kept four independent drawers and randomized lockpick placement. Drawer opening/closing tween and physical movement logic are unchanged.
+- Reverted the prison door leaf, pivot, blocker and interaction positions to the previous doorway dimensions. The doorway is not narrowed and the leaf is not stretched or embedded in the wall; only a thin plaster filler covers the hinge-side slit.
+- Repositioned the machete grip at the right-hand bone and oriented the blade diagonally down/forward, with the grip end aligned to the fist instead of offsetting the weapon away from the hand.
+- Reworked capture: the player turns toward the Stalker, the Stalker is brought into the camera's forward view for the attack, and the screen fades during the sequence. The fade is cleared before the end-game panel appears.
+
+
+## 0.1.26 — 2026-12-07
+- Wardrobe interaction hitbox is parented to the actual moving door leaf, so aiming at the doorway no longer closes it.
+- Machete is attached at the right-hand grip and angled down/forward rather than hanging away from the character.
+- Lockpick drawer is chosen with a freshly randomized local RNG across all four drawers.
+- Window wall uses the same triplanar plaster texture as the other walls; bars, metal trim and glass remain unchanged.
+- Restored the earlier flashlight parameters and low ambient fill so the room remains faintly visible without the flashlight.
+- Repositioned the prison door pivot onto the imported hinge axis to remove the hinge-side offset.
+- The user-described animation choreography still needs to be matched against the exact specification; no unverified choreography is claimed in this build.
+
+## 0.1.25 — User prison door, machete, precise drawers and full cell interaction pass
+- Integrated the user's separate steel prison-door GLB and machete GLB. The door leaf pivots from its left edge; the lockpick keyhole target is on the right side. The machete is attached to the antagonist's right-hand bone and follows the strike animation.
+- Removed aggressive vertex clustering from user GLB import so small geometry features and seams are not collapsed. Preserved original embedded textures and applied two-sided materials to supplied meshes to prevent back-face culling from looking like open holes.
+- Refined the antagonist's grounded walk/run gait, reduced the capture distance to near-contact, added a close-up attack/fall/fade sequence, and retained a moving patrol on Ghost difficulty without player vision.
+- Added a 4.7-second stationary watchdog that selects a nearby clear patrol direction, preventing the antagonist from remaining idle at one position for five seconds.
+- Rebuilt the cabinet as exactly four independent drawers. Tight front-panel interaction areas move with each drawer and are vertically separated. Drawer meshes fill the cabinet width with minimal side gaps.
+- The randomized lockpick is now a child of its actual moving drawer, placed on the tray floor. Closing the drawer carries it inside; reopening reveals the same lockpick rather than spawning a floating duplicate.
+- Enlarged the prison bed and recalculated its collider from the imported mesh bounds.
+- Dropped-item noise now triggers on the rigid body's first physical surface impact, not on Q press. The sink toggles dark dirty water and running-water audio; the toilet flushes dark water with a ten-second cooldown. Both sounds alert the antagonist.
+- Corrected X/F separation: X toggles only the flashlight and F toggles only spectator mode. The flashlight is a narrow white first-person beam; wall/ceiling lamps and additional direct lights are absent from the cell.
+- Replaced the cell's old exit door with the user's `player_prison_door` model. Matched window-wall plaster tint and closed the wall-to-ceiling visual/collision gap.
+- Fixed the entrance-door interaction at oblique/open angles with a yaw-invariant aim volume; the exact keyhole still takes priority for lockpicking.
+- Wardrobe interaction is attached to the actual door leaf; the opening itself is not a close target.
+- Expanded automated Godot 4.7.2 regression checks for all supplied models, four drawer hitboxes, reward containment, enemy behavior, plumbing noise, flashlight controls, prison door orientation and architecture seams.
+
 
 ## 0.1.24 — User assets, single-door wardrobe and six-drawer cabinet
 - Replaced placeholder/legacy furniture with the user's GLB models: full-size bed, separate toilet and sink, hollow wardrobe body plus one hinged door with three horizontal viewing slits, six individual drawer instances, and the supplied lockpick.
@@ -102,7 +184,6 @@
 - Extended Stalker navigation to cover the full entrance hall and study rather than clamping the player target to the old map edge.
 - Increased the no-shadow ambient point-light budget moderately for low-end settings to illuminate the new playable spaces without expensive dynamic shadows.
 
-# Changelog
 
 ## 0.1.12 — Entrance hall and natural item throws
 - Removed the exaggerated multi-axis spin from dropped and replaced items.

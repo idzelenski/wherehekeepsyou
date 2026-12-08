@@ -147,6 +147,12 @@ def optimise_geometry_and_textures(document, binary: bytearray, max_dimension: i
 
     if target_vertices:
         positions, uvs, normals, indices = _cluster_mesh(positions, uvs, normals, indices, target_vertices)
+    else:
+        # Hunyuan meshes contain many duplicated vertices at UV/material seams.
+        # Snap their positions to a shared 0.1 mm grid without merging UVs or
+        # deleting triangles; this removes hairline cracks while preserving
+        # the original silhouette and texture islands.
+        positions = (np.round(positions * 10000.0) / 10000.0).astype(np.float32)
 
     views = document.get("bufferViews", [])
     image_replacements: dict[int, bytes] = {}
@@ -360,10 +366,10 @@ def build_antagonist_rig(document, binary: bytearray) -> bytearray:
     })
 
     animation_specs = {
-        "Idle": np.array([0.0, 0.5, 1.0, 1.5, 2.0], dtype=np.float32),
-        "Walk": np.array([0.0, 0.225, 0.45, 0.675, 0.9], dtype=np.float32),
-        "Run": np.array([0.0, 0.15, 0.30, 0.45, 0.60], dtype=np.float32),
-        "Attack": np.array([0.0, 0.18, 0.36, 0.58, 0.82, 1.0], dtype=np.float32),
+        "Idle": np.linspace(0.0, 2.0, 9, dtype=np.float32),
+        "Walk": np.linspace(0.0, 1.08, 9, dtype=np.float32),
+        "Run": np.linspace(0.0, 0.72, 9, dtype=np.float32),
+        "Attack": np.array([0.0, 0.16, 0.32, 0.48, 0.64, 0.80, 0.96, 1.12, 1.28], dtype=np.float32),
     }
     animations = document.setdefault("animations", [])
 
@@ -389,30 +395,42 @@ def build_antagonist_rig(document, binary: bytearray) -> bytearray:
                 values = [quaternion(axis, amplitude * math.sin(p)) for p in phase]
                 add_track(anim, times, joint_idx, rotations=values)
         elif clip_name in ("Walk", "Run"):
-            intensity = 0.48 if clip_name == "Walk" else 0.78
-            knee_intensity = 0.42 if clip_name == "Walk" else 0.88
-            arm_intensity = 0.40 if clip_name == "Walk" else 0.72
-            for joint_idx, sign, amplitude in [
-                (11, 1.0, intensity), (14, -1.0, intensity),
-                (5, -1.0, arm_intensity), (8, 1.0, arm_intensity),
-                (12, 1.0, knee_intensity), (15, 1.0, knee_intensity * 0.8),
-                (6, 0.5, 0.30 if clip_name == "Walk" else 0.5),
-                (9, -0.5, 0.30 if clip_name == "Walk" else 0.5),
-            ]:
-                values = [quaternion((1, 0, 0), sign * amplitude * math.sin(p)) for p in phase]
-                add_track(anim, times, joint_idx, rotations=values)
-            bob = 0.025 if clip_name == "Walk" else 0.05
+            # A grounded alternating gait: legs move in opposition, knees bend
+            # only during swing, toes lift before heel contact, and arms counter-swing.
+            stride = 0.34 if clip_name == "Walk" else 0.54
+            knee_max = 0.46 if clip_name == "Walk" else 0.66
+            arm_swing = 0.25 if clip_name == "Walk" else 0.40
+            left_thigh = [stride * math.sin(p) for p in phase]
+            right_thigh = [-stride * math.sin(p) for p in phase]
+            left_knee = [knee_max * max(0.0, math.sin(p + math.pi * 0.5)) for p in phase]
+            right_knee = [knee_max * max(0.0, math.sin(p + math.pi * 1.5)) for p in phase]
+            left_foot = [-0.16 * max(0.0, math.sin(p + math.pi * 0.5)) + 0.06 * math.sin(p) for p in phase]
+            right_foot = [-0.16 * max(0.0, math.sin(p + math.pi * 1.5)) - 0.06 * math.sin(p) for p in phase]
+            tracks = [
+                (11, left_thigh, (1, 0, 0)), (14, right_thigh, (1, 0, 0)),
+                (12, left_knee, (1, 0, 0)), (15, right_knee, (1, 0, 0)),
+                (13, left_foot, (1, 0, 0)), (16, right_foot, (1, 0, 0)),
+                (5, [-arm_swing * math.sin(p) for p in phase], (1, 0, 0)),
+                (8, [arm_swing * math.sin(p) for p in phase], (1, 0, 0)),
+                (6, [0.18 + 0.08 * math.sin(p + 0.4) for p in phase], (1, 0, 0)),
+                (9, [0.18 - 0.08 * math.sin(p + 0.4) for p in phase], (1, 0, 0)),
+                (2, [0.035 * math.sin(2.0 * p) for p in phase], (1, 0, 0)),
+            ]
+            for joint_idx, angles, axis in tracks:
+                add_track(anim, times, joint_idx, rotations=[quaternion(axis, a) for a in angles])
+            bob = 0.012 if clip_name == "Walk" else 0.021
             translations = [[0.0, 0.17 + bob * (0.5 - 0.5 * math.cos(2.0 * p)), 0.0] for p in phase]
             add_track(anim, times, 1, translations=translations)
         else:
-            chest_angles = [0.0, -0.08, -0.24, -0.12, 0.04, 0.0]
+            chest_angles = [0.0, -0.08, -0.22, -0.40, -0.24, -0.06, 0.10, 0.02, 0.0]
             for joint_idx, angles, axis in [
                 (2, chest_angles, (1, 0, 0)),
-                (5, [0.0, -0.28, -0.72, -0.52, -0.12, 0.0], (1, 0, 0)),
-                (8, [0.0, -0.28, -0.72, -0.52, -0.12, 0.0], (1, 0, 0)),
-                (6, [0.0, 0.18, 0.55, 0.32, 0.08, 0.0], (1, 0, 0)),
-                (9, [0.0, 0.18, 0.55, 0.32, 0.08, 0.0], (1, 0, 0)),
-                (4, [0.0, -0.05, 0.08, 0.0, 0.0, 0.0], (1, 0, 0)),
+                (8, [0.0, -0.18, -0.48, -0.88, -1.12, -0.62, -0.22, -0.04, 0.0], (1, 0, 0)),
+                (9, [0.0, 0.08, 0.24, 0.48, 0.70, 0.32, 0.10, 0.02, 0.0], (1, 0, 0)),
+                (10, [0.0, 0.04, 0.10, 0.16, 0.25, 0.08, 0.02, 0.0, 0.0], (0, 0, 1)),
+                (5, [0.0, -0.12, -0.22, -0.34, -0.18, 0.04, 0.02, 0.0, 0.0], (1, 0, 0)),
+                (6, [0.0, 0.10, 0.24, 0.34, 0.18, 0.06, 0.02, 0.0, 0.0], (1, 0, 0)),
+                (4, [0.0, -0.02, -0.05, -0.08, 0.04, 0.10, 0.02, 0.0, 0.0], (1, 0, 0)),
             ]:
                 add_track(anim, times, joint_idx, rotations=[quaternion(axis, a) for a in angles])
         del anim["_time_accessor"]
@@ -445,15 +463,17 @@ def main() -> None:
     out = args.output
     out.mkdir(parents=True, exist_ok=True)
     items = [
-        ("antagonist", "**/antagonist.glb", "user_antagonist.glb", 2048, 65000, True),
-        ("drawer_cabinet", "**/cabinet_body.glb", "user_drawer_cabinet_body.glb", 2048, 50000, False),
-        ("drawer_cabinet", "**/drawer_01.glb", "user_drawer.glb", 1536, 30000, False),
-        ("lockpick", "**/lockpick.glb", "user_lockpick.glb", 1024, 24000, False),
-        ("prison_bed", "**/prison_bed.glb", "user_prison_bed.glb", 2048, 65000, False),
-        ("single_door_wardrobe", "**/wardrobe_body.glb", "user_wardrobe_body.glb", 2048, 65000, False),
-        ("single_door_wardrobe", "**/wardrobe_door.glb", "user_wardrobe_door.glb", 2048, 24000, False),
-        ("sink", "**/sink.glb", "user_sink.glb", 2048, 100000, False),
-        ("toilet", "**/toilet.glb", "user_toilet.glb", 2048, 100000, False),
+        ("antagonist", "**/antagonist.glb", "user_antagonist.glb", 2048, None, True),
+        ("antagonist_machete", "**/antagonist_machete.glb", "antagonist_machete.glb", 1536, None, False),
+        ("player_prison_door", "**/player_prison_door.glb", "user_prison_door.glb", 2048, None, False),
+        ("drawer_cabinet", "**/cabinet_body.glb", "user_drawer_cabinet_body.glb", 2048, None, False),
+        ("drawer_cabinet", "**/drawer_01.glb", "user_drawer.glb", 1536, None, False),
+        ("lockpick", "**/lockpick.glb", "user_lockpick.glb", 1024, None, False),
+        ("prison_bed", "**/prison_bed.glb", "user_prison_bed.glb", 2048, None, False),
+        ("single_door_wardrobe", "**/wardrobe_body.glb", "user_wardrobe_body.glb", 2048, None, False),
+        ("single_door_wardrobe", "**/wardrobe_door.glb", "user_wardrobe_door.glb", 2048, None, False),
+        ("sink", "**/sink.glb", "user_sink.glb", 2048, None, False),
+        ("toilet", "**/toilet.glb", "user_toilet.glb", 2048, None, False),
     ]
     for folder, pattern, filename, max_size, vertex_budget, rig in items:
         convert_asset(find_one(source / folder, pattern), out / filename, max_size, vertex_budget, rig)

@@ -27,7 +27,7 @@ const MODEL_BED := "res://assets/models/user_prison_bed.glb"
 const MODEL_TOILET := "res://assets/models/user_toilet.glb"
 const MODEL_SINK := "res://assets/models/user_sink.glb"
 const MODEL_CELL_WALL := "res://assets/models/prison_cell_wall.glb"
-const MODEL_CELL_DOOR := "res://assets/models/prison_cell_door.glb"
+const MODEL_CELL_DOOR := "res://assets/models/user_prison_door.glb"
 const MODEL_TOILET_SINK := "res://assets/models/prison_toilet_sink.glb"
 const MODEL_WARDROBE := "res://assets/models/prison_wardrobe.glb"
 const MODEL_USER_WARDROBE_BODY := "res://assets/models/user_wardrobe_body.glb"
@@ -36,10 +36,13 @@ const MODEL_LOUVERED_DOOR := "res://assets/models/louvered_utility_door.glb"
 const MODEL_DRAWER_CHEST := "res://assets/models/user_drawer_cabinet_body.glb"
 const MODEL_DRAWER := "res://assets/models/user_drawer.glb"
 const MODEL_LOCKPICK := "res://assets/models/user_lockpick.glb"
+const MODEL_MACHETE := "res://assets/models/antagonist_machete.glb"
 const MODEL_HAUNTED_PORTRAIT := "res://assets/models/haunted_portrait.glb"
 
 var player
 var stalker
+var stalker_machete: Node3D
+var lockpick_spawned: bool = false
 var exit_powered := false
 var archive_access_unlocked := false
 var archive_vault_open := false
@@ -59,6 +62,10 @@ var resume_button: Button
 var retry_button: Button
 var hint_time_left := 0.0
 var world_lights: Array[OmniLight3D] = []
+var jumpscare_layer: CanvasLayer
+var jumpscare_rect: ColorRect
+var sink_water_mesh: Node3D
+var toilet_water_mesh: Node3D
 
 var mat_floor: StandardMaterial3D
 var mat_wall: StandardMaterial3D
@@ -83,7 +90,7 @@ func _ready() -> void:
 	_spawn_stalker()
 	_build_hud()
 	_update_objective()
-	_show_hint("Найди отмычку в одном из шести ящиков. Вскрой дверь через скважину.", 6.0)
+	_show_hint("Найди отмычку в одном из четырёх ящиков. Вскрой дверь через скважину.", 6.0)
 
 func _create_materials() -> void:
 	mat_floor = _material(Color("#202a26"), 0.95)
@@ -123,12 +130,16 @@ func _build_environment() -> void:
 	world_environment.environment = environment
 	add_child(world_environment)
 
+	# Keep a very subtle room fill: without the flashlight the room remains visible,
+	# while the flashlight still provides the main beam and stronger contrast.
 	var sun := DirectionalLight3D.new()
-	sun.rotation = Vector3(deg_to_rad(-58), deg_to_rad(-28), 0)
+	sun.name = "SubtleAmbientFill"
+	sun.rotation = Vector3(deg_to_rad(-58), deg_to_rad(-28), 0.0)
 	sun.light_color = Color("#68736a")
 	sun.light_energy = 0.015
 	sun.shadow_enabled = false
 	add_child(sun)
+
 
 
 func _build_level() -> void:
@@ -139,19 +150,20 @@ func _build_level() -> void:
 func _build_prison_cell() -> void:
 	_add_static_box("CellFloor", Vector3(0.0, -0.2, 0.0), Vector3(10.0, 0.4, 9.0), mat_floor)
 	_add_static_box("CellCeiling", Vector3(0.0, 3.25, 0.0), Vector3(10.0, 0.25, 9.0), mat_ceiling)
-	_add_collision_only("CellWestWall", Vector3(-5.0, 1.5, 0.0), Vector3(0.25, 3.0, 9.0))
-	_add_collision_only("CellEastWall", Vector3(5.0, 1.5, 0.0), Vector3(0.25, 3.0, 9.0))
-	_add_collision_only("CellSouthWall", Vector3(0.0, 1.5, 4.5), Vector3(10.0, 3.0, 0.25))
-	_add_collision_only("CellNorthWallLeft", Vector3(-3.0, 1.5, -4.5), Vector3(4.0, 3.0, 0.25))
-	_add_collision_only("CellNorthWallRight", Vector3(3.0, 1.5, -4.5), Vector3(4.0, 3.0, 0.25))
-	_add_collision_only("CellDoorLintel", Vector3(0.0, 2.8, -4.5), Vector3(2.0, 0.4, 0.25))
+	# Walls overlap the ceiling slab by 12.5 cm; no light slit remains at the seams.
+	_add_collision_only("CellWestWall", Vector3(-5.0, 1.625, 0.0), Vector3(0.25, 3.25, 9.0))
+	_add_collision_only("CellEastWall", Vector3(5.0, 1.625, 0.0), Vector3(0.25, 3.25, 9.0))
+	_add_collision_only("CellSouthWall", Vector3(0.0, 1.625, 4.5), Vector3(10.0, 3.25, 0.25))
+	_add_collision_only("CellNorthWallLeft", Vector3(-3.0, 1.625, -4.5), Vector3(4.0, 3.25, 0.25))
+	_add_collision_only("CellNorthWallRight", Vector3(3.0, 1.625, -4.5), Vector3(4.0, 3.25, 0.25))
+	_add_collision_only("CellDoorLintel", Vector3(0.0, 2.90, -4.5), Vector3(2.0, 0.70, 0.25))
 	_add_collision_only("CellDoorJambLeft", Vector3(-0.88, 1.4, -4.5), Vector3(0.24, 2.8, 0.25))
 	_add_collision_only("CellDoorJambRight", Vector3(0.88, 1.4, -4.5), Vector3(0.24, 2.8, 0.25))
 	_create_imported_cell_walls()
 	_create_cell_lockpick_door()
 
 	# The supplied bed is enlarged non-uniformly to a real adult single-bed footprint.
-	var bed := _add_scaled_visual_model(self, MODEL_BED, Vector3(-4.17, 0.0, -1.60), Vector3(2.05, 0.95, 1.65), Vector3.ZERO, PI * 0.5)
+	var bed := _add_scaled_visual_model(self, MODEL_BED, Vector3(-4.14, 0.0, -1.55), Vector3(2.35, 1.05, 1.90), Vector3.ZERO, PI * 0.5)
 	if bed != null:
 		bed.name = "ImportedCellBed"
 		var bed_bounds := _combined_mesh_bounds(bed, self)
@@ -166,19 +178,46 @@ func _build_prison_cell() -> void:
 		toilet.name = "ToiletVisual"
 		var toilet_bounds := _combined_mesh_bounds(toilet, self)
 		_add_collision_only("ToiletCollisionBody", toilet_bounds.get_center(), toilet_bounds.size + Vector3(0.035, 0.025, 0.035))
+		_create_toilet_water(toilet)
+		var toilet_interaction := _create_interactable("toilet", Vector3(4.25, 0.35, -3.15), Vector3(0.58, 0.72, 0.70), "Туалет")
+		toilet_interaction.name = "ToiletInteraction"
+		toilet_interaction.rotation.y = -PI * 0.5
+		toilet_interaction.set("game_manager", self)
+		toilet_interaction.set("device_water_mesh", toilet_water_mesh)
+		var toilet_audio := AudioStreamPlayer3D.new()
+		toilet_audio.name = "ToiletFlushAudio"
+		toilet_audio.stream = load("res://assets/sounds/toilet_flush.wav") as AudioStream
+		toilet_audio.volume_db = -4.0
+		toilet_audio.max_distance = 13.0
+		toilet_interaction.add_child(toilet_audio)
+		toilet_interaction.set("device_audio_player", toilet_audio)
 	var sink := _add_scaled_visual_model(self, MODEL_SINK, Vector3(4.35, 0.0, -1.65), Vector3(1.05, 1.0, 1.0), Vector3.ZERO, -PI * 0.5)
 	if sink != null:
 		sink.name = "SinkVisual"
 		var sink_bounds := _combined_mesh_bounds(sink, self)
 		_add_collision_only("SinkCollisionBody", sink_bounds.get_center(), sink_bounds.size + Vector3(0.035, 0.025, 0.035))
+		_create_sink_water(sink)
+		var sink_interaction := _create_interactable("sink", Vector3(4.35, 0.48, -1.65), Vector3(0.72, 0.85, 0.76), "Раковина")
+		sink_interaction.name = "SinkInteraction"
+		sink_interaction.rotation.y = -PI * 0.5
+		sink_interaction.set("game_manager", self)
+		sink_interaction.set("device_water_mesh", sink_water_mesh)
+		var sink_audio := AudioStreamPlayer3D.new()
+		sink_audio.name = "RunningWaterAudio"
+		var sink_stream := load("res://assets/sounds/dirty_water_flow.wav") as AudioStreamWAV
+		if sink_stream != null:
+			sink_stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			sink_audio.stream = sink_stream
+		sink_audio.volume_db = -9.0
+		sink_audio.max_distance = 11.0
+		sink_interaction.add_child(sink_audio)
+		sink_interaction.set("device_audio_player", sink_audio)
 
 	_create_prison_wardrobe(Vector3(4.34, 0.0, 0.55))
 	_create_prison_drawers(Vector3(-4.45, 0.0, 2.65))
 	_add_blood_decal("CellBloodDecal", Vector3(-1.0, 0.012, 2.15), Vector2(1.15, 1.0))
 	_add_visual_model(self, MODEL_HAUNTED_PORTRAIT, Vector3(4.79, 1.75, 0.15), 1.0, Vector3.ZERO, -PI * 0.5)
-	_add_wall_light(Vector3(-4.72, 2.65, -2.5), 0.045)
-	_add_wall_light(Vector3(4.72, 2.65, 2.6), 0.035)
-	_create_cell_ceiling_light()
+	# No wall/ceiling fixtures or decorative lamps; only the subtle ambient fill and player flashlight remain.
 	_create_cell_patrol_markers()
 func _create_imported_cell_walls() -> void:
 	# Exactly one barred window: the imported prison wall segment is used only opposite the entrance.
@@ -186,19 +225,78 @@ func _create_imported_cell_walls() -> void:
 	if barred_window_wall != null:
 		barred_window_wall.name = "CellWindowWallOppositeDoor"
 		barred_window_wall.add_to_group("single_barred_window_wall")
+		# Match the neighbouring plaster panels exactly; only the bars, metal trim and glass
+		# keep their imported materials. A flat tint made this whole wall look different.
+		var plaster_material := _make_plaster_material("plaster_color.jpg")
+		var window_meshes: Array[Node] = barred_window_wall.find_children("*", "MeshInstance3D", true, false)
+		if barred_window_wall is MeshInstance3D:
+			window_meshes.append(barred_window_wall)
+		for window_mesh in window_meshes:
+			var mesh_instance := window_mesh as MeshInstance3D
+			if mesh_instance.mesh == null:
+				continue
+			for surface_index in range(mini(3, mesh_instance.mesh.get_surface_count())):
+				mesh_instance.set_surface_override_material(surface_index, plaster_material)
 
 	# The other visible wall sections use externally sourced ambientCG plaster/concrete maps.
 	for wall_name in ["CellWestPlaster", "CellEastPlaster"]:
 		var x := -4.84 if wall_name == "CellWestPlaster" else 4.84
-		_add_textured_wall_panel(wall_name, Vector3(x, 1.5, 0.0), Vector3(0.22, 3.0, 9.0), "plaster_color.jpg")
+		_add_textured_wall_panel(wall_name, Vector3(x, 1.625, 0.0), Vector3(0.22, 3.25, 9.0), "plaster_color.jpg")
 
-	_add_textured_wall_panel("CellSouthPlasterLeft", Vector3(-3.25, 1.5, 4.36), Vector3(3.5, 3.0, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellSouthPlasterRight", Vector3(3.25, 1.5, 4.36), Vector3(3.5, 3.0, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellSouthPlasterLeft", Vector3(-3.25, 1.625, 4.36), Vector3(3.5, 3.25, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellSouthPlasterRight", Vector3(3.25, 1.625, 4.36), Vector3(3.5, 3.25, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellWindowWallTopFiller", Vector3(0.0, 3.125, 4.36), Vector3(10.0, 0.25, 0.25), "plaster_color.jpg")
 
-	# Both panels meet the imported door-frame outer edges; there is no visible slit around the frame.
-	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.83, 1.5, -4.36), Vector3(4.34, 3.0, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellNorthPlasterRight", Vector3(2.83, 1.5, -4.36), Vector3(4.34, 3.0, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellNorthDoorLintelVisual", Vector3(0.0, 2.66, -4.36), Vector3(1.44, 0.68, 0.25), "concrete_color.jpg")
+	# Preserve the original wall plane and doorway dimensions. End the plaster
+	# exactly at the physical left jamb. The previous panel
+	# extended 10 cm into the opening and buried the wall-side hinge leaf.
+	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.88, 1.625, -4.36), Vector3(4.24, 3.25, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthPlasterRight", Vector3(2.83, 1.625, -4.36), Vector3(4.34, 3.25, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthDoorLintelVisual", Vector3(0.0, 2.90, -4.36), Vector3(1.44, 0.70, 0.25), "plaster_color.jpg")
+	# Three metal mounting leaves bridge the wall edge to the original hinge plates.
+	# They sit flush on the outside wall face; no plaster block occupies the hinge gap.
+	_create_cell_hinge_wall_mounts()
+
+func _create_cell_hinge_wall_mounts() -> void:
+	var plate_material := StandardMaterial3D.new()
+	plate_material.albedo_color = Color("#51483d")
+	plate_material.metallic = 0.58
+	plate_material.roughness = 0.78
+	var screw_material := StandardMaterial3D.new()
+	screw_material.albedo_color = Color("#292823")
+	screw_material.metallic = 0.72
+	screw_material.roughness = 0.64
+	var hinge_heights: Array[float] = [0.38, 1.27, 2.16]
+	for index in range(hinge_heights.size()):
+		var plate := MeshInstance3D.new()
+		plate.name = "CellWallHingeMount%d" % (index + 1)
+		var plate_mesh := BoxMesh.new()
+		plate_mesh.size = Vector3(0.12, 0.245, 0.02)
+		plate.mesh = plate_mesh
+		plate.position = Vector3(0.66, hinge_heights[index], -4.495)
+		plate.material_override = plate_material
+		add_child(plate)
+		for screw_y_offset in [-0.078, 0.078]:
+			var screw := MeshInstance3D.new()
+			screw.name = "CellWallHingeMountScrew%d_%s" % [index + 1, "Upper" if screw_y_offset > 0.0 else "Lower"]
+			var screw_mesh := CylinderMesh.new()
+			screw_mesh.top_radius = 0.010
+			screw_mesh.bottom_radius = 0.010
+			screw_mesh.height = 0.008
+			screw.mesh = screw_mesh
+			screw.rotation.x = PI * 0.5
+			screw.position = Vector3(0.66, hinge_heights[index] + screw_y_offset, -4.51)
+			screw.material_override = screw_material
+			add_child(screw)
+
+func _make_plaster_material(texture_name: String) -> StandardMaterial3D:
+	var wall_material := StandardMaterial3D.new()
+	wall_material.albedo_texture = load("res://assets/textures/%s" % texture_name) as Texture2D
+	wall_material.albedo_color = Color("#514a40")
+	wall_material.roughness = 0.98
+	wall_material.uv1_triplanar = true
+	wall_material.uv1_scale = Vector3(0.42, 0.42, 0.42)
+	return wall_material
 
 func _add_textured_wall_panel(panel_name: String, panel_position: Vector3, panel_size: Vector3, texture_name: String) -> void:
 	var wall_mesh := MeshInstance3D.new()
@@ -207,20 +305,18 @@ func _add_textured_wall_panel(panel_name: String, panel_position: Vector3, panel
 	box_mesh.size = panel_size
 	wall_mesh.mesh = box_mesh
 	wall_mesh.position = panel_position
-	var wall_material := StandardMaterial3D.new()
-	wall_material.albedo_texture = load("res://assets/textures/%s" % texture_name) as Texture2D
-	wall_material.albedo_color = Color("#514a40")
-	wall_material.roughness = 0.98
-	wall_material.uv1_triplanar = true
-	wall_material.uv1_scale = Vector3(1.1, 1.1, 1.1)
-	wall_mesh.material_override = wall_material
+	wall_mesh.material_override = _make_plaster_material(texture_name)
 	add_child(wall_mesh)
 
 
 func _create_cell_lockpick_door() -> void:
+	# The supplied user door is a standalone leaf using the earlier accepted transform;
+	# the handle/keyhole remain on the right, and no wall or frame is imported.
+	var door_width := 1.436
+	var door_height := 2.55
 	var body := AnimatableBody3D.new()
 	body.name = "PrisonCellDoor"
-	body.position = Vector3(-0.72, 0.0, -4.5)
+	body.position = Vector3(-door_width * 0.5, 0.0, -4.5)
 	body.collision_layer = 1
 	body.collision_mask = 1
 	body.sync_to_physics = true
@@ -230,25 +326,30 @@ func _create_cell_lockpick_door() -> void:
 	var packed_door := load(MODEL_CELL_DOOR) as PackedScene
 	var imported_door := packed_door.instantiate() as Node3D if packed_door != null else null
 	if imported_door != null:
-		imported_door.scale = Vector3(1.25, 1.12, 1.25)
-		imported_door.position = Vector3(0.72, 0.0, 0.0)
+		imported_door.name = "UserPrisonDoorLeaf"
+		# Restore the earlier 0.1.30 door transform: positive scale, original
+		# imported material orientation, and the original left-side hinge pivot.
+		imported_door.scale = Vector3(2.55, 2.40, 2.55)
+		imported_door.position = Vector3(door_width * 0.5, 0.0, 0.0)
+		_apply_double_sided_surfaces(imported_door)
 		body.add_child(imported_door)
+	else:
+		push_error("The prison door model could not be loaded: " + MODEL_CELL_DOOR)
 
 	var blocker := CollisionShape3D.new()
+	blocker.name = "PrisonDoorSolidCollision"
 	var blocker_shape := BoxShape3D.new()
-	blocker_shape.size = Vector3(1.42, 2.62, 0.28)
+	blocker_shape.size = Vector3(door_width, door_height, 0.22)
 	blocker.shape = blocker_shape
-	blocker.position = Vector3(0.72, 1.31, 0.0)
+	blocker.position = Vector3(door_width * 0.5, door_height * 0.5, 0.0)
 	body.add_child(blocker)
 
-	# The keyhole and the broad door panel are separate targets. Aim at the keyhole for picking;
-	# aim anywhere else on the leaf to get the locked-door prompt and rattle interaction.
 	var door_area := Area3D.new()
 	door_area.set_script(INTERACTABLE_SCRIPT)
 	door_area.name = "PrisonDoorInteraction"
 	door_area.add_to_group("stalker_door")
 	door_area.set_meta("door_title", "Тюремная дверь")
-	door_area.position = Vector3(0.72, 1.30, 0.18)
+	door_area.position = Vector3(door_width * 0.5, door_height * 0.5, 0.115)
 	door_area.collision_layer = 2
 	door_area.collision_mask = 0
 	door_area.set("kind", "door")
@@ -260,15 +361,19 @@ func _create_cell_lockpick_door() -> void:
 	door_area.set("game_manager", self)
 	body.add_child(door_area)
 	var door_target := CollisionShape3D.new()
-	var door_target_box := BoxShape3D.new()
-	door_target_box.size = Vector3(1.34, 2.36, 0.15)
-	door_target.shape = door_target_box
+	# A vertical cylinder is invariant to the door's Y rotation. The target therefore
+	# remains selectable from the front, side and after the leaf has swung open.
+	var door_target_volume := CylinderShape3D.new()
+	door_target_volume.radius = door_width * 0.56
+	door_target_volume.height = door_height * 0.96
+	door_target.shape = door_target_volume
 	door_area.add_child(door_target)
 
+	# The exact small target is placed on the right-hand handle/keyhole side.
 	var keyhole_area := Area3D.new()
 	keyhole_area.set_script(INTERACTABLE_SCRIPT)
 	keyhole_area.name = "ExactKeyholeInteraction"
-	keyhole_area.position = Vector3(1.05, 1.15, 0.24)
+	keyhole_area.position = Vector3(door_width * 0.83, 1.12, 0.15)
 	keyhole_area.collision_layer = 2
 	keyhole_area.collision_mask = 0
 	keyhole_area.set("kind", "lockpick")
@@ -281,12 +386,13 @@ func _create_cell_lockpick_door() -> void:
 	body.add_child(keyhole_area)
 	var keyhole_target := CollisionShape3D.new()
 	var keyhole_box := BoxShape3D.new()
-	keyhole_box.size = Vector3(0.18, 0.24, 0.13)
+	keyhole_box.size = Vector3(0.105, 0.16, 0.055)
 	keyhole_target.shape = keyhole_box
 	keyhole_area.add_child(keyhole_target)
 
 	set_meta("cell_door_area", keyhole_area)
 	set_meta("cell_door_interaction", door_area)
+
 
 func _create_prison_wardrobe(position: Vector3) -> void:
 	var wardrobe_root := Node3D.new()
@@ -303,6 +409,7 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 	var wardrobe_model := packed_wardrobe.instantiate() as Node3D
 	wardrobe_model.name = "UserWardrobeBody"
 	wardrobe_model.scale = Vector3(2.0, 2.05, 2.1)
+	_apply_double_sided_surfaces(wardrobe_model)
 	wardrobe_root.add_child(wardrobe_model)
 
 	# The supplied shell is hollow. Side, back, top and bottom collisions leave the front open.
@@ -347,6 +454,7 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 	door_model.name = "UserWardrobeDoorWithThreeSlits"
 	door_model.scale = door_scale
 	door_model.position.x = door_width * 0.5
+	_apply_double_sided_surfaces(door_model)
 	hinge_body.add_child(door_model)
 	var door_collision := CollisionShape3D.new()
 	var door_box := BoxShape3D.new()
@@ -357,10 +465,24 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 
 	var wardrobe_doors: Array[Node3D] = [hinge_body]
 	var closed_angles: Array[float] = [0.0]
-	var open_angles: Array[float] = [deg_to_rad(-165.0)]
-	var interactable := _create_interactable("wardrobe", wardrobe_root.to_global(Vector3(0.0, door_height * 0.5, door_front_z)), Vector3(door_width + 0.12, door_height * 0.94, 0.22), "Шкаф")
+	var open_angles: Array[float] = [deg_to_rad(-90.0)]
+	# The aim target is a child of the physical door, so it follows the leaf as it swings.
+	# This prevents the empty doorway from being treated as the door.
+	var interactable := Area3D.new()
+	interactable.set_script(INTERACTABLE_SCRIPT)
 	interactable.name = "WardrobeDoorInteraction"
-	interactable.rotation.y = -PI * 0.5
+	interactable.position = Vector3(door_width * 0.5, door_height * 0.5, 0.065)
+	interactable.collision_layer = 2
+	interactable.collision_mask = 0
+	interactable.set("kind", "wardrobe")
+	interactable.set("title", "Шкаф")
+	hinge_body.add_child(interactable)
+	var door_aim_shape := CollisionShape3D.new()
+	var door_aim_box := BoxShape3D.new()
+	# Keep the box tightly over the visible door panel, not the surrounding frame.
+	door_aim_box.size = Vector3(door_width * 0.96, door_height * 0.96, 0.075)
+	door_aim_shape.shape = door_aim_box
+	interactable.add_child(door_aim_shape)
 	interactable.add_to_group("hiding_wardrobe")
 	interactable.set("wardrobe_door", hinge_body)
 	interactable.set("wardrobe_doors", wardrobe_doors)
@@ -403,7 +525,7 @@ func _add_collision_shape(parent: Node3D, position: Vector3, size: Vector3) -> C
 
 func _create_prison_drawers(position: Vector3) -> void:
 	var cabinet := StaticBody3D.new()
-	cabinet.name = "SixRandomizedDrawers"
+	cabinet.name = "FourRandomizedDrawers"
 	cabinet.position = position
 	cabinet.rotation.y = PI * 0.5
 	cabinet.collision_layer = 1
@@ -422,9 +544,10 @@ func _create_prison_drawers(position: Vector3) -> void:
 	var cabinet_visual := packed_cabinet.instantiate() as Node3D
 	cabinet_visual.name = "UserDrawerCabinetBody"
 	cabinet_visual.scale = cabinet_scale
+	_apply_double_sided_surfaces(cabinet_visual)
 	cabinet.add_child(cabinet_visual)
-	# The cabinet is hollow at the front: only the carcass panels are solid, so drawers can slide freely.
-	var side_thickness := 0.07
+	# The carcass stays solid at the sides, back, top and base; drawer fronts remain free.
+	var side_thickness := 0.055
 	_add_collision_shape(cabinet, Vector3(-cabinet_width * 0.5 + side_thickness * 0.5, cabinet_height * 0.5, 0.0), Vector3(side_thickness, cabinet_height, cabinet_depth))
 	_add_collision_shape(cabinet, Vector3(cabinet_width * 0.5 - side_thickness * 0.5, cabinet_height * 0.5, 0.0), Vector3(side_thickness, cabinet_height, cabinet_depth))
 	_add_collision_shape(cabinet, Vector3(0.0, cabinet_height * 0.5, -cabinet_depth * 0.5 + side_thickness * 0.5), Vector3(cabinet_width - side_thickness * 2.0, cabinet_height, side_thickness))
@@ -435,15 +558,20 @@ func _create_prison_drawers(position: Vector3) -> void:
 	if packed_drawer == null:
 		push_error("Missing user-supplied independent drawer model.")
 		return
-	var random_lockpick_drawer := randi_range(0, 5)
-	var drawer_scale := Vector3(1.1, 0.54, 0.44)
+	var drawer_count := 4
+	var reward_rng := RandomNumberGenerator.new()
+	reward_rng.randomize()
+	var lockpick_drawer_index := reward_rng.randi_range(0, drawer_count - 1)
+	# Exactly one drawer is selected per fresh run, independently of opening order.
+	# Slightly widen the four real drawer meshes so the right/left carcass edges are filled.
+	var drawer_scale := Vector3(1.26, 0.68, 0.44)
 	var drawer_height := 0.356 * drawer_scale.y
-	var drawer_step := cabinet_height / 6.0
+	var drawer_step := cabinet_height / float(drawer_count)
 	var drawer_front_z := 0.195 * cabinet_scale.z
 	var drawer_model_front := 0.396 * drawer_scale.z
 	var drawer_closed_z := drawer_front_z - drawer_model_front
 
-	for index in range(6):
+	for index in range(drawer_count):
 		var pivot := AnimatableBody3D.new()
 		pivot.name = "DrawerPhysicsBody%d" % (index + 1)
 		pivot.collision_layer = 1
@@ -455,34 +583,41 @@ func _create_prison_drawers(position: Vector3) -> void:
 		var drawer_model := packed_drawer.instantiate() as Node3D
 		drawer_model.name = "IndependentDrawerModel%d" % (index + 1)
 		drawer_model.scale = drawer_scale
+		_apply_double_sided_surfaces(drawer_model)
+		# The imported mesh origin is 2.5 cm left of its visual centre. Correct that offset.
+		drawer_model.position.x = 0.032
 		pivot.add_child(drawer_model)
 		var drawer_collision := CollisionShape3D.new()
 		drawer_collision.name = "DrawerSolidCollision%d" % (index + 1)
 		var drawer_box := BoxShape3D.new()
-		drawer_box.size = Vector3(0.98, drawer_height, 0.37)
+		drawer_box.size = Vector3(1.105, drawer_height * 0.96, 0.365)
 		drawer_collision.shape = drawer_box
-		drawer_collision.position = Vector3(-0.028, drawer_height * 0.5, -0.012)
+		drawer_collision.position = Vector3(0.0, drawer_height * 0.5, -0.012)
 		pivot.add_child(drawer_collision)
 
 		var area := Area3D.new()
 		area.set_script(INTERACTABLE_SCRIPT)
 		area.name = "DrawerInteraction%d" % (index + 1)
-		area.position = Vector3(0.0, drawer_height * 0.5, drawer_model_front + 0.015)
+		# One 3D target spans the drawer from front to back and left to right.
+		# Its lower edge stays above the tray so it never masks the lockpick inside.
+		area.position = Vector3(0.0, drawer_height * 0.5, -0.012)
 		area.collision_layer = 2
 		area.collision_mask = 0
 		area.set("kind", "drawer")
 		area.set("title", "Ящик %d" % (index + 1))
 		area.set("drawer_visual", pivot)
 		area.set("drawer_closed_position", pivot.position)
-		area.set("drawer_contains_lockpick", index == random_lockpick_drawer)
+		area.set("drawer_contains_lockpick", index == lockpick_drawer_index)
 		area.set("game_manager", self)
 		area.add_to_group("prison_drawer")
 		pivot.add_child(area)
 		var drawer_target := CollisionShape3D.new()
+		drawer_target.name = "FullDrawerReachTarget%d" % (index + 1)
 		var drawer_target_box := BoxShape3D.new()
-		drawer_target_box.size = Vector3(0.96, drawer_height * 0.72, 0.12)
+		drawer_target_box.size = Vector3(1.10, drawer_height * 0.90, 0.38)
 		drawer_target.shape = drawer_target_box
 		area.add_child(drawer_target)
+
 
 func _add_blood_decal(decal_name: String, center: Vector3, decal_size: Vector2) -> void:
 	var texture := load("res://assets/textures/blood_pool_decal.png") as Texture2D
@@ -504,16 +639,46 @@ func _add_blood_decal(decal_name: String, center: Vector3, decal_size: Vector2) 
 	decal.material_override = decal_material
 	add_child(decal)
 
+func _create_sink_water(sink_model: Node3D) -> void:
+	var water := MeshInstance3D.new()
+	water.name = "DirtySinkWater"
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(0.38, 0.26)
+	water.mesh = plane
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#171d17")
+	material.roughness = 0.28
+	material.metallic = 0.06
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	water.material_override = material
+	# The model's basin is near its top surface; the plane sits inside the bowl.
+	water.position = Vector3(0.0, 0.735, 0.035)
+	water.visible = false
+	sink_model.add_child(water)
+	sink_water_mesh = water
+
+func _create_toilet_water(toilet_model: Node3D) -> void:
+	var water := MeshInstance3D.new()
+	water.name = "DirtyToiletWater"
+	var liquid := CylinderMesh.new()
+	liquid.top_radius = 0.145
+	liquid.bottom_radius = 0.145
+	liquid.height = 0.012
+	liquid.radial_segments = 48
+	water.mesh = liquid
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#141a14")
+	material.roughness = 0.22
+	material.metallic = 0.04
+	water.material_override = material
+	# Dark, opaque, stagnant liquid is visible in the bowl before the first flush.
+	water.position = Vector3(0.02, 0.285, 0.17)
+	toilet_model.add_child(water)
+	toilet_water_mesh = water
+
 func _create_cell_ceiling_light() -> void:
-	_add_visual_model(self, MODEL_WALL_LAMP, Vector3(0.0, 2.92, 0.0), 1.25, Vector3.ZERO, PI)
-	var light := OmniLight3D.new()
-	light.position = Vector3(0.0, 2.78, 0.0)
-	light.light_color = Color("#8e856c")
-	light.light_energy = 0.24
-	light.omni_range = 4.4
-	light.shadow_enabled = true
-	add_child(light)
-	world_lights.append(light)
+	# Intentionally empty: the player's flashlight is the only light source.
+	return
 
 
 func _create_cell_patrol_markers() -> void:
@@ -535,16 +700,18 @@ func _build_materials_from_textures() -> void:
 	if wall_tex != null:
 		mat_wall.albedo_texture = wall_tex
 		mat_wall.albedo_color = Color(0.66, 0.70, 0.64)
-		mat_wall.normal_texture = wall_normal
-		mat_wall.normal_enabled = wall_normal != null
+		# Keep plaster albedo detail, but disable the high-frequency normal map:
+		# it creates crawling/ripple artifacts across broad wall surfaces.
+		mat_wall.normal_texture = null
+		mat_wall.normal_enabled = false
 		mat_wall.uv1_triplanar = true
-		mat_wall.uv1_scale = Vector3(0.72, 0.72, 0.72)
+		mat_wall.uv1_scale = Vector3(0.42, 0.42, 0.42)
 		mat_ceiling.albedo_texture = wall_tex
 		mat_ceiling.albedo_color = Color(0.34, 0.39, 0.35)
-		mat_ceiling.normal_texture = wall_normal
-		mat_ceiling.normal_enabled = wall_normal != null
+		mat_ceiling.normal_texture = null
+		mat_ceiling.normal_enabled = false
 		mat_ceiling.uv1_triplanar = true
-		mat_ceiling.uv1_scale = Vector3(0.9, 0.9, 0.9)
+		mat_ceiling.uv1_scale = Vector3(0.42, 0.42, 0.42)
 	var cell_floor_tex := load("res://assets/textures/cell_floor_color.jpg") as Texture2D
 	var cell_floor_normal := load("res://assets/textures/cell_floor_normal.jpg") as Texture2D
 	if cell_floor_tex != null:
@@ -750,6 +917,21 @@ func _combined_mesh_bounds(model_root: Node3D, relative_to: Node3D) -> AABB:
 			combined = combined.merge(transformed_bounds)
 	return combined
 
+func _apply_double_sided_surfaces(model: Node3D) -> void:
+	var meshes: Array[Node] = model.find_children("*", "MeshInstance3D", true, false)
+	if model is MeshInstance3D:
+		meshes.append(model)
+	for mesh_node in meshes:
+		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		for surface_index in range(mesh_instance.mesh.get_surface_count()):
+			var source_material := mesh_instance.get_active_material(surface_index)
+			if source_material is BaseMaterial3D:
+				var two_sided := (source_material as BaseMaterial3D).duplicate() as BaseMaterial3D
+				two_sided.cull_mode = BaseMaterial3D.CULL_DISABLED
+				mesh_instance.set_surface_override_material(surface_index, two_sided)
+
 func _add_visual_model(parent: Node3D, model_path: String, position: Vector3, model_scale: float, model_center: Vector3, rotation_y: float = 0.0) -> Node3D:
 	var packed_scene := load(model_path) as PackedScene
 	if packed_scene == null:
@@ -761,6 +943,8 @@ func _add_visual_model(parent: Node3D, model_path: String, position: Vector3, mo
 	var center_offset: Vector3 = (Vector3(model_center.x, model_center.y, model_center.z) * model_scale).rotated(Vector3.UP, rotation_y)
 	model.position = position - center_offset
 	model.rotation.y = rotation_y
+	if model_path.begins_with("res://assets/models/user_"):
+		_apply_double_sided_surfaces(model)
 	parent.add_child(model)
 	return model
 
@@ -776,16 +960,51 @@ func _add_scaled_visual_model(parent: Node3D, model_path: String, position: Vect
 	var center_offset := Vector3(model_center.x * model_scale.x, model_center.y * model_scale.y, model_center.z * model_scale.z).rotated(Vector3.UP, rotation_y)
 	model.position = position - center_offset
 	model.rotation.y = rotation_y
+	if model_path.begins_with("res://assets/models/user_"):
+		_apply_double_sided_surfaces(model)
 	parent.add_child(model)
 	return model
 
 func _spawn_collectibles_after_physics() -> void:
 	await get_tree().physics_frame
-	# The only collectible in this slice is spawned when its randomized drawer opens.
+	# The single lockpick is created when the randomly selected drawer is opened.
 	pass
 
-func spawn_lockpick(drawer_position: Vector3) -> void:
-	_create_item(to_local(drawer_position + Vector3(0.24, 0.08, 0.0)), "lockpick", "Отмычка", Color("#bca06b"))
+func spawn_lockpick(drawer_interaction: Area3D) -> void:
+	if lockpick_spawned or not is_instance_valid(drawer_interaction):
+		return
+	var drawer_pivot := drawer_interaction.get("drawer_visual") as Node3D
+	if not is_instance_valid(drawer_pivot):
+		return
+	var item_area := Area3D.new()
+	item_area.name = "LockpickRestingInsideDrawer"
+	item_area.set_script(INTERACTABLE_SCRIPT)
+	item_area.collision_layer = 2
+	item_area.collision_mask = 0
+	item_area.set("kind", "item")
+	item_area.set("item_id", "lockpick")
+	item_area.set("title", "Отмычка")
+	item_area.set("game_manager", self)
+	item_area.add_to_group("world_item")
+	# Keep it on the tray and enlarge it: the former 11 cm model sat almost
+	# flush with the tray floor and was difficult to see in the dark cell.
+	item_area.position = Vector3(0.0, 0.065, 0.045)
+	drawer_pivot.add_child(item_area)
+	var item_shape := CollisionShape3D.new()
+	var item_box := BoxShape3D.new()
+	item_box.size = Vector3(0.40, 0.045, 0.22)
+	item_shape.shape = item_box
+	item_area.add_child(item_shape)
+	_add_visual_model(item_area, MODEL_LOCKPICK, Vector3.ZERO, 0.38, Vector3(-0.2045, 0.081, 0.0), deg_to_rad(4.0))
+	var pick_light := OmniLight3D.new()
+	pick_light.name = "LockpickSubtleHighlight"
+	pick_light.light_color = Color("#d9b978")
+	pick_light.light_energy = 0.48
+	pick_light.omni_range = 0.72
+	pick_light.shadow_enabled = false
+	pick_light.position = Vector3(0.0, 0.025, 0.0)
+	item_area.add_child(pick_light)
+	lockpick_spawned = true
 
 func _create_door(position: Vector3, size: Vector3, kind: String, required_item: String, door_title: String) -> void:
 	var spans_z: bool = size.z > size.x
@@ -968,6 +1187,7 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	body.can_sleep = true
 	body.contact_monitor = true
 	body.max_contacts_reported = 4
+	body.body_entered.connect(_on_dropped_item_impact.bind(body))
 	if player != null and is_instance_valid(player):
 		body.add_collision_exception_with(player)
 	if stalker != null and is_instance_valid(stalker):
@@ -1009,6 +1229,12 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	body.angular_velocity = Vector3.ZERO
 	area.monitoring = true
 	area.collision_layer = 2
+
+func _on_dropped_item_impact(_surface: Node, dropped_body: RigidBody3D) -> void:
+	if not is_instance_valid(dropped_body) or bool(dropped_body.get_meta("impact_noise_emitted", false)):
+		return
+	dropped_body.set_meta("impact_noise_emitted", true)
+	emit_world_noise(dropped_body.global_position, 8.0)
 
 func _resolve_item_surface_position(requested_position: Vector3, item_height: float) -> Vector3:
 	var world := get_world_3d()
@@ -1118,7 +1344,7 @@ func _spawn_stalker() -> void:
 	stalker = CharacterBody3D.new()
 	stalker.name = "TheCaretaker"
 	stalker.set_script(STALKER_SCRIPT)
-	stalker.position = Vector3(0.0, 0.02, -1.6)
+	stalker.position = Vector3(0.0, 0.0, -1.6)
 	stalker.set("patrol_points", [Vector3(-1.0, 0.0, -1.1), Vector3(1.0, 0.0, -1.1), Vector3(0.0, 0.0, 1.2)])
 	add_child(stalker)
 	stalker.set("target", player)
@@ -1138,7 +1364,48 @@ func _spawn_stalker() -> void:
 	if stalker_model == null:
 		push_error("Could not load the user-supplied animated antagonist model: " + MODEL_STALKER)
 		return
+	stalker_model.position.y = -0.025
 	stalker.call("set_visual_model", stalker_model)
+	_attach_machete_to_stalker(stalker_model)
+
+func _attach_machete_to_stalker(model: Node3D) -> void:
+	var skeleton_nodes := model.find_children("*", "Skeleton3D", true, false)
+	if skeleton_nodes.is_empty():
+		push_error("The antagonist's generated rig has no Skeleton3D for the machete attachment.")
+		return
+	var skeleton := skeleton_nodes[0] as Skeleton3D
+	if skeleton.find_bone("RightHand") < 0:
+		push_error("The antagonist rig is missing its RightHand bone.")
+		return
+	var attachment := BoneAttachment3D.new()
+	attachment.name = "AntagonistMacheteAttachment"
+	attachment.bone_name = "RightHand"
+	attachment.bone_idx = skeleton.find_bone("RightHand")
+	skeleton.add_child(attachment)
+	var machete_scene := load(MODEL_MACHETE) as PackedScene
+	if machete_scene == null:
+		push_error("The user's machete model is missing: " + MODEL_MACHETE)
+		return
+	var machete := machete_scene.instantiate() as Node3D
+	machete.name = "AntagonistMachete"
+	# The source mesh's grip is centred near (-0.40, 0.09, 0.0); +X points
+	# from the grip into the blade. Seat that grip point in the palm, accounting
+	# for both the machete's own scale and the antagonist model's 1.60 scale.
+	# The source model faces +Z; after the model's 180-degree correction, local -Z
+	# on this attachment points toward the player.
+	var machete_scale := 0.32
+	var grip_center := Vector3(-0.40, 0.092, 0.0)
+	# Keep the grip at the actual right-palm height. The prior offset lowered
+	# the whole weapon by roughly 14 cm, making it appear beside the legs.
+	var palm_position := Vector3(0.0, 0.11, 0.02)
+	var weapon_axis := Vector3(0.0, 0.88, 0.475).normalized()
+	var weapon_rotation := Quaternion(Vector3.RIGHT, weapon_axis)
+	machete.scale = Vector3.ONE * machete_scale
+	machete.quaternion = weapon_rotation
+	machete.position = palm_position - weapon_rotation * (grip_center * machete_scale)
+	_apply_double_sided_surfaces(machete)
+	attachment.add_child(machete)
+	stalker_machete = machete
 
 
 func _build_hud() -> void:
@@ -1233,6 +1500,16 @@ func _build_hud() -> void:
 	controls.text = "WASD — движение   Shift — бег   Ctrl — присесть   X — фонарь   F — спектатор   E — шкаф / ящики   ПКМ удерживать на скважине — отмычка   Esc — пауза"
 
 	_build_overlay(layer)
+	jumpscare_layer = CanvasLayer.new()
+	jumpscare_layer.layer = 20
+	jumpscare_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(jumpscare_layer)
+	jumpscare_rect = ColorRect.new()
+	jumpscare_rect.name = "MacheteJumpscareFade"
+	jumpscare_rect.color = Color(0.0, 0.0, 0.0, 0.0)
+	jumpscare_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	jumpscare_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	jumpscare_layer.add_child(jumpscare_rect)
 
 func _hud_label(parent: Control, pos: Vector2, dimensions: Vector2, font_size: int, color: Color) -> Label:
 	var label := Label.new()
@@ -1367,6 +1644,76 @@ func restore_power() -> void:
 func complete_escape() -> void:
 	_show_end_screen(true)
 
+func emit_world_noise(noise_position: Vector3, hearing_radius: float) -> void:
+	if is_instance_valid(stalker) and stalker.has_method("hear_noise"):
+		stalker.hear_noise(noise_position, hearing_radius)
+
+func begin_jumpscare(caught_player: Node) -> void:
+	if not is_instance_valid(caught_player):
+		return
+	var player_3d: Node3D = caught_player as Node3D
+	if player_3d == null:
+		return
+	var attacker_3d: Node3D = stalker as Node3D
+	if is_instance_valid(attacker_3d):
+		var to_attacker: Vector3 = attacker_3d.global_position - player_3d.global_position
+		to_attacker.y = 0.0
+		if to_attacker.length_squared() < 0.001:
+			to_attacker = -player_3d.global_transform.basis.z
+		to_attacker = to_attacker.normalized()
+		var target_yaw := atan2(-to_attacker.x, -to_attacker.z)
+		var turn := create_tween()
+		turn.set_trans(Tween.TRANS_SINE)
+		turn.set_ease(Tween.EASE_OUT)
+		turn.tween_property(player_3d, "rotation:y", target_yaw, 0.14)
+
+		# Set up a face-to-face lunge without tilting the whole character.
+		var front_position: Vector3 = player_3d.global_position + to_attacker * 0.92
+		front_position.y = attacker_3d.global_position.y
+		attacker_3d.global_position = front_position
+		var lunge_position: Vector3 = player_3d.global_position + to_attacker * 0.48
+		lunge_position.y = attacker_3d.global_position.y
+		var lunge := create_tween()
+		lunge.set_trans(Tween.TRANS_QUINT)
+		lunge.set_ease(Tween.EASE_IN)
+		lunge.tween_property(attacker_3d, "global_position", lunge_position, 0.30)
+		var to_player: Vector3 = player_3d.global_position - attacker_3d.global_position
+		to_player.y = 0.0
+		if to_player.length_squared() > 0.001:
+			var attacker_yaw := atan2(-to_player.x, -to_player.z)
+			attacker_3d.global_rotation = Vector3(0.0, attacker_yaw, 0.0)
+
+	# Animate the actual held machete as a clear two-stage attack: raise, then strike.
+	# This supplements the imported arm clip so the weapon visibly crosses the frame.
+	if is_instance_valid(stalker_machete):
+		var raised_position := stalker_machete.position + Vector3(0.0, 0.18, -0.02)
+		var raised_rotation := stalker_machete.rotation + Vector3(0.0, 0.0, 0.95)
+		var windup := create_tween()
+		windup.set_trans(Tween.TRANS_CUBIC)
+		windup.set_ease(Tween.EASE_OUT)
+		windup.set_parallel(true)
+		windup.tween_property(stalker_machete, "position", raised_position, 0.24)
+		windup.tween_property(stalker_machete, "rotation", raised_rotation, 0.24)
+		windup.chain()
+		windup.set_parallel(true)
+		windup.set_trans(Tween.TRANS_QUINT)
+		windup.set_ease(Tween.EASE_IN)
+		windup.tween_property(stalker_machete, "position", raised_position + Vector3(0.0, -0.22, 0.30), 0.18)
+		windup.tween_property(stalker_machete, "rotation", raised_rotation + Vector3(0.0, 0.0, -1.85), 0.18)
+	# Keep the attacker visible through the wind-up and strike. The impact and
+	# player fall are triggered by the Stalker's matching strike timer.
+	if is_instance_valid(jumpscare_rect):
+		jumpscare_rect.color = Color(0.0, 0.0, 0.0, 0.0)
+
+func jumpscare_impact() -> void:
+	if not is_instance_valid(jumpscare_rect):
+		return
+	jumpscare_rect.color = Color(0.24, 0.0, 0.0, 0.28)
+	var impact_flash := create_tween()
+	impact_flash.set_trans(Tween.TRANS_SINE)
+	impact_flash.set_ease(Tween.EASE_OUT)
+	impact_flash.tween_property(jumpscare_rect, "color", Color(0.0, 0.0, 0.0, 0.0), 0.20)
+
 func on_player_caught() -> void:
 	if get_tree().paused or overlay.visible:
 		return
@@ -1382,6 +1729,8 @@ func _show_pause() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _show_end_screen(won: bool) -> void:
+	if is_instance_valid(jumpscare_rect):
+		jumpscare_rect.color = Color(0.0, 0.0, 0.0, 0.0)
 	overlay.visible = true
 	overlay_title.text = "ТЫ ВЫБРАЛСЯ" if won else "ТЕБЯ НАШЛИ"
 	overlay_message.text = "Ты покинул комплекс. Это только начало истории." if won else "Смотритель настиг тебя. Попробуй пройти этот участок иначе."

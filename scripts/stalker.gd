@@ -27,6 +27,10 @@ const NAV_OFFSET_X: float = -27.5
 const NAV_OFFSET_Z: float = -10.0
 var door_pause_timer: float = 0.0
 var capture_in_progress: bool = false
+var stationary_elapsed: float = 0.0
+var stationary_check_position: Vector3 = Vector3.ZERO
+var temporary_patrol_destination: Vector3 = Vector3.ZERO
+var temporary_patrol_active: bool = false
 
 func set_visual_model(model: Node3D) -> void:
 	visual_model = model
@@ -48,10 +52,31 @@ func _begin_attack_and_capture() -> void:
 	capture_in_progress = true
 	velocity = Vector3.ZERO
 	_update_visual_animation("attack")
-	# Let the supplied attack clip visibly play before the game-over overlay pauses the tree.
-	await get_tree().create_timer(0.58).timeout
+	_reset_attack_face_pose()
+	if is_instance_valid(game_manager) and game_manager.has_method("begin_jumpscare"):
+		game_manager.begin_jumpscare(target)
+	# Match the Granny-style capture beat: face-to-face close-up, weapon wind-up,
+	# downward strike, then the player's impact/fall. Do not drop the camera early.
+	await get_tree().create_timer(0.64).timeout
+	if is_instance_valid(target) and target.has_method("play_capture_fall"):
+		target.play_capture_fall()
+	if is_instance_valid(game_manager) and game_manager.has_method("jumpscare_impact"):
+		game_manager.jumpscare_impact()
+	await get_tree().create_timer(0.92).timeout
 	if is_instance_valid(game_manager):
 		game_manager.on_player_caught()
+
+func _reset_attack_face_pose() -> void:
+	if not is_instance_valid(visual_model):
+		return
+	var skeleton_nodes: Array[Node] = visual_model.find_children("*", "Skeleton3D", true, false)
+	if skeleton_nodes.is_empty():
+		return
+	var skeleton := skeleton_nodes[0] as Skeleton3D
+	for bone_name in ["Chest", "Neck", "Head"]:
+		var bone_index := skeleton.find_bone(bone_name)
+		if bone_index >= 0:
+			skeleton.reset_bone_pose(bone_index)
 
 func _update_visual_animation(animation_name: String) -> void:
 	if not is_instance_valid(visual_animation_player):
@@ -75,16 +100,26 @@ func _update_visual_animation(animation_name: String) -> void:
 			var imported_key := str(imported_name)
 			if imported_key.to_lower() == candidate.to_lower() or imported_key.to_lower().ends_with("|" + candidate.to_lower()):
 				if current_visual_animation != imported_key:
-					visual_animation_player.play(imported_key, 0.18)
+					var blend_time := 0.0 if animation_name.to_lower() == "attack" else 0.18
+					visual_animation_player.play(imported_key, blend_time)
 					current_visual_animation = imported_key
 				return
 
+func _get_game_state() -> Node:
+	var scene_tree := get_tree()
+	if scene_tree == null:
+		return null
+	return scene_tree.root.get_node_or_null("GameState")
+
 func _ready() -> void:
-	match GameState.difficulty:
+	var game_state_node := _get_game_state()
+	var selected_difficulty := str(game_state_node.get("difficulty")) if game_state_node != null else "normal"
+	match selected_difficulty:
 		"ghost":
-			base_speed = 0.0
+			# Ghost difficulty removes vision/chasing, not patrol movement.
+			base_speed = 2.25
 			vision_distance = 0.0
-			acceleration = 0.0
+			acceleration = 5.0
 		"easy":
 			base_speed = 2.0
 			vision_distance = 7.5
@@ -97,10 +132,14 @@ func _ready() -> void:
 		"extreme":
 			base_speed = 4.0
 			vision_distance = 14.0
-	if GameState.modifiers.get("fast_stalker", false):
+	if game_state_node != null and (game_state_node.get("modifiers") as Dictionary).get("fast_stalker", false):
 		base_speed += 0.8
-	safe_margin = 0.06
+	safe_margin = 0.025
+	floor_snap_length = 0.20
+	floor_max_angle = deg_to_rad(48.0)
+	floor_constant_speed = false
 	max_slides = 8
+	stationary_check_position = global_position
 	call_deferred("_build_navigation_grid")
 
 func hear_noise(noise_position: Vector3, hearing_radius: float) -> void:
@@ -181,7 +220,7 @@ func _nearest_walkable_cell(requested_cell: Vector2i) -> Vector2i:
 	if not navigation_grid.is_point_solid(requested_cell):
 		return requested_cell
 
-	for radius in range(1, 7):
+	for radius in range(1, 13):
 		for x in range(requested_cell.x - radius, requested_cell.x + radius + 1):
 			for z in range(requested_cell.y - radius, requested_cell.y + radius + 1):
 				if abs(x - requested_cell.x) != radius and abs(z - requested_cell.y) != radius:
@@ -198,17 +237,68 @@ func _navigation_destination(goal: Vector3) -> Vector3:
 	var start_cell := _nearest_walkable_cell(_world_to_navigation_cell(global_position))
 	var goal_cell := _nearest_walkable_cell(_world_to_navigation_cell(goal))
 	if navigation_grid.is_point_solid(start_cell) or navigation_grid.is_point_solid(goal_cell):
-		return global_position
+		return _find_chase_detour(goal)
 
 	var path: PackedVector2Array = navigation_grid.get_point_path(start_cell, goal_cell, true)
 	if path.is_empty():
-		return global_position
+		return _find_chase_detour(goal)
 
 	var current_position := Vector2(global_position.x, global_position.z)
 	for path_point in path:
 		if current_position.distance_to(path_point) > 0.42:
 			return Vector3(path_point.x, goal.y, path_point.y)
 	return goal
+
+func _find_chase_detour(goal: Vector3) -> Vector3:
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.38
+	capsule.height = 1.8
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = capsule
+	query.collision_mask = 1
+	query.exclude = [get_rid()]
+	if is_instance_valid(target):
+		query.exclude.append(target.get_rid())
+	var to_goal := goal - global_position
+	to_goal.y = 0.0
+	if to_goal.length_squared() < 0.01:
+		return goal
+	var forward := to_goal.normalized()
+	var best_point := goal
+	var best_score := INF
+	var space_state := get_world_3d().direct_space_state
+	for angle_degrees in [-105.0, -70.0, -35.0, 35.0, 70.0, 105.0]:
+		var candidate_direction := forward.rotated(Vector3.UP, deg_to_rad(angle_degrees))
+		for distance in [0.85, 1.35, 1.85]:
+			var candidate := global_position + candidate_direction * float(distance)
+			query.transform = Transform3D(Basis(), Vector3(candidate.x, 1.0, candidate.z))
+			if not space_state.intersect_shape(query, 1).is_empty():
+				continue
+			var score := candidate.distance_to(goal) + float(distance) * 0.22
+			if score < best_score:
+				best_score = score
+				best_point = candidate
+	return best_point
+
+func _hold_at_locked_door(delta: float) -> bool:
+	for door in get_tree().get_nodes_in_group("stalker_door"):
+		if not is_instance_valid(door) or not door.has_method("can_stalker_open"):
+			continue
+		if bool(door.get("door_open")) or bool(door.call("can_stalker_open")):
+			continue
+		# The interaction Area sits at the centre of the leaf. The parent body origin
+		# is the hinge pivot, so measuring from it made the Stalker stop/turn at a
+		# misleading point and oscillate against the door collision.
+		var to_door := door.global_position - global_position
+		to_door.y = 0.0
+		if to_door.length() <= 1.02:
+			velocity = Vector3.ZERO
+			if not is_on_floor():
+				velocity.y = -gravity * delta
+			move_and_slide()
+			_update_visual_animation("idle")
+			return true
+	return false
 
 func _try_open_nearby_door() -> bool:
 	if door_pause_timer > 0.0:
@@ -223,7 +313,7 @@ func _try_open_nearby_door() -> bool:
 		if horizontal_distance > 1.65:
 			continue
 		# Do not open doors behind the Stalker; it must be moving toward the panel.
-		var to_door: Vector3 = door_position - global_position
+		var to_door := door_position - global_position
 		to_door.y = 0.0
 		var forward := -global_transform.basis.z
 		if to_door.length_squared() > 0.01 and forward.dot(to_door.normalized()) < -0.15:
@@ -236,11 +326,38 @@ func _try_open_nearby_door() -> bool:
 			return true
 	return false
 
+func _find_temporary_patrol_destination() -> bool:
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.36
+	capsule.height = 1.8
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = capsule
+	query.collision_mask = 1
+	query.exclude = [get_rid()]
+	if is_instance_valid(target):
+		query.exclude.append(target.get_rid())
+	var space_state := get_world_3d().direct_space_state
+	for index in range(8):
+		var angle := TAU * float(index) / 8.0 + float(patrol_index) * 0.37
+		var direction := Vector3(cos(angle), 0.0, sin(angle))
+		var clear_path := true
+		for distance in [0.55, 1.10, 1.65, 2.20]:
+			var sample := global_position + direction * float(distance)
+			query.transform = Transform3D(Basis(), Vector3(sample.x, 1.05, sample.z))
+			if not space_state.intersect_shape(query, 1).is_empty():
+				clear_path = false
+				break
+		if clear_path:
+			temporary_patrol_destination = global_position + direction * 2.20
+			temporary_patrol_active = true
+			return true
+	return false
+
 func _physics_process(delta: float) -> void:
 	if capture_in_progress:
 		velocity = Vector3.ZERO
 		return
-	if target == null or (target.has_method("is_spectator") and target.is_spectator()) or base_speed <= 0.0:
+	if target == null or (target.has_method("is_spectator") and target.is_spectator()):
 		velocity = Vector3.ZERO
 		return
 	if door_pause_timer > 0.0:
@@ -251,8 +368,10 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		_update_visual_animation("idle")
 		return
-	var sees_player: bool = not target.is_hidden and _can_see_target()
-	if target.is_hidden and target.hidden_from != null and bool(target.hidden_from.get_meta("entry_was_seen", false)):
+	var game_state_node := _get_game_state()
+	var ghost_mode := game_state_node != null and str(game_state_node.get("difficulty")) == "ghost"
+	var sees_player: bool = not ghost_mode and not target.is_hidden and _can_see_target()
+	if not ghost_mode and target.is_hidden and target.hidden_from != null and bool(target.hidden_from.get_meta("entry_was_seen", false)):
 		var hiding_spot: Node = target.hidden_from
 		var hiding_position: Vector3 = hiding_spot.global_position
 		var to_wardrobe := hiding_position - global_position
@@ -268,6 +387,9 @@ func _physics_process(delta: float) -> void:
 		state = "chase"
 		last_known_position = target.global_position
 		chase_lost_sight_time = CHASE_MEMORY_SECONDS
+	elif ghost_mode:
+		state = "patrol"
+		search_time = 0.0
 	elif state == "chase":
 		chase_lost_sight_time -= delta
 		if target.is_hidden or chase_lost_sight_time <= 0.0:
@@ -276,7 +398,10 @@ func _physics_process(delta: float) -> void:
 
 	var destination := patrol_points[patrol_index]
 	var speed := base_speed * 0.62
-	if state == "chase":
+	if temporary_patrol_active:
+		destination = temporary_patrol_destination
+		speed = maxf(base_speed * 0.55, 1.0)
+	elif state == "chase":
 		destination = target.global_position if sees_player else last_known_position
 		speed = base_speed
 	elif state == "search":
@@ -294,11 +419,14 @@ func _physics_process(delta: float) -> void:
 				velocity.y -= gravity * delta
 			move_and_slide()
 			return
+	if _hold_at_locked_door(delta):
+		return
 
-	navigation_refresh_timer -= delta
-	if navigation_refresh_timer <= 0.0:
-		destination = _navigation_destination(destination)
-		navigation_refresh_timer = 0.22
+	if not temporary_patrol_active:
+		navigation_refresh_timer -= delta
+		if navigation_refresh_timer <= 0.0:
+			destination = _navigation_destination(destination)
+			navigation_refresh_timer = 0.22
 
 	var flat_direction := destination - global_position
 	flat_direction.y = 0.0
@@ -327,8 +455,31 @@ func _physics_process(delta: float) -> void:
 		requested_animation = "sprint" if state == "chase" else "walk"
 	_update_visual_animation(requested_animation)
 
-	if state == "chase" and sees_player and not target.is_hidden and global_position.distance_to(target.global_position) < 1.05:
+	# Capture only when the physical bodies are almost touching, not from arm's length.
+	if state == "chase" and sees_player and not target.is_hidden and global_position.distance_to(target.global_position) < 0.80:
 		_begin_attack_and_capture()
+	var travelled := global_position.distance_to(stationary_check_position)
+	if travelled < 0.025:
+		stationary_elapsed += delta
+	else:
+		stationary_elapsed = 0.0
+		stationary_check_position = global_position
+	if temporary_patrol_active and global_position.distance_to(temporary_patrol_destination) < 0.42:
+		temporary_patrol_active = false
+		patrol_index = (patrol_index + 1) % patrol_points.size()
+		stationary_elapsed = 0.0
+		stationary_check_position = global_position
+	elif stationary_elapsed >= 4.7 and state != "chase":
+		# Never idle at one point for five seconds: search for a clear local route around props/walls.
+		patrol_index = (patrol_index + 1) % patrol_points.size()
+		state = "patrol"
+		search_time = 0.0
+		stationary_elapsed = 0.0
+		stationary_check_position = global_position
+		if not _find_temporary_patrol_destination():
+			# A final nearby waypoint lets normal navigation choose the nearest walkable cell.
+			temporary_patrol_destination = patrol_points[patrol_index]
+			temporary_patrol_active = true
 
 func _can_see_target() -> bool:
 	if target == null or (target.has_method("is_spectator") and target.is_spectator()) or target.is_hidden:

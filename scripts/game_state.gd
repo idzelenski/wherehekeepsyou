@@ -35,7 +35,7 @@ func _ensure_input_actions() -> void:
 		"sprint": KEY_SHIFT,
 		"crouch": KEY_CTRL,
 		"interact": KEY_E,
-		"flashlight": KEY_F,
+		"flashlight": KEY_X,
 		"drop_item": KEY_Q,
 		"pause": KEY_ESCAPE
 	}

@@ -16,6 +16,10 @@ var drawer_visual: Node3D
 var drawer_closed_position := Vector3.ZERO
 var drawer_contains_lockpick := false
 var drawer_reward_revealed := false
+var device_water_mesh: Node3D
+var device_audio_player: AudioStreamPlayer3D
+var toilet_cooldown_until_msec: int = 0
+var device_active := false
 var door_interaction: Area3D
 var wardrobe_door: Node3D
 var wardrobe_doors: Array[Node3D] = []
@@ -53,6 +57,11 @@ func get_prompt(player) -> String:
 			return "ПКМ удерживать — вскрыть точную скважину" if player.has_item("lockpick") else "Нужна отмычка — поищи в ящиках"
 		"drawer":
 			return "E — задвинуть: %s" % title if opened else "E — выдвинуть: %s" % title
+		"sink":
+			return "E — выключить воду" if device_active else "E — включить воду"
+		"toilet":
+			var remaining := maxi(0, int(ceil(float(toilet_cooldown_until_msec - Time.get_ticks_msec()) / 1000.0)))
+			return "Смыв остывает: %d с" % remaining if remaining > 0 else "E — смыть воду"
 		"wardrobe":
 			if player.is_hidden:
 				return "E — открыть дверцу и выйти"
@@ -84,6 +93,10 @@ func interact(player) -> void:
 			_use_door(player)
 		"drawer":
 			_open_drawer(player)
+		"sink":
+			_toggle_sink_water(player)
+		"toilet":
+			_flush_toilet(player)
 		"wardrobe":
 			_toggle_wardrobe(player)
 		"lockpick":
@@ -106,14 +119,50 @@ func _open_drawer(player) -> void:
 		tween.set_trans(Tween.TRANS_CUBIC)
 		tween.set_ease(Tween.EASE_OUT)
 		tween.tween_property(drawer_visual, "position", target_position, 0.32)
+		if game_manager != null and game_manager.has_method("refresh_stalker_navigation"):
+			tween.finished.connect(game_manager.refresh_stalker_navigation)
 	if opened and drawer_contains_lockpick and not drawer_reward_revealed and game_manager != null and game_manager.has_method("spawn_lockpick"):
 		drawer_reward_revealed = true
-		game_manager.spawn_lockpick(global_position)
-		player.show_hint("В ящике что-то блеснуло. Отмычка!")
+		game_manager.spawn_lockpick(self)
+		player.show_hint("Внутри ящика лежит отмычка!")
 	elif opened:
 		player.show_hint("Ящик выдвинут. Нажми E ещё раз, чтобы задвинуть его.")
 	else:
 		player.show_hint("Ящик закрыт.")
+
+func _toggle_sink_water(player) -> void:
+	device_active = not device_active
+	if is_instance_valid(device_water_mesh):
+		device_water_mesh.visible = device_active
+	if is_instance_valid(device_audio_player):
+		if device_active:
+			device_audio_player.play()
+		else:
+			device_audio_player.stop()
+	if game_manager != null and game_manager.has_method("emit_world_noise"):
+		game_manager.emit_world_noise(global_position, 8.5 if device_active else 6.0)
+	player.show_hint("Из крана потекла вода." if device_active else "Вода выключена.")
+
+func _flush_toilet(player) -> void:
+	var now := Time.get_ticks_msec()
+	if now < toilet_cooldown_until_msec:
+		var left := int(ceil(float(toilet_cooldown_until_msec - now) / 1000.0))
+		player.show_hint("Смыв ещё не готов: %d сек." % left)
+		return
+	toilet_cooldown_until_msec = now + 10000
+	if is_instance_valid(device_water_mesh):
+		var swirl := create_tween()
+		swirl.set_parallel(true)
+		swirl.set_trans(Tween.TRANS_CUBIC)
+		swirl.set_ease(Tween.EASE_IN_OUT)
+		swirl.tween_property(device_water_mesh, "rotation:y", device_water_mesh.rotation.y + TAU * 2.0, 1.2)
+		swirl.tween_property(device_water_mesh, "scale", Vector3(0.02, 1.0, 0.02), 0.62)
+		swirl.chain().tween_property(device_water_mesh, "scale", Vector3.ONE, 0.55)
+	if is_instance_valid(device_audio_player):
+		device_audio_player.play()
+	if game_manager != null and game_manager.has_method("emit_world_noise"):
+		game_manager.emit_world_noise(global_position, 10.5)
+	player.show_hint("Грязная вода с шумом ушла в слив.")
 
 func _animate_wardrobe_doors(open: bool, duration: float = 0.34) -> void:
 	var doors_to_animate: Array[Node3D] = wardrobe_doors.duplicate()
@@ -158,9 +207,15 @@ func _toggle_wardrobe(player) -> void:
 		player.show_hint("Шкаф недоступен.")
 		return
 	var local_player_position: Vector3 = wardrobe_body.to_local(player.global_position)
-	# The supplied full-size carcass has a wider, deeper interior than the old placeholder cabinet.
-	if local_player_position.z < -0.18 or local_player_position.z > 0.29 or absf(local_player_position.x) > 0.39:
-		player.show_hint("Сначала полностью зайди внутрь шкафа.")
+	# From outside, E must close the open door instead of demanding that the
+	# player enter the cabinet first. Only a player physically inside may hide.
+	var player_is_inside := local_player_position.z >= -0.18 and local_player_position.z <= 0.29 and absf(local_player_position.x) <= 0.39
+	if not player_is_inside:
+		wardrobe_open = false
+		_animate_wardrobe_doors(false)
+		if player.has_method("set_wardrobe_entry_clearance"):
+			player.set_wardrobe_entry_clearance(self, false)
+		player.show_hint("Дверца шкафа закрыта.")
 		return
 	player.toggle_hiding_spot(self, true)
 	wardrobe_open = false

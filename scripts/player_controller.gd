@@ -30,6 +30,7 @@ var stamina := 100.0
 var gravity := 9.8
 var noise_cooldown := 0.0
 var spectator_mode := false
+var capture_fall_in_progress := false
 const SPECTATOR_SPEED := 8.0
 var lockpick_target: Node = null
 var lockpick_hold_time := 0.0
@@ -58,22 +59,27 @@ func _build_player_body() -> void:
 	camera = Camera3D.new()
 	camera.current = true
 	camera.fov = 76.0
-	camera.far = 35.0
+	camera.far = 30.0
 	head.add_child(camera)
 
 	held_item_anchor = Node3D.new()
 	held_item_anchor.name = "HeldItemAnchor"
-	held_item_anchor.position = Vector3(0.34, -0.29, -0.62)
-	held_item_anchor.rotation = Vector3(deg_to_rad(-8.0), deg_to_rad(-14.0), deg_to_rad(18.0))
+	# Keep held objects comfortably inside the view and away from the near clip plane.
+	held_item_anchor.position = Vector3(0.28, -0.34, -0.82)
+	held_item_anchor.rotation = Vector3(deg_to_rad(-5.0), deg_to_rad(-10.0), deg_to_rad(12.0))
 	held_item_anchor.visible = false
 	camera.add_child(held_item_anchor)
 
 	flashlight = SpotLight3D.new()
+	# Restored flashlight behaviour from the earlier build.
 	flashlight.light_color = Color("#d9e8d9")
-	flashlight.light_energy = 2.0
-	flashlight.spot_range = 15.0
-	flashlight.spot_angle = 38.0
-	flashlight.shadow_enabled = false
+	flashlight.light_energy = 3.2
+	flashlight.spot_range = 13.5
+	flashlight.spot_angle = 42.0
+	flashlight.shadow_enabled = true
+	flashlight.shadow_bias = 0.035
+	flashlight.shadow_normal_bias = 1.0
+	flashlight.shadow_blur = 2.0
 	camera.add_child(flashlight)
 
 	interaction_ray = RayCast3D.new()
@@ -95,7 +101,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					lockpick_progress = 0.0
 					show_hint("Удерживай ПКМ, не отпуская отмычку...")
 				else:
-					show_hint("Нужна отмычка. Проверь шесть ящиков.")
+					show_hint("Нужна отмычка. Проверь четыре ящика.")
 		elif not event.pressed:
 			lockpick_target = null
 			lockpick_hold_time = 0.0
@@ -108,6 +114,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	noise_cooldown = maxf(noise_cooldown - delta, 0.0)
+	# F is only the spectator toggle. It must never be treated as flashlight input.
 	if Input.is_action_just_pressed("spectator"):
 		_toggle_spectator_mode()
 	if spectator_mode:
@@ -234,11 +241,6 @@ func _try_interact() -> void:
 	if target != null and target.has_method("interact"):
 		target.interact(self)
 
-func _toggle_flashlight() -> void:
-	if is_instance_valid(flashlight):
-		flashlight.visible = not flashlight.visible
-
-
 func get_aimed_interactable() -> Object:
 	interaction_ray.force_raycast_update()
 	if not interaction_ray.is_colliding():
@@ -246,6 +248,46 @@ func get_aimed_interactable() -> Object:
 
 	var target: Object = interaction_ray.get_collider()
 	if target != null and target.has_method("get_prompt") and target.has_method("interact"):
+		# A drawer's broad all-sides interaction volume overlaps the item resting
+		# inside it. Recast with every drawer volume excluded so the item remains
+		# independently selectable instead of the drawer stealing the ray hit.
+		if str(target.get("kind")) == "drawer":
+			var item_query := PhysicsRayQueryParameters3D.create(
+				interaction_ray.global_position,
+				interaction_ray.to_global(interaction_ray.target_position),
+				interaction_ray.collision_mask
+			)
+			item_query.collide_with_areas = true
+			item_query.collide_with_bodies = false
+			item_query.hit_from_inside = true
+			var item_exclusions: Array[RID] = [get_rid()]
+			for drawer_node in get_tree().get_nodes_in_group("prison_drawer"):
+				if drawer_node is CollisionObject3D:
+					item_exclusions.append((drawer_node as CollisionObject3D).get_rid())
+			item_query.exclude = item_exclusions
+			var item_hit := get_world_3d().direct_space_state.intersect_ray(item_query)
+			if not item_hit.is_empty():
+				var item_target: Object = item_hit.get("collider")
+				if item_target != null and item_target.has_method("get_prompt") and str(item_target.get("kind")) == "item":
+					target = item_target
+		# The prison door has a wide yaw-invariant aim volume so it is easy to select
+		# after opening. Cast once more through that volume to preserve precise keyhole use.
+		elif str(target.get("kind")) == "door":
+			var query := PhysicsRayQueryParameters3D.create(
+				interaction_ray.global_position,
+				interaction_ray.to_global(interaction_ray.target_position),
+				interaction_ray.collision_mask
+			)
+			query.collide_with_areas = true
+			query.collide_with_bodies = false
+			query.hit_from_inside = true
+			var exclusions: Array[RID] = [get_rid(), target.get_rid()]
+			query.exclude = exclusions
+			var secondary_hit := get_world_3d().direct_space_state.intersect_ray(query)
+			if not secondary_hit.is_empty():
+				var secondary_target: Object = secondary_hit.get("collider")
+				if secondary_target != null and secondary_target.has_method("get_prompt") and str(secondary_target.get("kind")) == "lockpick":
+					target = secondary_target
 		if is_hidden and str(target.get("kind")) != "wardrobe":
 			return null
 		return target
@@ -319,11 +361,39 @@ func _drop_held_item(show_message: bool = true) -> bool:
 	held_item_id = ""
 	held_item_title = ""
 	_animate_held_item_exit()
-	# Throwing an object makes a sound; the Stalker can investigate its landing area.
-	noise_emitted.emit(drop_position, 8.0)
+	# The impact callback emits noise only after the rigid body touches a surface.
 	if show_message:
-		show_hint("Ты выбросил: %s. Смотритель мог услышать." % dropped_title)
+		show_hint("Предмет выброшен: %s." % dropped_title)
 	return true
+
+func play_capture_fall() -> void:
+	if capture_fall_in_progress:
+		return
+	capture_fall_in_progress = true
+	velocity = Vector3.ZERO
+	spectator_mode = false
+	if is_instance_valid(body_collision):
+		body_collision.set_deferred("disabled", true)
+	if is_instance_valid(camera):
+		# A sharp recoil at contact makes the hit readable before the body collapses.
+		var impact := create_tween()
+		impact.set_parallel(true)
+		impact.set_trans(Tween.TRANS_EXPO)
+		impact.set_ease(Tween.EASE_OUT)
+		impact.tween_property(camera, "rotation:x", deg_to_rad(-11.0), 0.075)
+		impact.tween_property(camera, "rotation:z", deg_to_rad(8.0), 0.075)
+		impact.tween_property(camera, "fov", 91.0, 0.075)
+		await get_tree().create_timer(0.075).timeout
+		var fall := create_tween()
+		fall.set_parallel(true)
+		fall.set_trans(Tween.TRANS_QUINT)
+		fall.set_ease(Tween.EASE_IN)
+		fall.tween_property(head, "position:y", 0.48, 0.58)
+		fall.tween_property(camera, "rotation:x", deg_to_rad(30.0), 0.58)
+		fall.tween_property(camera, "rotation:z", 0.0, 0.58)
+		fall.tween_property(camera, "fov", 70.0, 0.58)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	set_physics_process(false)
 
 func _animate_held_item_exit() -> void:
 	if not is_instance_valid(held_item_visual):
@@ -410,7 +480,7 @@ func _refresh_held_item_visual() -> void:
 	elif held_item_id == "archive_file":
 		_attach_held_model("res://assets/models/furniture_books.glb", 2.0, Vector3(0.075, 0.052, -0.04725))
 	elif held_item_id == "lockpick":
-		_attach_held_model("res://assets/models/user_lockpick.glb", 0.18, Vector3(-0.2045, 0.081, 0.0), Vector3(0.0, 0.0, deg_to_rad(-15.0)))
+		_attach_held_model("res://assets/models/user_lockpick.glb", 0.25, Vector3(-0.2045, 0.081, 0.0), Vector3(0.0, 0.0, deg_to_rad(-15.0)))
 	else:
 		var fallback := MeshInstance3D.new()
 		var fallback_mesh := BoxMesh.new()
@@ -449,7 +519,7 @@ func _update_held_item_bob(delta: float) -> void:
 	var is_moving := Vector2(velocity.x, velocity.z).length() > 0.25
 	held_item_bob_time += delta * (7.5 if is_moving else 1.8)
 	var amplitude := 0.012 if is_moving else 0.003
-	held_item_anchor.position.y = -0.29 + sin(held_item_bob_time) * amplitude
+	held_item_anchor.position.y = -0.34 + sin(held_item_bob_time) * amplitude
 
 func show_hint(message: String) -> void:
 	hint_requested.emit(message)
