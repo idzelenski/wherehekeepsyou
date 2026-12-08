@@ -422,8 +422,8 @@ func _physics_process(delta: float) -> void:
 				velocity.y -= gravity * delta
 			move_and_slide()
 			return
-	if _hold_at_locked_door(delta):
-		return
+	# A locked door is a navigation obstacle, not a reason to freeze the Stalker.
+	# Let the pathfinder choose another patrol/chase route instead of idling at the leaf.
 
 	if not temporary_patrol_active:
 		navigation_refresh_timer -= delta
