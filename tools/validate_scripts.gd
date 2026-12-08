@@ -435,7 +435,7 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var restored_flashlight := spot_lights[0] as SpotLight3D
-	if absf(restored_flashlight.light_energy - 2.0) > 0.01 or absf(restored_flashlight.spot_range - 15.0) > 0.01 or absf(restored_flashlight.spot_angle - 38.0) > 0.01 or restored_flashlight.shadow_enabled:
+	if absf(restored_flashlight.light_energy - 3.2) > 0.01 or absf(restored_flashlight.spot_range - 13.5) > 0.01 or absf(restored_flashlight.spot_angle - 42.0) > 0.01 or not restored_flashlight.shadow_enabled:
 		push_error("The earlier flashlight beam settings have not been restored.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -638,7 +638,7 @@ func _run_scene_collision_tests() -> void:
 		return
 	var machete_axis := machete_node.transform.basis.x.normalized()
 	var machete_grip_position := machete_node.position + machete_node.transform.basis * Vector3(-0.40, 0.092, 0.0)
-	if machete_axis.y > -0.90 or machete_axis.z < 0.25 or machete_node.position.length() > 0.40 or machete_grip_position.distance_to(Vector3(0.012, 0.085, 0.045)) > 0.005 or absf(machete_node.scale.x - 0.32) > 0.005:
+	if machete_axis.y > -0.10 or machete_axis.z > -0.75 or machete_node.position.length() > 0.40 or machete_grip_position.distance_to(Vector3(0.012, 0.085, 0.045)) > 0.005 or absf(machete_node.scale.x - 0.32) > 0.005:
 		push_error("Machete grip must sit in the right palm with the blade pointing down and slightly forward.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -843,8 +843,8 @@ func _run_scene_collision_tests() -> void:
 	var toilet_audio := toilet_interaction.get("device_audio_player") as AudioStreamPlayer3D
 	if sink_water == null or sink_water.visible or sink_stream == null or sink_stream.visible or toilet_water == null or not toilet_water.visible or sink_audio == null or sink_audio.stream == null or toilet_audio == null or toilet_audio.stream == null:
 		push_error("Dirty sink/toilet water meshes or their 3D water audio streams are missing.")
-	if not (sink_water.material_override is ShaderMaterial) or not (toilet_water.material_override is ShaderMaterial) or not (sink_stream.material_override is ShaderMaterial):
-		push_error("Murky sink/toilet water and the faucet stream must use the animated water shaders.")
+	if not (sink_water.material_override is StandardMaterial3D) or not (toilet_water.material_override is StandardMaterial3D) or not (sink_stream.material_override is StandardMaterial3D):
+		push_error("Sink/toilet water must use simple opaque murky materials and the faucet stream a simple translucent material.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -1275,10 +1275,9 @@ func _test_interaction_prompts() -> bool:
 	if bool(door.call("can_stalker_open")):
 		push_error("The normal Stalker door action must still respect the player's key lock.")
 		return false
-	if not bool(door.call("force_open_for_stalker")) or not bool(door.get("door_open")) or bool(door.get("already_used")):
-		push_error("The Stalker must be able to force a locked door open without consuming the player's key.")
+	if door.has_method("force_open_for_stalker"):
+		push_error("Locked prison doors must not expose a force-open action to the Stalker.")
 		return false
-	door.set("door_open", false)
 	test_player.items["key"] = true
 	door.set("already_used", true)
 	if not bool(door.call("can_stalker_open")):
