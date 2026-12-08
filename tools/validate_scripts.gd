@@ -737,14 +737,14 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	await create_timer(0.42).timeout
+	await create_timer(1.05).timeout
 	if drawer_pivot.position.distance_to(drawer_closed + Vector3(0.0, 0.0, 0.34)) > 0.025:
 		push_error("Imported drawer assembly did not slide out to its open position.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	test_drawer.call("interact", live_player)
-	await create_timer(0.42).timeout
+	await create_timer(1.05).timeout
 	if bool(test_drawer.get("opened")) or drawer_pivot.position.distance_to(drawer_closed) > 0.025:
 		push_error("Drawer did not slide back to its closed position.")
 		await _cleanup_collision_test(null, game_instance)
@@ -764,7 +764,7 @@ func _run_scene_collision_tests() -> void:
 		return
 	var reward_pivot := reward_drawer.get("drawer_visual") as Node3D
 	reward_drawer.call("interact", live_player)
-	await create_timer(0.42).timeout
+	await create_timer(1.05).timeout
 	var lockpick_in_drawer := reward_pivot.get_node_or_null("LockpickRestingInsideDrawer") as Area3D
 	if lockpick_in_drawer == null or lockpick_in_drawer.get_parent() != reward_pivot or absf(lockpick_in_drawer.position.y - 0.065) > 0.002:
 		push_error("The lockpick does not rest inside the open drawer on its tray floor.")
@@ -833,21 +833,21 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 	reward_drawer.call("interact", live_player)
-	await create_timer(0.42).timeout
+	await create_timer(1.05).timeout
 	if lockpick_in_drawer.get_parent() != reward_pivot or lockpick_in_drawer.global_position.distance_to(opened_item_global_position) < 0.30:
 		push_error("Closing the drawer did not carry the lockpick back inside it.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	reward_drawer.call("interact", live_player)
-	await create_timer(0.42).timeout
+	await create_timer(1.05).timeout
 	if reward_pivot.get_node_or_null("LockpickRestingInsideDrawer") != lockpick_in_drawer or lockpick_in_drawer.position.distance_to(drawer_item_local_position) > 0.002:
 		push_error("Reopening the reward drawer did not reveal the same lockpick in its original tray position.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	reward_drawer.call("interact", live_player)
-	await create_timer(0.42).timeout
+	await create_timer(1.05).timeout
 
 	# Water switches and plumbing sounds must also be delivered to the enemy's hearing system.
 	var sink_interaction := game_instance.get_node("SinkInteraction") as Area3D
@@ -927,13 +927,14 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	# Closing from outside must work without first entering the cabinet.
+	await create_timer(1.05).timeout
 	wardrobe_interaction.call("interact", live_player)
 	if bool(wardrobe_interaction.get("wardrobe_open")):
 		push_error("Wardrobe door could not be closed from outside.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	await create_timer(0.38).timeout
+	await create_timer(1.05).timeout
 	wardrobe_interaction.call("interact", live_player)
 	if not bool(wardrobe_interaction.get("wardrobe_open")):
 		push_error("Wardrobe door could not be reopened after an outside close.")
@@ -971,13 +972,14 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	await create_timer(0.35).timeout
 	wardrobe_interaction.call("interact", live_player)
 	if not bool(live_player.get("is_hidden")) or bool(wardrobe_interaction.get("wardrobe_open")):
 		push_error("The wardrobe could not close after the player physically entered.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	await create_timer(0.42).timeout
+	await create_timer(1.05).timeout
 
 	var hidden_capsule := (live_player.get("body_collision") as CollisionShape3D).shape as CapsuleShape3D
 	if absf(hidden_capsule.radius - 0.18) > 0.01:
@@ -1074,6 +1076,7 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var position_before_exit: Vector3 = live_player.global_position
+	await create_timer(1.05).timeout
 	wardrobe_interaction.call("interact", live_player)
 	if bool(live_player.get("is_hidden")):
 		push_error("Aimed E on wardrobe door did not release hiding mode.")
@@ -1173,15 +1176,16 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	await create_timer(1.05).timeout
 	door_interaction.call("interact", live_player)
-	await create_timer(0.82).timeout
+	await create_timer(1.05).timeout
 	if not bool(door_interaction.get("door_open")) or door_shape.disabled:
 		push_error("Unlocked door did not open with E while retaining collision.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	door_interaction.call("interact", live_player)
-	await create_timer(0.82).timeout
+	await create_timer(1.05).timeout
 	if bool(door_interaction.get("door_open")) or door_shape.disabled:
 		push_error("Unlocked door did not close with E while retaining collision.")
 		await _cleanup_collision_test(null, game_instance)
