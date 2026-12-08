@@ -1,13 +1,21 @@
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
-Current release: 0.1.40
+Current release: 0.1.41
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
-Synchronization: COMPLETE PROJECT SOURCE AND ASSETS ARE COMMITTED TO MAIN; All project source, assets and 0.1.40 fixes are included in main.
+Synchronization: COMPLETE PROJECT SOURCE AND ASSETS ARE COMMITTED TO MAIN; All project source, assets and 0.1.41 fixes are included in main.
 Authoritative source: GitHub main (complete project tree and assets).
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip
 Base archive for release 0.1.35: Where-He-Keeps-You-Godot-0.1.35 (1).zip
 Base archive SHA-256 (0.1.35 only): 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc
+
+Release 0.1.41 changes:
+- Restored low-frequency plaster albedo to broad walls; normal maps remain disabled. Flashlight keeps its 3D beam but no longer renders a real-time shadow map, eliminating the crawling shadow shimmer.
+- Disabled cast shadows for machete, held items and dropped item visuals.
+- Fixed dropped item collider dimensions, including a 1.4 cm lockpick collider; enabled natural rotation and tuned masses/damping/throw impulse for shelf/floor settling.
+- Drawer outer-front interaction takes priority over an overlapping lockpick pickup sphere, while open-tray pickup remains available from other approach directions.
+- Lockpick drawer index is freshly seeded and will not repeat the same slot on consecutive scene restarts in one session.
+- Stalker uses a narrower physical/navigation capsule, collision-tested side detours and chase stuck recovery; it stops stably at locked prison doors until the player unlocks them.
 
 Release 0.1.40 changes:
 - Stalker can open the prison door only after the player unlocks it with the lockpick; force-open method removed.
