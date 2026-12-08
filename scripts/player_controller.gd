@@ -271,6 +271,14 @@ func get_aimed_interactable() -> Object:
 	if interaction_ray.is_colliding():
 		primary_target = interaction_ray.get_collider()
 
+	# The moving drawer body can be the first physical hit when aiming from
+	# inside the cabinet. Resolve it back to its own drawer interaction Area.
+	if primary_target is CollisionObject3D:
+		for drawer_node in get_tree().get_nodes_in_group("prison_drawer"):
+			if drawer_node.get("drawer_visual") == primary_target:
+				primary_target = drawer_node
+				break
+
 	var allow_item_through_drawer := false
 	if primary_target != null and primary_target.has_method("get_prompt"):
 		var primary_kind := str(primary_target.get("kind"))
@@ -278,14 +286,22 @@ func get_aimed_interactable() -> Object:
 			# A lockpick inside a closed drawer must never override opening it.
 			# In an open drawer, the drawer remains selected by default; pickup
 			# requires a deliberate downward aim into the tray.
-			var item_parent := primary_target.get_parent() as Node3D
-			if is_instance_valid(item_parent):
-				for sibling in item_parent.get_children():
+			var item_owner: Node = primary_target.get_parent()
+			var containing_drawer: Area3D = null
+			var ancestor_depth := 0
+			while item_owner != null and ancestor_depth < 4:
+				for sibling in item_owner.get_children():
 					if sibling is Area3D and str((sibling as Area3D).get("kind")) == "drawer":
-						if not bool((sibling as Area3D).get("opened")) or world_ray_direction.y > -0.18:
-							return null if is_hidden else sibling
-						allow_item_through_drawer = true
+						containing_drawer = sibling as Area3D
 						break
+				if containing_drawer != null:
+					break
+				item_owner = item_owner.get_parent()
+				ancestor_depth += 1
+			if containing_drawer != null:
+				if not bool(containing_drawer.get("opened")) or world_ray_direction.y > -0.18:
+					return null if is_hidden else containing_drawer
+				allow_item_through_drawer = true
 			if is_hidden:
 				return null
 			return primary_target
