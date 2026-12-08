@@ -282,14 +282,17 @@ func _find_chase_detour(goal: Vector3) -> Vector3:
 
 func _hold_at_locked_door(delta: float) -> bool:
 	for door in get_tree().get_nodes_in_group("stalker_door"):
-		if not is_instance_valid(door) or not door.has_method("can_stalker_open"):
+		if not is_instance_valid(door):
 			continue
-		if bool(door.get("door_open")) or bool(door.call("can_stalker_open")):
+		var door_node: Node3D = door as Node3D
+		if door_node == null or not door_node.has_method("can_stalker_open"):
+			continue
+		if bool(door_node.get("door_open")) or bool(door_node.call("can_stalker_open")):
 			continue
 		# The interaction Area sits at the centre of the leaf. The parent body origin
 		# is the hinge pivot, so measuring from it made the Stalker stop/turn at a
 		# misleading point and oscillate against the door collision.
-		var to_door := door.global_position - global_position
+		var to_door: Vector3 = door_node.global_position - global_position
 		to_door.y = 0.0
 		if to_door.length() <= 1.02:
 			velocity = Vector3.ZERO
