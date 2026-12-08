@@ -269,6 +269,9 @@ func get_aimed_interactable() -> Object:
 			for drawer_node in get_tree().get_nodes_in_group("prison_drawer"):
 				if drawer_node is CollisionObject3D:
 					item_exclusions.append((drawer_node as CollisionObject3D).get_rid())
+				var drawer_body := drawer_node.get_parent() as CollisionObject3D
+				if drawer_body != null:
+					item_exclusions.append(drawer_body.get_rid())
 			item_query.exclude = item_exclusions
 			var item_hit := get_world_3d().direct_space_state.intersect_ray(item_query)
 			if not item_hit.is_empty():
