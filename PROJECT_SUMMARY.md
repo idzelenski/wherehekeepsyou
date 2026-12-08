@@ -1,12 +1,15 @@
 # PROJECT SUMMARY — Where He Keeps You
 
-## Current release — v0.1.36 (2026-12-08)
+## Current release — v0.1.37 (2026-12-08)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
 The complete project source tree and assets are synchronized to GitHub main; the latest code fix is 0.1.36.
 Repository: https://github.com/idzelenski/wherehekeepsyou
 Branch main is the authoritative current project, not just a patch or ZIP pointer.
 ## GitHub source synchronization — COMPLETE
+
+### Release 0.1.37
+- Fixed GDScript type inference in `scripts/stalker.gd`: the locked-door interaction is explicitly typed as `Node3D`, and `to_door` as `Vector3`. This is a type-only parser fix; Stalker navigation behavior is unchanged.
 
 ### Release 0.1.36
 - Added the missing `_toggle_flashlight()` method in `scripts/player_controller.gd`; X now toggles the existing 3D spotlight visibility. The flashlight parameters and lighting setup are unchanged.
@@ -19,7 +22,7 @@ Branch main is the authoritative current project, not just a patch or ZIP pointe
 - Target hardware: integrated Radeon Vega 8; avoid expensive dynamic lights and unnecessary runtime work.
 - Language: Russian UI.
 
-## Current release — v0.1.36
+## Current release — v0.1.37
 
 - Restored the earlier 0.1.30 positive-scale prison-door transform and matching north-wall panel edges to avoid the black door appearance. Disabled the high-frequency plaster normal map on walls/ceiling and reduced texture projection frequency to remove ripple artifacts. Wardrobe opens to 90 degrees and can be closed from outside. Machete grip is reset to the right palm, the blade points upward, the RightHand bone index is explicit, and the model is shortened.
 
