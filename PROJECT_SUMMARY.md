@@ -1,9 +1,9 @@
 # PROJECT SUMMARY — Where He Keeps You
 
-## Current release — v0.1.41 (2026-12-08)
+## Current release — v0.1.42 (2026-12-08)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
-The complete project source tree and assets are synchronized to GitHub main; the latest code and gameplay fixes are 0.1.41.
+The complete project source tree and assets are synchronized to GitHub main; the latest code and gameplay fixes are 0.1.42.
 Repository: https://github.com/idzelenski/wherehekeepsyou
 Branch main is the authoritative current project, not just a patch or ZIP pointer.
 ## GitHub source synchronization — COMPLETE
@@ -17,6 +17,21 @@ Branch main is the authoritative current project, not just a patch or ZIP pointe
 - Stalker body and nav capsule radii reduced to fit narrow furniture gaps; route sampling checks the whole detour path and chase now has a stuck watchdog. A still-locked cell door is approached without collision jitter and remains inaccessible to the Stalker until the player unlocks it.
 - Fixed duplicate/missing local declarations in `tools/validate_scripts.gd` and named the flashlight node `GrannyStyleFlashlight` for the regression suite.
 
+
+### Release 0.1.42
+- Trimmed broad plaster panels and the lintel so wall/ceiling and door-header joins meet without coplanar overlap.
+- Rebuilt each drawer's solid collision block as an open tray with a physical floor and four thin walls. A storage Area3D waits for dropped rigid bodies to settle, then freezes and attaches them to the moving drawer so they do not jitter or escape behind the cabinet.
+- A closed drawer always takes priority over its hidden lockpick. In an open tray, the lockpick wins only on a deliberate downward aim; drawer interaction remains available from inside.
+- Added independent one-second cooldowns to each door, drawer and wardrobe.
+- Stalker only waits at a locked door when the player is actually on the other side. Chase and search both recover around furniture, and a fresh sighting cancels stale detours.
+- A capture drops the held object and removes its first-person visual immediately, before the jumpscare.
+- Corrected the prison door to pivot at the right hinge, moved the keyhole to the opposite side of the panel and mirrored the opening angle.
+
+### Mandatory repository workflow
+- Every response that changes project files must commit all actual changes to GitHub main before ending the response.
+- Verify the new commit on main and update summary.txt, PROJECT_SUMMARY.md and CHANGELOG.md.
+- Any distributable ZIP must be generated from that same commit. Do not claim a package or test succeeded unless verified.
+- Informational replies with no project changes do not create empty commits.
 
 ### Release 0.1.40
 - Prison door is player-only until lockpick completion; Stalker can open it only when `can_stalker_open()` becomes true.
