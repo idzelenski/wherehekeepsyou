@@ -307,26 +307,17 @@ func _try_open_nearby_door() -> bool:
 	if door_pause_timer > 0.0:
 		return true
 	for door in get_tree().get_nodes_in_group("stalker_door"):
-		if not is_instance_valid(door):
+		if not is_instance_valid(door) or not door.has_method("can_stalker_open"):
 			continue
-		var can_open_normally := door.has_method("can_stalker_open") and bool(door.call("can_stalker_open"))
-		var can_force_open := door.has_method("force_open_for_stalker")
-		if not can_open_normally and not can_force_open:
+		# The prison lock is player-only: the Stalker may open this leaf only
+		# after the player has completed the lockpick interaction.
+		if not bool(door.call("can_stalker_open")):
 			continue
 		var door_position: Vector3 = door.global_position
 		var horizontal_distance := Vector2(global_position.x, global_position.z).distance_to(Vector2(door_position.x, door_position.z))
 		if horizontal_distance > 1.65:
 			continue
-		# At close range, open the door regardless of the current facing angle.
-		# A strict forward-dot check caused the Stalker to freeze beside the leaf.
-		var opened := false
-		if can_open_normally:
-			opened = bool(door.call("open_for_stalker"))
-		else:
-			# The antagonist is not bound by the player's lockpick puzzle. This
-			# also lets Ghost difficulty continue its patrol instead of idling at a locked leaf.
-			opened = bool(door.call("force_open_for_stalker"))
-		if opened:
+		if bool(door.call("open_for_stalker")):
 			door_pause_timer = 0.62
 			velocity.x = 0.0
 			velocity.z = 0.0
@@ -384,11 +375,16 @@ func _physics_process(delta: float) -> void:
 		var hiding_position: Vector3 = hiding_spot.global_position
 		var to_wardrobe := hiding_position - global_position
 		to_wardrobe.y = 0.0
-		if to_wardrobe.length() < 1.25:
+		if to_wardrobe.length() < 1.85:
+			# Open the real wardrobe leaf before capture, including when the player
+			# closes it on the same frame the Stalker reaches the cabinet.
 			if hiding_spot.has_method("open_wardrobe_for_stalker"):
 				hiding_spot.open_wardrobe_for_stalker()
-			_begin_attack_and_capture()
-			return
+			if to_wardrobe.length() < 1.25:
+				await get_tree().create_timer(0.28).timeout
+				if is_instance_valid(target) and target.is_hidden:
+					_begin_attack_and_capture()
+				return
 		state = "chase"
 		last_known_position = hiding_position
 	elif sees_player:
