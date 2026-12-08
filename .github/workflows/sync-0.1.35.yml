@@ -1,15 +1,67 @@
-name: Test workflow parser
+name: Sync complete Where He Keeps You 0.1.35 source
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+    paths:
+      - .github/workflows/sync-0.1.35.yml
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  test:
+  sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - name: Confirm workflow execution
-        run: echo "Workflow parser is working."
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Prepare and verify full 0.1.35 snapshot
+        run: python .github/scripts/sync_0_1_35.py prepare
+
+      - name: Install Godot 4.7.2
+        id: install
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          sudo ln -sf /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+
+      - name: Import resources
+        id: import
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
+        run: godot --headless --editor --path . --quit
+
+      - name: Validate scripts and game systems
+        id: validate
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
+        run: godot --headless --path . --script res://tools/validate_scripts.gd
+
+      - name: Launch menu
+        id: menu
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
+        run: godot --headless --path . --quit-after 3
+
+      - name: Launch game scene
+        id: game
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
+        run: godot --headless --path . --quit-after 5 res://scenes/game.tscn
+
+      - name: Commit complete project source to main
+        if: success()
+        env:
+          INSTALL_RESULT: ${{ steps.install.outcome }}
+          IMPORT_RESULT: ${{ steps.import.outcome }}
+          VALIDATE_RESULT: ${{ steps.validate.outcome }}
+          MENU_RESULT: ${{ steps.menu.outcome }}
+          GAME_RESULT: ${{ steps.game.outcome }}
+        run: python .github/scripts/sync_0_1_35.py finalize
