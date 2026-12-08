@@ -303,24 +303,6 @@ func open_for_stalker() -> bool:
 		_finish_door_swing()
 	return true
 
-func force_open_for_stalker() -> bool:
-	if kind != "door" or door_open or door_animating:
-		return false
-	# The Stalker physically forces the leaf open; the player's lock remains
-	# logically locked until the player uses the lockpick.
-	door_open = true
-	door_animating = true
-	if door_visual != null:
-		var target_rotation := Vector3(0.0, deg_to_rad(door_open_angle), 0.0)
-		var swing := create_tween()
-		swing.set_trans(Tween.TRANS_CUBIC)
-		swing.set_ease(Tween.EASE_IN_OUT)
-		swing.tween_property(door_visual, "rotation", target_rotation, 0.52)
-		swing.finished.connect(_finish_door_swing)
-	else:
-		_finish_door_swing()
-	return true
-
 func _required_item_label() -> String:
 	match required_item:
 		"key":
