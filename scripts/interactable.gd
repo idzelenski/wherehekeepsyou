@@ -31,6 +31,7 @@ var hidden_position := Vector3.ZERO
 var exit_position := Vector3.ZERO
 var opened := false
 var wardrobe_open := false
+var action_cooldown_until_msec: int = 0
 
 func get_prompt(player) -> String:
 	match kind:
@@ -80,6 +81,14 @@ func get_prompt(player) -> String:
 func interact(player) -> void:
 	if kind == "door" and door_animating:
 		return
+	if kind == "door" or kind == "drawer" or kind == "wardrobe":
+		var now := Time.get_ticks_msec()
+		if now < action_cooldown_until_msec:
+			if player != null and player.has_method("show_hint"):
+				player.show_hint("Подожди секунду перед следующим движением.")
+			return
+		# Each door, drawer and wardrobe owns an independent one-second timer.
+		action_cooldown_until_msec = now + 1000
 	match kind:
 		"item":
 			if not already_used:
