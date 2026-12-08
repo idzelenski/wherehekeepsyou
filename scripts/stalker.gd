@@ -167,7 +167,7 @@ func _build_navigation_grid() -> void:
 	navigation_grid.update()
 
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.46
+	capsule.radius = 0.32
 	capsule.height = 1.8
 
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -251,7 +251,7 @@ func _navigation_destination(goal: Vector3) -> Vector3:
 
 func _find_chase_detour(goal: Vector3) -> Vector3:
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.38
+	capsule.radius = 0.32
 	capsule.height = 1.8
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = capsule
@@ -262,19 +262,31 @@ func _find_chase_detour(goal: Vector3) -> Vector3:
 	var to_goal := goal - global_position
 	to_goal.y = 0.0
 	if to_goal.length_squared() < 0.01:
-		return goal
+		return global_position
 	var forward := to_goal.normalized()
-	var best_point := goal
+	var best_point: Vector3 = global_position
 	var best_score := INF
 	var space_state := get_world_3d().direct_space_state
-	for angle_degrees in [-105.0, -70.0, -35.0, 35.0, 70.0, 105.0]:
+	# Check the complete short route, not only its endpoint. This lets the Stalker
+	# choose a real side-step around a dresser instead of selecting a point through it.
+	for angle_degrees in [-110.0, -75.0, -45.0, -25.0, 25.0, 45.0, 75.0, 110.0]:
 		var candidate_direction := forward.rotated(Vector3.UP, deg_to_rad(angle_degrees))
-		for distance in [0.85, 1.35, 1.85]:
+		for distance in [0.75, 1.15, 1.55, 1.95]:
 			var candidate := global_position + candidate_direction * float(distance)
-			query.transform = Transform3D(Basis(), Vector3(candidate.x, 1.0, candidate.z))
-			if not space_state.intersect_shape(query, 1).is_empty():
+			var sample_count := maxi(2, ceili(float(distance) / 0.24))
+			var route_clear := true
+			for sample_index in range(1, sample_count + 1):
+				var t := float(sample_index) / float(sample_count)
+				var sample_position: Vector3 = global_position.lerp(candidate, t)
+				query.transform = Transform3D(Basis(), Vector3(sample_position.x, 1.05, sample_position.z))
+				if not space_state.intersect_shape(query, 1).is_empty():
+					route_clear = false
+					break
+			if not route_clear:
 				continue
-			var score := candidate.distance_to(goal) + float(distance) * 0.22
+			var goal_distance := candidate.distance_to(goal)
+			var progress_penalty := 0.0 if goal_distance < global_position.distance_to(goal) else 0.55
+			var score := goal_distance + float(distance) * 0.18 + progress_penalty
 			if score < best_score:
 				best_score = score
 				best_point = candidate
@@ -327,7 +339,7 @@ func _try_open_nearby_door() -> bool:
 
 func _find_temporary_patrol_destination() -> bool:
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.36
+	capsule.radius = 0.32
 	capsule.height = 1.8
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = capsule
@@ -423,8 +435,12 @@ func _physics_process(delta: float) -> void:
 				velocity.y -= gravity * delta
 			move_and_slide()
 			return
-	# A locked door is a navigation obstacle, not a reason to freeze the Stalker.
-	# Let the pathfinder choose another patrol/chase route instead of idling at the leaf.
+	# Do not push into a locked prison door. Stop at a stable stand-off distance;
+	# it can become traversable only after the player has used the lockpick.
+	if _hold_at_locked_door(delta):
+		stationary_elapsed = 0.0
+		stationary_check_position = global_position
+		return
 
 	if not temporary_patrol_active:
 		navigation_refresh_timer -= delta
@@ -473,6 +489,16 @@ func _physics_process(delta: float) -> void:
 		patrol_index = (patrol_index + 1) % patrol_points.size()
 		stationary_elapsed = 0.0
 		stationary_check_position = global_position
+	elif stationary_elapsed >= 1.15 and state == "chase":
+		# Chase also needs a stuck watchdog. Previously the recovery branch excluded
+		# chase entirely, so the enemy could push forever against a dresser corner.
+		stationary_elapsed = 0.0
+		stationary_check_position = global_position
+		navigation_refresh_timer = 0.0
+		var chase_detour: Vector3 = _find_chase_detour(last_known_position)
+		if chase_detour.distance_to(global_position) > 0.30:
+			temporary_patrol_destination = chase_detour
+			temporary_patrol_active = true
 	elif stationary_elapsed >= 4.7 and state != "chase":
 		# Never idle at one point for five seconds: search for a clear local route around props/walls.
 		patrol_index = (patrol_index + 1) % patrol_points.size()
