@@ -569,6 +569,11 @@ func _create_prison_drawers(position: Vector3) -> void:
 	# Seed with wall-clock and monotonic time so fresh runs do not appear fixed to one drawer.
 	reward_rng.seed = int(Time.get_unix_time_from_system() * 1000000.0) ^ int(Time.get_ticks_usec()) ^ int(get_instance_id())
 	var lockpick_drawer_index := reward_rng.randi_range(0, drawer_count - 1)
+	# Avoid repeating the same slot on consecutive scene restarts in this session.
+	var previous_lockpick_index := int(GameState.get_meta("last_lockpick_drawer_index", -1))
+	if lockpick_drawer_index == previous_lockpick_index:
+		lockpick_drawer_index = (lockpick_drawer_index + reward_rng.randi_range(1, drawer_count - 1)) % drawer_count
+	GameState.set_meta("last_lockpick_drawer_index", lockpick_drawer_index)
 	print("LOCKPICK_DRAWER_SLOT=", lockpick_drawer_index + 1)
 	# Exactly one drawer is selected per fresh run, independently of opening order.
 	# Slightly widen the four real drawer meshes so the right/left carcass edges are filled.
