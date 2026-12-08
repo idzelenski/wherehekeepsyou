@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.38 — Interaction, environment and Stalker fixes
+- Made the lockpick pickup collider spherical and excluded both drawer interaction areas and their moving physics bodies during the secondary item ray, so it can be selected from different angles.
+- Removed triplanar projection from broad plaster surfaces to reduce visible shimmer/ripple; aligned the north wall panels to the shifted door edges and widened the lintel slightly to close seams.
+- Re-seated the machete grip at the right palm and rotated the blade to a more upright forward angle.
+- Replaced glossy near-black sink/toilet liquid with dark, opaque, highly rough murky water; added a visible faucet stream that appears only while the tap is running.
+- Removed the locked-door early stop from Stalker movement so patrol/chase navigation can continue instead of freezing at the door.
+- Updated regression checks for the new wall joins, grip transform, material projection and faucet stream state.
+
+
 ## 0.1.37 — Stalker door-distance type fix
 - Explicitly cast the locked-door interaction node to `Node3D` and declare the door-distance vector as `Vector3`, resolving Godot's GDScript type-inference parse error without changing the Stalker's door approach behavior.
 
