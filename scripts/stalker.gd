@@ -307,22 +307,31 @@ func _try_open_nearby_door() -> bool:
 	if door_pause_timer > 0.0:
 		return true
 	for door in get_tree().get_nodes_in_group("stalker_door"):
-		if not is_instance_valid(door) or not door.has_method("can_stalker_open"):
+		if not is_instance_valid(door):
 			continue
-		if not bool(door.call("can_stalker_open")):
+		var can_open_normally := door.has_method("can_stalker_open") and bool(door.call("can_stalker_open"))
+		var can_force_open := door.has_method("force_open_for_stalker")
+		if not can_open_normally and not can_force_open:
 			continue
 		var door_position: Vector3 = door.global_position
 		var horizontal_distance := Vector2(global_position.x, global_position.z).distance_to(Vector2(door_position.x, door_position.z))
 		if horizontal_distance > 1.65:
 			continue
 		# Do not open doors behind the Stalker; it must be moving toward the panel.
-		var to_door := door_position - global_position
+		var to_door: Vector3 = door_position - global_position
 		to_door.y = 0.0
 		var forward := -global_transform.basis.z
 		if to_door.length_squared() > 0.01 and forward.dot(to_door.normalized()) < -0.15:
 			continue
-		if bool(door.call("open_for_stalker")):
-			door_pause_timer = 0.88
+		var opened := false
+		if can_open_normally:
+			opened = bool(door.call("open_for_stalker"))
+		else:
+			# The antagonist is not bound by the player's lockpick puzzle. This
+			# also lets Ghost difficulty continue its patrol instead of idling at a locked leaf.
+			opened = bool(door.call("force_open_for_stalker"))
+		if opened:
+			door_pause_timer = 0.42
 			velocity.x = 0.0
 			velocity.z = 0.0
 			_update_visual_animation("idle")
