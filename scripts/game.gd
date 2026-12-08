@@ -291,12 +291,17 @@ func _create_cell_hinge_wall_mounts() -> void:
 
 func _make_plaster_material(texture_name: String) -> StandardMaterial3D:
 	var wall_material := StandardMaterial3D.new()
-	# Avoid the noisy high-frequency plaster bitmap on large, nearly flat walls.
-	wall_material.albedo_texture = null
-	wall_material.albedo_color = Color("#514a40")
-	wall_material.roughness = 0.98
+	# Restore visible plaster colour detail, but keep the normal map disabled and
+	# use a slow triplanar scale so the texture does not crawl/shimmer at distance.
+	wall_material.albedo_texture = load("res://assets/textures/%s" % texture_name) as Texture2D
+	wall_material.albedo_color = Color("#a49b8b")
+	wall_material.roughness = 0.99
 	wall_material.metallic = 0.0
-	wall_material.uv1_triplanar = false
+	wall_material.normal_texture = null
+	wall_material.normal_enabled = false
+	wall_material.uv1_triplanar = true
+	wall_material.uv1_scale = Vector3(0.18, 0.18, 0.18)
+	wall_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	return wall_material
 
 func _add_textured_wall_panel(panel_name: String, panel_position: Vector3, panel_size: Vector3, texture_name: String) -> void:
@@ -561,8 +566,10 @@ func _create_prison_drawers(position: Vector3) -> void:
 		return
 	var drawer_count := 4
 	var reward_rng := RandomNumberGenerator.new()
-	reward_rng.randomize()
+	# Seed with wall-clock and monotonic time so fresh runs do not appear fixed to one drawer.
+	reward_rng.seed = int(Time.get_unix_time_from_system() * 1000000.0) ^ int(Time.get_ticks_usec()) ^ int(get_instance_id())
 	var lockpick_drawer_index := reward_rng.randi_range(0, drawer_count - 1)
+	print("LOCKPICK_DRAWER_SLOT=", lockpick_drawer_index + 1)
 	# Exactly one drawer is selected per fresh run, independently of opening order.
 	# Slightly widen the four real drawer meshes so the right/left carcass edges are filled.
 	var drawer_scale := Vector3(1.26, 0.68, 0.44)
@@ -719,14 +726,16 @@ func _build_materials_from_textures() -> void:
 	var concrete_tex := load("res://assets/textures/concrete_color.jpg") as Texture2D
 	var concrete_normal := load("res://assets/textures/concrete_normal.jpg") as Texture2D
 	var carpet_tex := load("res://assets/textures/carpet_color.jpg") as Texture2D
-	# Use a stable low-frequency plaster tint on broad surfaces. The imported
-	# high-frequency albedo itself shimmered at grazing angles even without normals.
-	mat_wall.albedo_texture = null
-	mat_wall.albedo_color = Color(0.42, 0.45, 0.40)
+	# Restore plaster albedo detail at low spatial frequency. No normal map or
+	# flashlight shadow map is used on these broad surfaces, avoiding shimmer.
+	mat_wall.albedo_texture = load("res://assets/textures/plaster_color.jpg") as Texture2D
+	mat_wall.albedo_color = Color("#a49b8b")
 	mat_wall.normal_texture = null
 	mat_wall.normal_enabled = false
-	mat_wall.uv1_triplanar = false
-	mat_wall.roughness = 0.98
+	mat_wall.uv1_triplanar = true
+	mat_wall.uv1_scale = Vector3(0.18, 0.18, 0.18)
+	mat_wall.roughness = 0.99
+	mat_wall.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mat_ceiling.albedo_texture = null
 	mat_ceiling.albedo_color = Color(0.34, 0.39, 0.35)
 	mat_ceiling.normal_texture = null
@@ -1018,6 +1027,7 @@ func spawn_lockpick(drawer_interaction: Area3D) -> void:
 	item_shape.shape = item_target
 	item_area.add_child(item_shape)
 	_add_visual_model(item_area, MODEL_LOCKPICK, Vector3.ZERO, 0.38, Vector3(-0.2045, 0.081, 0.0), deg_to_rad(4.0))
+	_disable_cast_shadows_recursive(item_area)
 	var pick_light := OmniLight3D.new()
 	pick_light.name = "LockpickSubtleHighlight"
 	pick_light.light_color = Color("#d9b978")
@@ -1120,7 +1130,7 @@ func _create_item(position: Vector3, item_id: String, item_title: String, glow_c
 	var archive_pass_item: bool = item_id == "archive_pass"
 	var archive_file_item: bool = item_id == "archive_file"
 	var lockpick_item: bool = item_id == "lockpick"
-	var visible_size := Vector3(0.28, 0.12, 0.38) if key_item else (Vector3(0.15, 0.32, 0.05) if archive_pass_item else (Vector3(0.3, 0.21, 0.19) if archive_file_item else (Vector3(0.22, 0.045, 0.05) if lockpick_item else Vector3(0.18, 0.328, 0.18))))
+	var visible_size := Vector3(0.28, 0.12, 0.38) if key_item else (Vector3(0.15, 0.32, 0.05) if archive_pass_item else (Vector3(0.3, 0.21, 0.19) if archive_file_item else (Vector3(0.14, 0.018, 0.032) if lockpick_item else Vector3(0.13, 0.29, 0.13))))
 	var hitbox_size := Vector3(0.38, 0.28, 0.48) if key_item else (Vector3(0.22, 0.38, 0.12) if archive_pass_item else (Vector3(0.36, 0.28, 0.26) if archive_file_item else (Vector3(0.26, 0.16, 0.12) if lockpick_item else Vector3(0.32, 0.58, 0.32))))
 	var requested_world_position := to_global(position)
 	var resolved_world_position := _resolve_item_surface_position(requested_world_position, visible_size.y)
@@ -1190,6 +1200,7 @@ func _create_item(position: Vector3, item_id: String, item_title: String, glow_c
 		cap.position.y = 0.14625
 		cap.material_override = _material(Color("#737f7a"), 0.25)
 		visual_root.add_child(cap)
+	_disable_cast_shadows_recursive(visual_root)
 	if animate_throw:
 		_animate_thrown_item(area, visual_root, throw_origin, resolved_world_position)
 	return resolved_world_position
@@ -1201,10 +1212,20 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	body.name = "DroppedItemPhysics"
 	body.collision_layer = 1
 	body.collision_mask = 1
-	body.mass = 0.28 if area.get("item_id") == "key" else 0.42
-	body.linear_damp = 0.72
-	body.angular_damp = 12.0
-	body.lock_rotation = true
+	match str(area.get("item_id")):
+		"lockpick":
+			body.mass = 0.025
+		"key":
+			body.mass = 0.075
+		"archive_pass":
+			body.mass = 0.045
+		"archive_file":
+			body.mass = 0.34
+		_:
+			body.mass = 0.18
+	body.linear_damp = 0.42
+	body.angular_damp = 2.8
+	body.lock_rotation = false
 	body.continuous_cd = true
 	body.can_sleep = true
 	body.contact_monitor = true
@@ -1223,14 +1244,18 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	match str(area.get("item_id")):
+		"lockpick":
+			# The pick is a thin metal tool, not the tall generic fuse collider.
+			box.size = Vector3(0.14, 0.014, 0.032)
 		"key":
-			box.size = Vector3(0.34, 0.045, 0.15)
+			box.size = Vector3(0.22, 0.025, 0.10)
 		"archive_pass":
-			box.size = Vector3(0.18, 0.025, 0.11)
+			box.size = Vector3(0.15, 0.018, 0.095)
 		"archive_file":
-			box.size = Vector3(0.3, 0.075, 0.22)
+			box.size = Vector3(0.28, 0.07, 0.20)
 		_:
-			box.size = Vector3(0.18, 0.34, 0.18)
+			# Fuse remains a narrow upright cylinder-like object.
+			box.size = Vector3(0.13, 0.29, 0.13)
 	shape.shape = box
 	body.add_child(shape)
 
@@ -1246,9 +1271,9 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 		direction = direction.normalized()
 	else:
 		direction = Vector3.FORWARD
-	body.linear_velocity = direction * 1.55 + Vector3.UP * 0.9
-	# Only yaw spin is applied: it cannot balance a thin key upright on its tip.
-	body.angular_velocity = Vector3.ZERO
+	body.linear_velocity = direction * 1.05 + Vector3.UP * 0.58
+	# A small initial tumble lets thin objects settle naturally on shelves and floors.
+	body.angular_velocity = Vector3(0.7, 1.1, -0.55)
 	area.monitoring = true
 	area.collision_layer = 2
 
@@ -1352,6 +1377,12 @@ func _add_wall_light(position: Vector3, energy: float) -> void:
 	add_child(light)
 	world_lights.append(light)
 
+func _disable_cast_shadows_recursive(root_node: Node) -> void:
+	if root_node is GeometryInstance3D:
+		(root_node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for child in root_node.get_children():
+		_disable_cast_shadows_recursive(child)
+
 func _spawn_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
@@ -1428,6 +1459,7 @@ func _attach_machete_to_stalker(model: Node3D) -> void:
 	machete.quaternion = weapon_rotation
 	machete.position = palm_position - weapon_rotation * (grip_center * machete_scale)
 	_apply_double_sided_surfaces(machete)
+	_disable_cast_shadows_recursive(machete)
 	attachment.add_child(machete)
 	stalker_machete = machete
 
