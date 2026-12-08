@@ -1,13 +1,20 @@
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
-Current release: 0.1.38
+Current release: 0.1.39
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
-Synchronization: COMPLETE PROJECT SOURCE AND ASSETS ARE COMMITTED TO MAIN; All project source, assets and 0.1.38 fixes are included in main.
+Synchronization: COMPLETE PROJECT SOURCE AND ASSETS ARE COMMITTED TO MAIN; All project source, assets and 0.1.39 fixes are included in main.
 Authoritative source: GitHub main (complete project tree and assets).
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip
 Base archive for release 0.1.35: Where-He-Keeps-You-Godot-0.1.35 (1).zip
 Base archive SHA-256 (0.1.35 only): 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc
+
+Release 0.1.39 changes:
+- Lockpick item-priority ray is evaluated before the broad drawer target, making pickup independent of which drawer volume is hit first; regression checks cover six approach directions.
+- Removed the high-frequency plaster albedo from broad walls/ceiling; north wall side panels overlap the imported door edges slightly and the lintel overlaps the top edge to close visible seams.
+- Reoriented the antagonist machete so the blade points down and slightly forward, with the grip positioned closer to the palm.
+- Replaced flat sink/toilet water with subtle animated murky-water shaders and added a thin animated faucet stream.
+- Stalker can force open a locked door without consuming the player's lockpick; this prevents Ghost patrol and higher-difficulty pursuit from freezing at the doorway.
 
 Release 0.1.38 changes:
 - Lockpick now uses a spherical target volume; item ray excludes drawer areas and moving drawer bodies for all-angle pickup.
