@@ -640,39 +640,15 @@ func _add_blood_decal(decal_name: String, center: Vector3, decal_size: Vector2) 
 	decal.material_override = decal_material
 	add_child(decal)
 
-func _make_murky_water_material(round_surface: bool = false) -> ShaderMaterial:
-	var shader := Shader.new()
-	shader.code = """
-shader_type spatial;
-render_mode cull_disabled, depth_draw_opaque;
-
-uniform bool round_surface = false;
-
-void vertex() {
-	float wave_a = sin(UV.x * 17.0 + TIME * 1.35) * 0.0025;
-	float wave_b = cos(UV.y * 13.0 - TIME * 1.05) * 0.0020;
-	VERTEX.y += wave_a + wave_b;
-}
-
-void fragment() {
-	vec2 centered_uv = UV - vec2(0.5);
-	if (round_surface && length(centered_uv * vec2(1.0, 1.0)) > 0.485) {
-		discard;
-	}
-	float ripple_a = sin((UV.x * 19.0 + UV.y * 11.0) + TIME * 1.25);
-	float ripple_b = cos((UV.x * 9.0 - UV.y * 16.0) - TIME * 0.85);
-	float surface = clamp(0.5 + ripple_a * 0.10 + ripple_b * 0.06, 0.0, 1.0);
-	vec3 deep_murk = vec3(0.018, 0.026, 0.020);
-	vec3 muddy_sheen = vec3(0.075, 0.082, 0.060);
-	ALBEDO = mix(deep_murk, muddy_sheen, surface * 0.52);
-	ROUGHNESS = 0.30;
-	METALLIC = 0.0;
-	SPECULAR = 0.58;
-}
-"""
-	var material := ShaderMaterial.new()
-	material.shader = shader
-	material.set_shader_parameter("round_surface", round_surface)
+func _make_murky_water_material(round_surface: bool = false) -> StandardMaterial3D:
+	# Simple opaque stagnant water. No animated ripples, glossy reflections or
+	# procedural surface pattern: keep it dark, cloudy and visually unobtrusive.
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#171d18") if round_surface else Color("#20251e")
+	material.roughness = 0.96
+	material.metallic = 0.0
+	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return material
 
 func _create_sink_water(sink_model: Node3D) -> void:
@@ -698,24 +674,11 @@ func _create_sink_water(sink_model: Node3D) -> void:
 	stream_mesh.height = 0.30
 	stream_mesh.radial_segments = 12
 	stream.mesh = stream_mesh
-	var stream_shader := Shader.new()
-	stream_shader.code = """
-shader_type spatial;
-render_mode blend_mix, depth_prepass_alpha, cull_disabled;
-void vertex() {
-	VERTEX.x += sin(TIME * 8.0 + UV.y * 13.0) * 0.002;
-	VERTEX.z += cos(TIME * 7.0 + UV.y * 11.0) * 0.0015;
-}
-void fragment() {
-	float flow = 0.5 + 0.5 * sin(UV.y * 34.0 - TIME * 15.0);
-	ALBEDO = mix(vec3(0.16, 0.19, 0.15), vec3(0.32, 0.36, 0.29), flow * 0.35);
-	ALPHA = 0.42 + flow * 0.16;
-	ROUGHNESS = 0.16;
-	SPECULAR = 0.72;
-}
-"""
-	var stream_material := ShaderMaterial.new()
-	stream_material.shader = stream_shader
+	var stream_material := StandardMaterial3D.new()
+	stream_material.albedo_color = Color(0.22, 0.25, 0.21, 0.58)
+	stream_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	stream_material.roughness = 0.42
+	stream_material.metallic = 0.0
 	stream.material_override = stream_material
 	stream.position = Vector3(0.0, 0.86, -0.13)
 	stream.visible = false
@@ -1458,7 +1421,8 @@ func _attach_machete_to_stalker(model: Node3D) -> void:
 	# the whole weapon by roughly 14 cm, making it appear beside the legs.
 	var palm_position := Vector3(0.012, 0.085, 0.045)
 	# The blade must extend down from the fist, not upward through the fingers.
-	var weapon_axis := Vector3(0.0, -0.94, 0.34).normalized()
+	# Keep the grip in the palm while the blade extends forward and slightly down.
+	var weapon_axis := Vector3(0.16, -0.22, -0.96).normalized()
 	var weapon_rotation := Quaternion(Vector3.RIGHT, weapon_axis)
 	machete.scale = Vector3.ONE * machete_scale
 	machete.quaternion = weapon_rotation
@@ -1714,6 +1678,10 @@ func begin_jumpscare(caught_player: Node) -> void:
 	var player_3d: Node3D = caught_player as Node3D
 	if player_3d == null:
 		return
+	# Lock input and all interactions immediately; the capture owns the camera
+	# and doors from this frame until the result screen appears.
+	if player_3d.has_method("lock_for_capture"):
+		player_3d.call("lock_for_capture")
 	var attacker_3d: Node3D = stalker as Node3D
 	if is_instance_valid(attacker_3d):
 		var to_attacker: Vector3 = attacker_3d.global_position - player_3d.global_position
