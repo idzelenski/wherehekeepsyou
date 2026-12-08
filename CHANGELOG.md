@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.37 — Stalker door-distance type fix
+- Explicitly cast the locked-door interaction node to `Node3D` and declare the door-distance vector as `Vector3`, resolving Godot's GDScript type-inference parse error without changing the Stalker's door approach behavior.
+
+
 ## 0.1.36 — Flashlight toggle parser fix
 - Added the missing `PlayerController._toggle_flashlight()` method. The X input now toggles the existing 3D spotlight visibility; no light position, intensity, cone, shadows, or dust settings were changed.
 
