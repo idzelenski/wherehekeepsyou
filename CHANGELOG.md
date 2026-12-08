@@ -5,7 +5,7 @@
 - Removed the high-frequency plaster albedo on broad walls and ceiling to eliminate shimmer, and extended the north wall panels/lintel slightly over the imported door edges to close visible gaps.
 - Rotated the machete blade downward and slightly forward and reseated its grip at the right palm.
 - Added subtle animated murky water surfaces for the sink and toilet and a thin animated stream from the faucet while the tap is active.
-- Added a Stalker-only forced door-opening action that does not consume the player's lockpick; allows ghost patrol and higher-difficulty chase to continue through the cell door.
+- Added a Stalker-only forced door-opening action that does not consume the player's lockpick. Close-range opening ignores the current facing angle and pauses until the door animation completes, so Ghost patrol and higher-difficulty chase continue through the cell door.
 - Updated regression checks for all-angle item selection, water shaders, wall joins, machete orientation and forced door opening.
 
 
