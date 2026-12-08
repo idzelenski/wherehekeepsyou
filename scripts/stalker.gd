@@ -223,7 +223,7 @@ func _try_open_nearby_door() -> bool:
 		if horizontal_distance > 1.65:
 			continue
 		# Do not open doors behind the Stalker; it must be moving toward the panel.
-		var to_door := door_position - global_position
+		var to_door: Vector3 = door_position - global_position
 		to_door.y = 0.0
 		var forward := -global_transform.basis.z
 		if to_door.length_squared() > 0.01 and forward.dot(to_door.normalized()) < -0.15:
