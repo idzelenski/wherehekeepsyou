@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.40 — Player-only prison lock, capture lock and visual cleanup
+- Stalker can open the prison door only after the player has completed the lockpick; removed the force-open method.
+- Capture immediately locks player movement, mouse look and interactions so wardrobe doors cannot be toggled during the jumpscare.
+- If the Stalker sees the player enter a wardrobe, it opens the actual wardrobe leaf before completing the capture.
+- Replaced animated ripple water with dark, opaque, highly rough stagnant water and a simple translucent faucet stream.
+- Adjusted the machete blade axis to extend forward and slightly down from the right-hand grip.
+- Increased flashlight shadow bias to reduce shadow-map shimmer on plaster walls; updated regression checks to the current flashlight, water, weapon and door-lock behavior.
+
+
 ## 0.1.39 — Lockpick, wall seams, machete, water and Stalker fixes
 - Prioritize a dedicated item ray before broad drawer interaction areas, so the lockpick can be selected from any approach angle; added six-direction regression coverage.
 - Removed the high-frequency plaster albedo on broad walls and ceiling to eliminate shimmer, and extended the north wall panels/lintel slightly over the imported door edges to close visible gaps.
