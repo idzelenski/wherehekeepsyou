@@ -17,6 +17,7 @@ var drawer_closed_position := Vector3.ZERO
 var drawer_contains_lockpick := false
 var drawer_reward_revealed := false
 var device_water_mesh: Node3D
+var device_water_stream: Node3D
 var device_audio_player: AudioStreamPlayer3D
 var toilet_cooldown_until_msec: int = 0
 var device_active := false
@@ -134,6 +135,8 @@ func _toggle_sink_water(player) -> void:
 	device_active = not device_active
 	if is_instance_valid(device_water_mesh):
 		device_water_mesh.visible = device_active
+	if is_instance_valid(device_water_stream):
+		device_water_stream.visible = device_active
 	if is_instance_valid(device_audio_player):
 		if device_active:
 			device_audio_player.play()
