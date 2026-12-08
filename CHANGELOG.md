@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.42 — Drawer physics, interaction control and Stalker pursuit
+- Removed coplanar intersections at the cell's ceiling/wall seam and above the door by trimming plaster panel geometry and aligning the lintel.
+- Replaced each drawer's full solid collision block with an open tray made from a bottom and four thin walls. Added a tray storage sensor that waits for dropped items to settle, then freezes and attaches them to the drawer so opening/closing cannot jitter or eject them behind the cabinet.
+- Reduced the lockpick pickup target and changed aiming priority: closed/open drawer interaction takes priority from the front and from inside; only a deliberate downward aim into an open tray selects the lockpick.
+- Added independent one-second open/close cooldowns to each door, each drawer and the wardrobe.
+- Stalker no longer stops at a locked door when the player remains on the same side. Chase and search recover around furniture; a fresh sighting cancels an outdated detour.
+- Capture immediately drops the held item and removes its first-person visual before the jumpscare animation.
+- Corrected the cell-door transform to use the right hinge, moved the keyhole to the opposite side of the leaf and mirrored its opening direction.
+
 ## 0.1.41 — Wall texture, item physics and Stalker navigation
 - Restored the plaster albedo texture on broad cell walls at low triplanar frequency; normal maps remain disabled. Disabled the flashlight shadow map to remove distant shadow shimmer while preserving the 3D spotlight beam.
 - Disabled shadow casting on the machete, held items and dropped item visuals.
