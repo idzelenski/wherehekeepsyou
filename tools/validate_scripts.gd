@@ -241,8 +241,8 @@ func _run_scene_collision_tests() -> void:
 	var right_wall_bounds: AABB = north_right.global_transform * north_right.get_aabb()
 	var left_gap := door_bounds.position.x - left_wall_bounds.end.x
 	var right_gap := right_wall_bounds.position.x - door_bounds.end.x
-	if left_gap < -0.02 or left_gap > 0.025 or right_gap < -0.02 or right_gap > 0.025 or absf(north_right.position.x - 2.859) > 0.01 or absf(north_left.position.x + 2.859) > 0.01 or absf(north_left.position.z + 4.36) > 0.01 or absf(north_right.position.z + 4.36) > 0.01:
-		push_error("The north plaster panels must meet both sides of the shifted door without visible side gaps.")
+	if left_gap < -0.09 or left_gap > 0.025 or right_gap < -0.09 or right_gap > 0.025 or absf(north_right.position.x - 2.83) > 0.01 or absf(north_left.position.x + 2.83) > 0.01 or absf(north_left.position.z + 4.36) > 0.01 or absf(north_right.position.z + 4.36) > 0.01:
+		push_error("The north plaster panels must overlap the imported door edges slightly to eliminate visible side gaps.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -459,8 +459,8 @@ func _run_scene_collision_tests() -> void:
 		return
 	var window_mesh_instance := window_meshes[0] as MeshInstance3D
 	var window_surface_material := window_mesh_instance.get_surface_override_material(0) as StandardMaterial3D
-	if window_surface_material == null or window_surface_material.albedo_texture == null or window_surface_material.uv1_triplanar or window_surface_material.albedo_texture.resource_path.get_file() != "plaster_color.jpg":
-		push_error("The wall section with the window is not using the same textured plaster material as the other walls.")
+	if window_surface_material == null or window_surface_material.albedo_texture != null or window_surface_material.uv1_triplanar or window_surface_material.roughness < 0.95:
+		push_error("The window wall must use the same stable, non-textured matte plaster material to prevent shimmer.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -638,8 +638,8 @@ func _run_scene_collision_tests() -> void:
 		return
 	var machete_axis := machete_node.transform.basis.x.normalized()
 	var machete_grip_position := machete_node.position + machete_node.transform.basis * Vector3(-0.40, 0.092, 0.0)
-	if machete_axis.y < 0.94 or machete_axis.z < 0.20 or machete_node.position.length() > 0.40 or machete_grip_position.distance_to(Vector3(0.0, 0.12, 0.015)) > 0.005 or absf(machete_node.scale.x - 0.32) > 0.005:
-		push_error("Machete grip is not seated at the right palm, or its blade is not raised and shortened.")
+	if machete_axis.y > -0.90 or machete_axis.z < 0.25 or machete_node.position.length() > 0.40 or machete_grip_position.distance_to(Vector3(0.012, 0.085, 0.045)) > 0.005 or absf(machete_node.scale.x - 0.32) > 0.005:
+		push_error("Machete grip must sit in the right palm with the blade pointing down and slightly forward.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -1247,8 +1247,12 @@ func _test_interaction_prompts() -> bool:
 		push_error("Locked door prompt test failed.")
 		return false
 	if bool(door.call("can_stalker_open")):
-		push_error("Stalker must not open a door that still requires a key.")
+		push_error("The normal Stalker door action must still respect the player's key lock.")
 		return false
+	if not bool(door.call("force_open_for_stalker")) or not bool(door.get("door_open")) or bool(door.get("already_used")):
+		push_error("The Stalker must be able to force a locked door open without consuming the player's key.")
+		return false
+	door.set("door_open", false)
 	test_player.items["key"] = true
 	door.set("already_used", true)
 	if not bool(door.call("can_stalker_open")):
