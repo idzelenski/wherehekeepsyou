@@ -12,7 +12,7 @@ Base archive SHA-256 (0.1.35 only): 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca4097
 Release 0.1.42 changes:
 - Trimmed wall texture panels at the ceiling seam and cell-door lintel so adjoining surfaces meet without coplanar overlap.
 - Rebuilt each drawer as an open collision tray with a floor and four walls. Dropped objects that settle inside are frozen and attached to the moving drawer; the lockpick pickup target is smaller.
-- A closed drawer always has interaction priority over the lockpick inside it. In an open drawer, the lockpick is selectable only when deliberately aiming down into the tray; drawer interaction remains available from inside.
+- A closed drawer always has interaction priority over the lockpick inside it. In an open drawer, the lockpick is selectable only when deliberately aiming down into the tray; drawer interaction resolves correctly from inside the cabinet and when the item is nested under a dropped rigid body.
 - Added independent 1-second open/close cooldowns to each door, each drawer and the wardrobe.
 - Stalker no longer idles at a locked door when the player is still in the same room. Search and chase can both recover around furniture; fresh sighting cancels outdated detours.
 - Capture immediately drops the held item and removes its first-person mesh before the jumpscare animation.
