@@ -1,7 +1,8 @@
 # PROJECT SUMMARY — Where He Keeps You
 
 ## Current release — v0.1.36 (2026-12-08)
-Archive SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
+Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
+Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
 The complete project source tree and assets are synchronized to GitHub main; the latest code fix is 0.1.36.
 Repository: https://github.com/idzelenski/wherehekeepsyou
 Branch main is the authoritative current project, not just a patch or ZIP pointer.
