@@ -3,7 +3,7 @@ Current release: 0.1.38
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
-Synchronization: COMPLETE PROJECT SOURCE AND ASSETS ARE COMMITTED TO MAIN; 0.1.36 and 0.1.37 parser fixes are included in main.
+Synchronization: COMPLETE PROJECT SOURCE AND ASSETS ARE COMMITTED TO MAIN; All project source, assets and 0.1.38 fixes are included in main.
 Authoritative source: GitHub main (complete project tree and assets).
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip
 Base archive for release 0.1.35: Where-He-Keeps-You-Godot-0.1.35 (1).zip
