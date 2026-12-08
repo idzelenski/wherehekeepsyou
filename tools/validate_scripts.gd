@@ -435,8 +435,8 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var restored_flashlight := spot_lights[0] as SpotLight3D
-	if absf(restored_flashlight.light_energy - 3.2) > 0.01 or absf(restored_flashlight.spot_range - 13.5) > 0.01 or absf(restored_flashlight.spot_angle - 42.0) > 0.01 or not restored_flashlight.shadow_enabled:
-		push_error("The earlier flashlight beam settings have not been restored.")
+	if absf(restored_flashlight.light_energy - 3.2) > 0.01 or absf(restored_flashlight.spot_range - 13.5) > 0.01 or absf(restored_flashlight.spot_angle - 42.0) > 0.01 or restored_flashlight.shadow_enabled:
+		push_error("The flashlight must keep its 3D beam settings with the real-time shadow map disabled to prevent wall shimmer.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -459,8 +459,8 @@ func _run_scene_collision_tests() -> void:
 		return
 	var window_mesh_instance := window_meshes[0] as MeshInstance3D
 	var window_surface_material := window_mesh_instance.get_surface_override_material(0) as StandardMaterial3D
-	if window_surface_material == null or window_surface_material.albedo_texture != null or window_surface_material.uv1_triplanar or window_surface_material.roughness < 0.95:
-		push_error("The window wall must use the same stable, non-textured matte plaster material to prevent shimmer.")
+	if window_surface_material == null or window_surface_material.albedo_texture == null or not window_surface_material.uv1_triplanar or window_surface_material.normal_texture != null or window_surface_material.normal_enabled or window_surface_material.roughness < 0.95:
+		push_error("The window wall must restore the low-frequency plaster albedo while keeping its normal map disabled.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -640,6 +640,15 @@ func _run_scene_collision_tests() -> void:
 	var machete_grip_position := machete_node.position + machete_node.transform.basis * Vector3(-0.40, 0.092, 0.0)
 	if machete_axis.y > -0.10 or machete_axis.z > -0.75 or machete_node.position.length() > 0.40 or machete_grip_position.distance_to(Vector3(0.012, 0.085, 0.045)) > 0.005 or absf(machete_node.scale.x - 0.32) > 0.005:
 		push_error("Machete grip must sit in the right palm with the blade pointing down and slightly forward.")
+	var machete_meshes: Array[Node] = machete_node.find_children("*", "MeshInstance3D", true, false)
+	if machete_meshes.is_empty() and machete_node is GeometryInstance3D:
+		machete_meshes.append(machete_node)
+	for machete_mesh_node in machete_meshes:
+		if (machete_mesh_node as GeometryInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			push_error("The antagonist machete must not cast flashlight shadows.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -1133,6 +1142,19 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	live_player.add_item("lockpick", "Отмычка")
+	var held_pick_visual := live_player.get("held_item_visual") as Node3D
+	if held_pick_visual == null:
+		push_error("The held lockpick visual was not created.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var held_pick_meshes: Array[Node] = held_pick_visual.find_children("*", "MeshInstance3D", true, false)
+	for held_mesh_node in held_pick_meshes:
+		if (held_mesh_node as GeometryInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			push_error("Held items must not cast flashlight shadows.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
 	keyhole.call("complete_lockpick", live_player)
 	if not bool(keyhole.get("already_used")) or not bool(door_interaction.get("already_used")) or bool(door_interaction.get("door_open")):
 		push_error("Lockpick did not unlock the door without automatically opening it.")
