@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.39 — Lockpick, wall seams, machete, water and Stalker fixes
+- Prioritize a dedicated item ray before broad drawer interaction areas, so the lockpick can be selected from any approach angle; added six-direction regression coverage.
+- Removed the high-frequency plaster albedo on broad walls and ceiling to eliminate shimmer, and extended the north wall panels/lintel slightly over the imported door edges to close visible gaps.
+- Rotated the machete blade downward and slightly forward and reseated its grip at the right palm.
+- Added subtle animated murky water surfaces for the sink and toilet and a thin animated stream from the faucet while the tap is active.
+- Added a Stalker-only forced door-opening action that does not consume the player's lockpick; allows ghost patrol and higher-difficulty chase to continue through the cell door.
+- Updated regression checks for all-angle item selection, water shaders, wall joins, machete orientation and forced door opening.
+
+
 ## 0.1.38 — Interaction, environment and Stalker fixes
 - Made the lockpick pickup collider spherical and excluded both drawer interaction areas and their moving physics bodies during the secondary item ray, so it can be selected from different angles.
 - Removed triplanar projection from broad plaster surfaces to reduce visible shimmer/ripple; aligned the north wall panels to the shifted door edges and widened the lintel slightly to close seams.
