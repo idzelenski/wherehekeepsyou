@@ -702,7 +702,7 @@ func _create_sink_water(sink_model: Node3D) -> void:
 	var stream_shader := Shader.new()
 	stream_shader.code = """
 shader_type spatial;
-render_mode blend_mix, depth_draw_alpha_prepass, cull_disabled;
+render_mode blend_mix, depth_prepass_alpha, cull_disabled;
 void vertex() {
 	VERTEX.x += sin(TIME * 8.0 + UV.y * 13.0) * 0.002;
 	VERTEX.z += cos(TIME * 7.0 + UV.y * 11.0) * 0.0015;
