@@ -242,17 +242,17 @@ func _create_imported_cell_walls() -> void:
 	# Broad wall sections use a stable matte plaster tint to avoid high-frequency shimmer.
 	for wall_name in ["CellWestPlaster", "CellEastPlaster"]:
 		var x := -4.84 if wall_name == "CellWestPlaster" else 4.84
-		_add_textured_wall_panel(wall_name, Vector3(x, 1.625, 0.0), Vector3(0.22, 3.25, 9.0), "plaster_color.jpg")
+		_add_textured_wall_panel(wall_name, Vector3(x, 1.56, 0.0), Vector3(0.22, 3.12, 8.46), "plaster_color.jpg")
 
-	_add_textured_wall_panel("CellSouthPlasterLeft", Vector3(-3.25, 1.625, 4.36), Vector3(3.5, 3.25, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellSouthPlasterRight", Vector3(3.25, 1.625, 4.36), Vector3(3.5, 3.25, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellWindowWallTopFiller", Vector3(0.0, 3.125, 4.36), Vector3(10.0, 0.25, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellSouthPlasterLeft", Vector3(-3.25, 1.56, 4.36), Vector3(3.5, 3.12, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellSouthPlasterRight", Vector3(3.25, 1.56, 4.36), Vector3(3.5, 3.12, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellWindowWallTopFiller", Vector3(0.0, 3.06, 4.36), Vector3(10.0, 0.12, 0.25), "plaster_color.jpg")
 
 	# Slightly overlap the imported door edges with plaster to close the visible
 	# side gaps; the lintel also overlaps the top edge by a few centimetres.
-	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.83, 1.625, -4.36), Vector3(4.34, 3.25, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellNorthPlasterRight", Vector3(2.83, 1.625, -4.36), Vector3(4.34, 3.25, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellNorthDoorLintelVisual", Vector3(0.0, 2.90, -4.36), Vector3(1.60, 0.78, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.83, 1.56, -4.36), Vector3(4.30, 3.12, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthPlasterRight", Vector3(2.83, 1.56, -4.36), Vector3(4.30, 3.12, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthDoorLintelVisual", Vector3(0.0, 2.81, -4.36), Vector3(1.34, 0.60, 0.25), "plaster_color.jpg")
 	# Three metal mounting leaves bridge the wall edge to the original hinge plates.
 	# They sit flush on the outside wall face; no plaster block occupies the hinge gap.
 	_create_cell_hinge_wall_mounts()
@@ -322,7 +322,7 @@ func _create_cell_lockpick_door() -> void:
 	var door_height := 2.55
 	var body := AnimatableBody3D.new()
 	body.name = "PrisonCellDoor"
-	body.position = Vector3(-door_width * 0.5, 0.0, -4.5)
+	body.position = Vector3(door_width * 0.5 - 0.05, 0.0, -4.5)
 	body.collision_layer = 1
 	body.collision_mask = 1
 	body.sync_to_physics = true
@@ -333,10 +333,10 @@ func _create_cell_lockpick_door() -> void:
 	var imported_door := packed_door.instantiate() as Node3D if packed_door != null else null
 	if imported_door != null:
 		imported_door.name = "UserPrisonDoorLeaf"
-		# Restore the earlier 0.1.30 door transform: positive scale, original
-		# imported material orientation, and the original left-side hinge pivot.
+		# Keep the original positive imported scale and mount the leaf on the
+		# actual right-side hinge pivot used by the physical hinge barrels.
 		imported_door.scale = Vector3(2.55, 2.40, 2.55)
-		imported_door.position = Vector3(door_width * 0.5, 0.0, 0.0)
+		imported_door.position = Vector3(-door_width * 0.5, 0.0, 0.0)
 		_apply_double_sided_surfaces(imported_door)
 		body.add_child(imported_door)
 	else:
@@ -347,7 +347,7 @@ func _create_cell_lockpick_door() -> void:
 	var blocker_shape := BoxShape3D.new()
 	blocker_shape.size = Vector3(door_width, door_height, 0.22)
 	blocker.shape = blocker_shape
-	blocker.position = Vector3(door_width * 0.5, door_height * 0.5, 0.0)
+	blocker.position = Vector3(-door_width * 0.5, door_height * 0.5, 0.0)
 	body.add_child(blocker)
 
 	var door_area := Area3D.new()
@@ -355,7 +355,7 @@ func _create_cell_lockpick_door() -> void:
 	door_area.name = "PrisonDoorInteraction"
 	door_area.add_to_group("stalker_door")
 	door_area.set_meta("door_title", "Тюремная дверь")
-	door_area.position = Vector3(door_width * 0.5, door_height * 0.5, 0.115)
+	door_area.position = Vector3(-door_width * 0.5, door_height * 0.5, 0.115)
 	door_area.collision_layer = 2
 	door_area.collision_mask = 0
 	door_area.set("kind", "door")
@@ -363,7 +363,7 @@ func _create_cell_lockpick_door() -> void:
 	door_area.set("required_item", "lockpick")
 	door_area.set("blocking_shape", blocker)
 	door_area.set("door_visual", body)
-	door_area.set("door_open_angle", 92.0)
+	door_area.set("door_open_angle", -92.0)
 	door_area.set("game_manager", self)
 	body.add_child(door_area)
 	var door_target := CollisionShape3D.new()
@@ -379,14 +379,14 @@ func _create_cell_lockpick_door() -> void:
 	var keyhole_area := Area3D.new()
 	keyhole_area.set_script(INTERACTABLE_SCRIPT)
 	keyhole_area.name = "ExactKeyholeInteraction"
-	keyhole_area.position = Vector3(door_width * 0.83, 1.12, 0.15)
+	keyhole_area.position = Vector3(-door_width * 0.29, 1.12, 0.15)
 	keyhole_area.collision_layer = 2
 	keyhole_area.collision_mask = 0
 	keyhole_area.set("kind", "lockpick")
 	keyhole_area.set("title", "Скважина тюремной двери")
 	keyhole_area.set("blocking_shape", blocker)
 	keyhole_area.set("door_visual", body)
-	keyhole_area.set("door_open_angle", 92.0)
+	keyhole_area.set("door_open_angle", -92.0)
 	keyhole_area.set("door_interaction", door_area)
 	keyhole_area.set("game_manager", self)
 	body.add_child(keyhole_area)
@@ -600,13 +600,14 @@ func _create_prison_drawers(position: Vector3) -> void:
 		# The imported mesh origin is 2.5 cm left of its visual centre. Correct that offset.
 		drawer_model.position.x = 0.032
 		pivot.add_child(drawer_model)
-		var drawer_collision := CollisionShape3D.new()
-		drawer_collision.name = "DrawerSolidCollision%d" % (index + 1)
-		var drawer_box := BoxShape3D.new()
-		drawer_box.size = Vector3(1.105, drawer_height * 0.96, 0.365)
-		drawer_collision.shape = drawer_box
-		drawer_collision.position = Vector3(0.0, drawer_height * 0.5, -0.012)
-		pivot.add_child(drawer_collision)
+		# Hollow tray collision: the floor and four thin walls leave the top open,
+		# allowing dropped items to fall into the tray instead of sitting on a solid block.
+		var drawer_side_height := drawer_height * 0.72
+		_add_collision_shape(pivot, Vector3(0.0, 0.0175, -0.012), Vector3(1.055, 0.035, 0.34))
+		_add_collision_shape(pivot, Vector3(-0.535, 0.035 + drawer_side_height * 0.5, -0.012), Vector3(0.035, drawer_side_height, 0.34))
+		_add_collision_shape(pivot, Vector3(0.535, 0.035 + drawer_side_height * 0.5, -0.012), Vector3(0.035, drawer_side_height, 0.34))
+		_add_collision_shape(pivot, Vector3(0.0, 0.035 + drawer_side_height * 0.5, -0.177), Vector3(1.055, drawer_side_height, 0.035))
+		_add_collision_shape(pivot, Vector3(0.0, 0.035 + drawer_side_height * 0.5, 0.155), Vector3(1.055, drawer_side_height, 0.045))
 
 		var area := Area3D.new()
 		area.set_script(INTERACTABLE_SCRIPT)
@@ -630,6 +631,63 @@ func _create_prison_drawers(position: Vector3) -> void:
 		drawer_target_box.size = Vector3(1.10, drawer_height * 0.90, 0.38)
 		drawer_target.shape = drawer_target_box
 		area.add_child(drawer_target)
+
+		# Items that land in the tray settle and become children of the moving drawer.
+		# This prevents the moving AnimatableBody from repeatedly pushing a tiny
+		# rigid body and ejecting it behind the cabinet.
+		var storage_zone := Area3D.new()
+		storage_zone.name = "DrawerStorageZone%d" % (index + 1)
+		storage_zone.collision_layer = 0
+		storage_zone.collision_mask = 1
+		storage_zone.monitoring = true
+		storage_zone.position = Vector3(0.0, 0.075, -0.012)
+		var storage_shape := CollisionShape3D.new()
+		var storage_box := BoxShape3D.new()
+		storage_box.size = Vector3(0.90, 0.14, 0.23)
+		storage_shape.shape = storage_box
+		storage_zone.add_child(storage_shape)
+		storage_zone.body_entered.connect(_on_drawer_item_entered.bind(storage_zone, pivot))
+		pivot.add_child(storage_zone)
+
+
+func _on_drawer_item_entered(body: Node3D, storage_zone: Area3D, drawer_pivot: Node3D) -> void:
+	if not body is RigidBody3D or body.name != "DroppedItemPhysics":
+		return
+	if body.get_meta("drawer_stabilizing", false) or body.get_meta("stored_in_drawer", false):
+		return
+	body.set_meta("drawer_stabilizing", true)
+	call_deferred("_settle_dropped_item_in_drawer", body, storage_zone, drawer_pivot)
+
+
+func _settle_dropped_item_in_drawer(body: Node3D, storage_zone: Area3D, drawer_pivot: Node3D) -> void:
+	var rigid_body := body as RigidBody3D
+	var stable_frames := 0
+	for frame_index in range(120):
+		if not is_instance_valid(rigid_body) or not is_instance_valid(storage_zone) or not is_instance_valid(drawer_pivot):
+			return
+		if rigid_body.linear_velocity.length() < 0.20 and rigid_body.angular_velocity.length() < 1.25:
+			stable_frames += 1
+		else:
+			stable_frames = 0
+		if stable_frames >= 4:
+			break
+		await get_tree().physics_frame
+	if not is_instance_valid(rigid_body):
+		return
+	if stable_frames < 4 or not storage_zone.overlaps_body(rigid_body):
+		rigid_body.set_meta("drawer_stabilizing", false)
+		return
+	var settled_transform := rigid_body.global_transform
+	rigid_body.linear_velocity = Vector3.ZERO
+	rigid_body.angular_velocity = Vector3.ZERO
+	rigid_body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	rigid_body.freeze = true
+	rigid_body.sleeping = true
+	rigid_body.collision_layer = 0
+	rigid_body.collision_mask = 0
+	rigid_body.set_meta("stored_in_drawer", true)
+	rigid_body.reparent(drawer_pivot, true)
+	rigid_body.global_transform = settled_transform
 
 
 func _add_blood_decal(decal_name: String, center: Vector3, decal_size: Vector2) -> void:
@@ -1028,7 +1086,7 @@ func spawn_lockpick(drawer_interaction: Area3D) -> void:
 	var item_shape := CollisionShape3D.new()
 	# A sphere gives the small lockpick a consistent selectable volume from every side and elevation.
 	var item_target := SphereShape3D.new()
-	item_target.radius = 0.19
+	item_target.radius = 0.095
 	item_shape.shape = item_target
 	item_area.add_child(item_shape)
 	_add_visual_model(item_area, MODEL_LOCKPICK, Vector3.ZERO, 0.38, Vector3(-0.2045, 0.081, 0.0), deg_to_rad(4.0))
@@ -1719,6 +1777,8 @@ func begin_jumpscare(caught_player: Node) -> void:
 	# and doors from this frame until the result screen appears.
 	if player_3d.has_method("lock_for_capture"):
 		player_3d.call("lock_for_capture")
+	if player_3d.has_method("drop_held_item_for_capture"):
+		player_3d.call("drop_held_item_for_capture")
 	var attacker_3d: Node3D = stalker as Node3D
 	if is_instance_valid(attacker_3d):
 		var to_attacker: Vector3 = attacker_3d.global_position - player_3d.global_position
