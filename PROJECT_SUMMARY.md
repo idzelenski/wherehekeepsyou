@@ -21,7 +21,7 @@ Branch main is the authoritative current project, not just a patch or ZIP pointe
 ### Release 0.1.42
 - Trimmed broad plaster panels and the lintel so wall/ceiling and door-header joins meet without coplanar overlap.
 - Rebuilt each drawer's solid collision block as an open tray with a physical floor and four thin walls. A storage Area3D waits for dropped rigid bodies to settle, then freezes and attaches them to the moving drawer so they do not jitter or escape behind the cabinet.
-- A closed drawer always takes priority over its hidden lockpick. In an open tray, the lockpick wins only on a deliberate downward aim; drawer interaction remains available from inside.
+- A closed drawer always takes priority over its hidden lockpick. In an open tray, the lockpick wins only on a deliberate downward aim; drawer targeting resolves from inside the cabinet and through a stored rigid-body item.
 - Added independent one-second cooldowns to each door, drawer and wardrobe.
 - Stalker only waits at a locked door when the player is actually on the other side. Chase and search both recover around furniture, and a fresh sighting cancels stale detours.
 - A capture drops the held object and removes its first-person visual immediately, before the jumpscare.
