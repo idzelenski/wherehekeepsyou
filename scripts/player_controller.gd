@@ -264,49 +264,42 @@ func _try_interact() -> void:
 func get_aimed_interactable() -> Object:
 	var ray_from: Vector3 = interaction_ray.global_position
 	var ray_to: Vector3 = interaction_ray.to_global(interaction_ray.target_position)
+	var world_ray_direction := (ray_to - ray_from).normalized()
 	interaction_ray.force_raycast_update()
 
 	var primary_target: Object = null
 	if interaction_ray.is_colliding():
 		primary_target = interaction_ray.get_collider()
 
-	# If the ray hits the outside/front of an open drawer, keep the drawer target.
-	# Otherwise the old item-priority ray could see through the drawer front and
-	# pick the lockpick when the player was trying to close the drawer.
 	var allow_item_through_drawer := false
 	if primary_target != null and primary_target.has_method("get_prompt"):
 		var primary_kind := str(primary_target.get("kind"))
 		if primary_kind == "item":
-			# The resting lockpick is a child of its moving drawer. If the ray
-			# enters through the drawer's outside front, prefer the drawer target
-			# even when the spherical item pickup volume overlaps it.
+			# A lockpick inside a closed drawer must never override opening it.
+			# In an open drawer, the drawer remains selected by default; pickup
+			# requires a deliberate downward aim into the tray.
 			var item_parent := primary_target.get_parent() as Node3D
 			if is_instance_valid(item_parent):
 				for sibling in item_parent.get_children():
-					if sibling is Area3D and str((sibling as Area3D).get("kind")) == "drawer" and bool((sibling as Area3D).get("opened")):
-						var local_ray_origin: Vector3 = item_parent.to_local(ray_from)
-						var local_ray_direction: Vector3 = item_parent.global_transform.basis.inverse() * (ray_to - ray_from).normalized()
-						var aimed_at_outer_front := local_ray_origin.z > 0.22 and local_ray_direction.z < -0.50 and local_ray_direction.y > -0.42
-						if aimed_at_outer_front:
+					if sibling is Area3D and str((sibling as Area3D).get("kind")) == "drawer":
+						if not bool((sibling as Area3D).get("opened")) or world_ray_direction.y > -0.18:
 							return null if is_hidden else sibling
-			return null if is_hidden else primary_target
+						allow_item_through_drawer = true
+						break
+			if is_hidden:
+				return null
+			return primary_target
 		if primary_kind == "drawer":
-			var drawer_pivot := primary_target.get("drawer_visual") as Node3D
-			if not bool(primary_target.get("opened")) or not is_instance_valid(drawer_pivot):
+			if not bool(primary_target.get("opened")):
 				return null if is_hidden else primary_target
-			var local_ray_origin: Vector3 = drawer_pivot.to_local(ray_from)
-			var world_ray_direction: Vector3 = (ray_to - ray_from).normalized()
-			var local_ray_direction: Vector3 = drawer_pivot.global_transform.basis.inverse() * world_ray_direction
-			var aimed_at_outer_front := local_ray_origin.z > 0.22 and local_ray_direction.z < -0.50 and local_ray_direction.y > -0.42
-			if aimed_at_outer_front:
+			if world_ray_direction.y > -0.18:
 				return null if is_hidden else primary_target
 			allow_item_through_drawer = true
 		elif primary_kind != "door":
 			return null if is_hidden else primary_target
 
-	# Only let a collectible override an open drawer when the view is not aimed
-	# straight into its external front panel. The separate target remains reachable
-	# from the top, back and side angles.
+	# Exclude moving drawer bodies and their broad interaction volumes, but not the
+	# small item Area3D that lives inside the tray.
 	if primary_target == null or allow_item_through_drawer:
 		var item_query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, interaction_ray.collision_mask)
 		item_query.collide_with_areas = true
@@ -329,7 +322,6 @@ func get_aimed_interactable() -> Object:
 				return item_target
 
 	if primary_target != null and primary_target.has_method("get_prompt") and primary_target.has_method("interact"):
-		# Preserve precise keyhole selection through the prison door's broad aim volume.
 		if str(primary_target.get("kind")) == "door":
 			var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, interaction_ray.collision_mask)
 			query.collide_with_areas = true
@@ -388,7 +380,7 @@ func consume_item(item_id: String) -> bool:
 		_animate_held_item_exit()
 	return true
 
-func _drop_held_item(show_message: bool = true) -> bool:
+func _drop_held_item(show_message: bool = true, animate_exit: bool = true) -> bool:
 	if held_item_id == "":
 		return false
 
@@ -413,11 +405,23 @@ func _drop_held_item(show_message: bool = true) -> bool:
 	inventory.erase(dropped_id)
 	held_item_id = ""
 	held_item_title = ""
-	_animate_held_item_exit()
+	if animate_exit:
+		_animate_held_item_exit()
+	else:
+		if is_instance_valid(held_item_visual):
+			held_item_visual.queue_free()
+		held_item_visual = null
+		if is_instance_valid(held_item_anchor):
+			held_item_anchor.visible = false
 	# The impact callback emits noise only after the rigid body touches a surface.
 	if show_message:
 		show_hint("Предмет выброшен: %s." % dropped_title)
 	return true
+
+func drop_held_item_for_capture() -> void:
+	# The world item drops from the hand, but its first-person mesh disappears immediately.
+	_drop_held_item(false, false)
+
 
 func play_capture_fall() -> void:
 	if capture_fall_in_progress:
