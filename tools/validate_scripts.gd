@@ -409,9 +409,9 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	var world_environment := prison_environments[0] as WorldEnvironment
-	print("PRISON_AMBIENT_ENERGY ", world_environment.environment.ambient_light_energy)
-	if world_environment.environment.ambient_light_energy < 0.06 or world_environment.environment.ambient_light_energy > 0.13:
+	var environment_under_test := prison_environments[0] as WorldEnvironment
+	print("PRISON_AMBIENT_ENERGY ", environment_under_test.environment.ambient_light_energy)
+	if environment_under_test.environment.ambient_light_energy < 0.06 or environment_under_test.environment.ambient_light_energy > 0.13:
 		push_error("Prison cell ambient fill does not match the earlier visible-without-flashlight lighting.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
