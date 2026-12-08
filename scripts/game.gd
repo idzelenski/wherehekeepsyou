@@ -1405,7 +1405,7 @@ func _spawn_stalker() -> void:
 	player.noise_emitted.connect(stalker.hear_noise)
 
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.38
+	capsule.radius = 0.32
 	capsule.height = 2.1
 	var collision := CollisionShape3D.new()
 	collision.shape = capsule
