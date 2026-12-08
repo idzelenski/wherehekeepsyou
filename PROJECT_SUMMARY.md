@@ -1,12 +1,21 @@
 # PROJECT SUMMARY — Where He Keeps You
 
-## Current release — v0.1.40 (2026-12-08)
+## Current release — v0.1.41 (2026-12-08)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
-The complete project source tree and assets are synchronized to GitHub main; the latest code and gameplay fixes are 0.1.40.
+The complete project source tree and assets are synchronized to GitHub main; the latest code and gameplay fixes are 0.1.41.
 Repository: https://github.com/idzelenski/wherehekeepsyou
 Branch main is the authoritative current project, not just a patch or ZIP pointer.
 ## GitHub source synchronization — COMPLETE
+
+### Release 0.1.41
+- Restored plaster albedo detail on broad walls using low-frequency triplanar projection and no normal map; flashlight shadow rendering is disabled to eliminate distant shadow shimmer while preserving direct 3D lighting.
+- The machete, held items and dropped item meshes no longer cast shadows.
+- Dropped-item physics now use item-sized collision boxes, free rotation, realistic lighter mass/damping and a lower throw impulse; the lockpick no longer uses the generic tall fuse collider.
+- Drawer-front aiming now keeps the drawer as the selected target when the lockpick sphere overlaps the outer panel; open-tray pickup remains possible from other directions.
+- Drawer reward is freshly seeded per run and avoids repeating the previous slot on consecutive scene restarts in the same session.
+- Stalker body and nav capsule radii reduced to fit narrow furniture gaps; route sampling checks the whole detour path and chase now has a stuck watchdog. A still-locked cell door is approached without collision jitter and remains inaccessible to the Stalker until the player unlocks it.
+
 
 ### Release 0.1.40
 - Prison door is player-only until lockpick completion; Stalker can open it only when `can_stalker_open()` becomes true.
