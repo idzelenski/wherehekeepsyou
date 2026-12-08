@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.41 — Wall texture, item physics and Stalker navigation
+- Restored the plaster albedo texture on broad cell walls at low triplanar frequency; normal maps remain disabled. Disabled the flashlight shadow map to remove distant shadow shimmer while preserving the 3D spotlight beam.
+- Disabled shadow casting on the machete, held items and dropped item visuals.
+- Rebuilt dropped-item rigid-body settings: thin item-specific collision boxes (including a 1.4 cm-thick lockpick), free rotation, lighter masses and gentler damping/throw impulse so tools can settle on shelves instead of hovering above them.
+- Drawer-front aiming now prefers the drawer interaction when the lockpick pickup sphere overlaps the outer front; item pickup remains available through the open tray from top/back/side angles.
+- Added run-specific lockpick drawer seeding and prevents selecting the same drawer on consecutive scene restarts within the session.
+- Reduced the Stalker's navigation and physical capsule radii, added collision-tested chase detours and a chase stuck watchdog, and makes it stop smoothly at a still-locked prison door instead of pushing/jittering against it.
+- Updated validation checks for restored plaster, shadow-free items and the no-shadow flashlight.
+
+
 ## 0.1.40 — Player-only prison lock, capture lock and visual cleanup
 - Stalker can open the prison door only after the player has completed the lockpick; removed the force-open method.
 - Capture immediately locks player movement, mouse look and interactions so wardrobe doors cannot be toggled during the jumpscare.
