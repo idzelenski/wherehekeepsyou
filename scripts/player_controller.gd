@@ -78,9 +78,10 @@ func _build_player_body() -> void:
 	flashlight.spot_range = 13.5
 	flashlight.spot_angle = 42.0
 	flashlight.shadow_enabled = true
-	flashlight.shadow_bias = 0.035
-	flashlight.shadow_normal_bias = 1.0
-	flashlight.shadow_blur = 2.0
+	# Higher bias reduces shadow-map acne/shimmer on broad plaster walls.
+	flashlight.shadow_bias = 0.075
+	flashlight.shadow_normal_bias = 2.0
+	flashlight.shadow_blur = 2.5
 	camera.add_child(flashlight)
 
 	interaction_ray = RayCast3D.new()
