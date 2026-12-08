@@ -25,7 +25,9 @@ Branch main is the authoritative current project, not just a patch or ZIP pointe
 - Added independent one-second cooldowns to each door, drawer and wardrobe.
 - Stalker only waits at a locked door when the player is actually on the other side. Chase and search both recover around furniture, and a fresh sighting cancels stale detours.
 - A capture drops the held object and removes its first-person visual immediately, before the jumpscare.
-- Corrected the prison door to pivot at the right hinge, moved the keyhole to the opposite side of the panel and mirrored the opening angle.
+- Corrected the prison door to pivot at the right hinge, moved the keyhole to the opposite side of the panel and mirrored the opening angle. Fine-tuned the left north plaster panel to the imported GLB bounds.
+
+Verification status: asset import and GDScript compilation passed on earlier CI revisions. The last headless validator run failed the north-panel/door gap assertion; the final panel-width adjustment and inside-drawer targeting update were committed after that run and remain unverified by a subsequent CI run. The game has not been visually playtested.
 
 ### Mandatory repository workflow
 - Every response that changes project files must commit all actual changes to GitHub main before ending the response.
