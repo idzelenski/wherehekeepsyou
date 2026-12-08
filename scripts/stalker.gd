@@ -304,6 +304,12 @@ func _hold_at_locked_door(delta: float) -> bool:
 		# The interaction Area sits at the centre of the leaf. The parent body origin
 		# is the hinge pivot, so measuring from it made the Stalker stop/turn at a
 		# misleading point and oscillate against the door collision.
+		var door_normal := door_node.global_transform.basis.z.normalized()
+		var player_side := (target.global_position - door_node.global_position).dot(door_normal)
+		var stalker_side := (global_position - door_node.global_position).dot(door_normal)
+		# Stop only if the player is genuinely across this locked door.
+		if player_side * stalker_side >= 0.0:
+			continue
 		var to_door: Vector3 = door_node.global_position - global_position
 		to_door.y = 0.0
 		if to_door.length() <= 1.02:
@@ -400,6 +406,8 @@ func _physics_process(delta: float) -> void:
 		state = "chase"
 		last_known_position = hiding_position
 	elif sees_player:
+		# A fresh sighting supersedes any stale furniture detour.
+		temporary_patrol_active = false
 		state = "chase"
 		last_known_position = target.global_position
 		chase_lost_sight_time = CHASE_MEMORY_SECONDS
@@ -489,9 +497,8 @@ func _physics_process(delta: float) -> void:
 		patrol_index = (patrol_index + 1) % patrol_points.size()
 		stationary_elapsed = 0.0
 		stationary_check_position = global_position
-	elif stationary_elapsed >= 1.15 and state == "chase":
-		# Chase also needs a stuck watchdog. Previously the recovery branch excluded
-		# chase entirely, so the enemy could push forever against a dresser corner.
+	elif stationary_elapsed >= 1.15 and (state == "chase" or state == "search"):
+		# Recover from furniture corners during both direct pursuit and investigation.
 		stationary_elapsed = 0.0
 		stationary_check_position = global_position
 		navigation_refresh_timer = 0.0
@@ -499,7 +506,7 @@ func _physics_process(delta: float) -> void:
 		if chase_detour.distance_to(global_position) > 0.30:
 			temporary_patrol_destination = chase_detour
 			temporary_patrol_active = true
-	elif stationary_elapsed >= 4.7 and state != "chase":
+	elif stationary_elapsed >= 4.7 and state == "patrol":
 		# Never idle at one point for five seconds: search for a clear local route around props/walls.
 		patrol_index = (patrol_index + 1) % patrol_points.size()
 		state = "patrol"
