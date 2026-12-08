@@ -31,6 +31,7 @@ var gravity := 9.8
 var noise_cooldown := 0.0
 var spectator_mode := false
 var capture_fall_in_progress := false
+var capture_locked := false
 const SPECTATOR_SPEED := 8.0
 var lockpick_target: Node = null
 var lockpick_hold_time := 0.0
@@ -91,6 +92,8 @@ func _build_player_body() -> void:
 	camera.add_child(interaction_ray)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if capture_locked:
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		if event.pressed and not spectator_mode and not is_hidden:
 			var target := get_aimed_interactable()
@@ -113,6 +116,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera.rotation.x = pitch
 
 func _physics_process(delta: float) -> void:
+	if capture_locked:
+		velocity = Vector3.ZERO
+		return
 	noise_cooldown = maxf(noise_cooldown - delta, 0.0)
 	# F is only the spectator toggle. It must never be treated as flashlight input.
 	if Input.is_action_just_pressed("spectator"):
@@ -241,7 +247,16 @@ func _update_movement_noise(input_vector: Vector2, wants_crouch: bool) -> void:
 	noise_emitted.emit(global_position, hearing_radius)
 	noise_cooldown = cooldown
 
+func lock_for_capture() -> void:
+	capture_locked = true
+	lockpick_target = null
+	lockpick_hold_time = 0.0
+	lockpick_progress = 0.0
+	velocity = Vector3.ZERO
+
 func _try_interact() -> void:
+	if capture_locked:
+		return
 	var target := get_aimed_interactable()
 	if target != null and target.has_method("interact"):
 		target.interact(self)
