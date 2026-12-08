@@ -239,10 +239,10 @@ func _run_scene_collision_tests() -> void:
 		return
 	var left_wall_bounds: AABB = north_left.global_transform * north_left.get_aabb()
 	var right_wall_bounds: AABB = north_right.global_transform * north_right.get_aabb()
-	var left_overlap := left_wall_bounds.intersection(door_bounds)
+	var left_gap := door_bounds.position.x - left_wall_bounds.end.x
 	var right_gap := right_wall_bounds.position.x - door_bounds.end.x
-	if left_overlap.size.x < 0.04 or right_gap < 0.035 or right_gap > 0.065 or absf(north_right.position.x - 2.855) > 0.01 or absf(right_wall_bounds.position.x - 0.71) > 0.01 or absf(north_left.position.z + 4.36) > 0.01 or absf(north_right.position.z + 4.36) > 0.01:
-		push_error("The right plaster wall does not stop at the jamb while preserving the original doorway width.")
+	if left_gap < -0.02 or left_gap > 0.025 or right_gap < -0.02 or right_gap > 0.025 or absf(north_right.position.x - 2.859) > 0.01 or absf(north_left.position.x + 2.859) > 0.01 or absf(north_left.position.z + 4.36) > 0.01 or absf(north_right.position.z + 4.36) > 0.01:
+		push_error("The north plaster panels must meet both sides of the shifted door without visible side gaps.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -459,7 +459,7 @@ func _run_scene_collision_tests() -> void:
 		return
 	var window_mesh_instance := window_meshes[0] as MeshInstance3D
 	var window_surface_material := window_mesh_instance.get_surface_override_material(0) as StandardMaterial3D
-	if window_surface_material == null or window_surface_material.albedo_texture == null or not window_surface_material.uv1_triplanar or window_surface_material.albedo_texture.resource_path.get_file() != "plaster_color.jpg":
+	if window_surface_material == null or window_surface_material.albedo_texture == null or window_surface_material.uv1_triplanar or window_surface_material.albedo_texture.resource_path.get_file() != "plaster_color.jpg":
 		push_error("The wall section with the window is not using the same textured plaster material as the other walls.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -638,7 +638,7 @@ func _run_scene_collision_tests() -> void:
 		return
 	var machete_axis := machete_node.transform.basis.x.normalized()
 	var machete_grip_position := machete_node.position + machete_node.transform.basis * Vector3(-0.40, 0.092, 0.0)
-	if machete_axis.y < 0.80 or machete_axis.z < 0.35 or machete_node.position.length() > 0.40 or machete_grip_position.distance_to(Vector3(0.0, 0.11, 0.02)) > 0.005 or absf(machete_node.scale.x - 0.32) > 0.005:
+	if machete_axis.y < 0.94 or machete_axis.z < 0.20 or machete_node.position.length() > 0.40 or machete_grip_position.distance_to(Vector3(0.0, 0.12, 0.015)) > 0.005 or absf(machete_node.scale.x - 0.32) > 0.005:
 		push_error("Machete grip is not seated at the right palm, or its blade is not raised and shortened.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -813,10 +813,11 @@ func _run_scene_collision_tests() -> void:
 	var sink_interaction := game_instance.get_node("SinkInteraction") as Area3D
 	var toilet_interaction := game_instance.get_node("ToiletInteraction") as Area3D
 	var sink_water := sink_interaction.get("device_water_mesh") as Node3D
+	var sink_stream := sink_interaction.get("device_water_stream") as Node3D
 	var toilet_water := toilet_interaction.get("device_water_mesh") as Node3D
 	var sink_audio := sink_interaction.get("device_audio_player") as AudioStreamPlayer3D
 	var toilet_audio := toilet_interaction.get("device_audio_player") as AudioStreamPlayer3D
-	if sink_water == null or sink_water.visible or toilet_water == null or not toilet_water.visible or sink_audio == null or sink_audio.stream == null or toilet_audio == null or toilet_audio.stream == null:
+	if sink_water == null or sink_water.visible or sink_stream == null or sink_stream.visible or toilet_water == null or not toilet_water.visible or sink_audio == null or sink_audio.stream == null or toilet_audio == null or toilet_audio.stream == null:
 		push_error("Dirty sink/toilet water meshes or their 3D water audio streams are missing.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -824,13 +825,13 @@ func _run_scene_collision_tests() -> void:
 	live_stalker.set("state", "patrol")
 	live_player.set("spectator_mode", false)
 	sink_interaction.call("interact", live_player)
-	if not bool(sink_interaction.get("device_active")) or not sink_water.visible or str(live_stalker.get("state")) != "search":
+	if not bool(sink_interaction.get("device_active")) or not sink_water.visible or not sink_stream.visible or str(live_stalker.get("state")) != "search":
 		push_error("Turning on the sink did not show dirty water and alert the antagonist.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	sink_interaction.call("interact", live_player)
-	if bool(sink_interaction.get("device_active")) or sink_water.visible or sink_audio.playing:
+	if bool(sink_interaction.get("device_active")) or sink_water.visible or sink_stream.visible or sink_audio.playing:
 		push_error("Second sink press did not turn the water off cleanly.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
