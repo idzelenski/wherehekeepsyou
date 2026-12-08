@@ -247,51 +247,45 @@ func _try_interact() -> void:
 		target.interact(self)
 
 func get_aimed_interactable() -> Object:
+	var ray_from: Vector3 = interaction_ray.global_position
+	var ray_to: Vector3 = interaction_ray.to_global(interaction_ray.target_position)
+
+	# Always test collectible item areas first, regardless of which drawer volume
+	# the camera ray happens to enter first. This makes the lockpick selectable
+	# from the front, back, left, right and from above the tray.
+	var item_query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, interaction_ray.collision_mask)
+	item_query.collide_with_areas = true
+	item_query.collide_with_bodies = false
+	item_query.hit_from_inside = true
+	var item_exclusions: Array[RID] = [get_rid()]
+	for drawer_node in get_tree().get_nodes_in_group("prison_drawer"):
+		if drawer_node is CollisionObject3D:
+			item_exclusions.append((drawer_node as CollisionObject3D).get_rid())
+		var drawer_body := drawer_node.get_parent() as CollisionObject3D
+		if drawer_body != null:
+			item_exclusions.append(drawer_body.get_rid())
+	item_query.exclude = item_exclusions
+	var item_hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(item_query)
+	if not item_hit.is_empty():
+		var item_target: Object = item_hit.get("collider")
+		if item_target != null and item_target.has_method("get_prompt") and str(item_target.get("kind")) == "item":
+			if is_hidden:
+				return null
+			return item_target
+
 	interaction_ray.force_raycast_update()
 	if not interaction_ray.is_colliding():
 		return null
-
 	var target: Object = interaction_ray.get_collider()
 	if target != null and target.has_method("get_prompt") and target.has_method("interact"):
-		# A drawer's broad all-sides interaction volume overlaps the item resting
-		# inside it. Recast with every drawer volume excluded so the item remains
-		# independently selectable instead of the drawer stealing the ray hit.
-		if str(target.get("kind")) == "drawer":
-			var item_query := PhysicsRayQueryParameters3D.create(
-				interaction_ray.global_position,
-				interaction_ray.to_global(interaction_ray.target_position),
-				interaction_ray.collision_mask
-			)
-			item_query.collide_with_areas = true
-			item_query.collide_with_bodies = false
-			item_query.hit_from_inside = true
-			var item_exclusions: Array[RID] = [get_rid()]
-			for drawer_node in get_tree().get_nodes_in_group("prison_drawer"):
-				if drawer_node is CollisionObject3D:
-					item_exclusions.append((drawer_node as CollisionObject3D).get_rid())
-				var drawer_body := drawer_node.get_parent() as CollisionObject3D
-				if drawer_body != null:
-					item_exclusions.append(drawer_body.get_rid())
-			item_query.exclude = item_exclusions
-			var item_hit := get_world_3d().direct_space_state.intersect_ray(item_query)
-			if not item_hit.is_empty():
-				var item_target: Object = item_hit.get("collider")
-				if item_target != null and item_target.has_method("get_prompt") and str(item_target.get("kind")) == "item":
-					target = item_target
-		# The prison door has a wide yaw-invariant aim volume so it is easy to select
-		# after opening. Cast once more through that volume to preserve precise keyhole use.
-		elif str(target.get("kind")) == "door":
-			var query := PhysicsRayQueryParameters3D.create(
-				interaction_ray.global_position,
-				interaction_ray.to_global(interaction_ray.target_position),
-				interaction_ray.collision_mask
-			)
+		# Preserve precise keyhole selection through the prison door's broad aim volume.
+		if str(target.get("kind")) == "door":
+			var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, interaction_ray.collision_mask)
 			query.collide_with_areas = true
 			query.collide_with_bodies = false
 			query.hit_from_inside = true
-			var exclusions: Array[RID] = [get_rid(), target.get_rid()]
-			query.exclude = exclusions
-			var secondary_hit := get_world_3d().direct_space_state.intersect_ray(query)
+			query.exclude = [get_rid(), target.get_rid()]
+			var secondary_hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 			if not secondary_hit.is_empty():
 				var secondary_target: Object = secondary_hit.get("collider")
 				if secondary_target != null and secondary_target.has_method("get_prompt") and str(secondary_target.get("kind")) == "lockpick":
