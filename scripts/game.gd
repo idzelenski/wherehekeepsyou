@@ -250,7 +250,7 @@ func _create_imported_cell_walls() -> void:
 
 	# Slightly overlap the imported door edges with plaster to close the visible
 	# side gaps; the lintel also overlaps the top edge by a few centimetres.
-	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.83, 1.56, -4.36), Vector3(4.30, 3.12, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.83, 1.56, -4.36), Vector3(4.28, 3.12, 0.25), "plaster_color.jpg")
 	_add_textured_wall_panel("CellNorthPlasterRight", Vector3(2.83, 1.56, -4.36), Vector3(4.30, 3.12, 0.25), "plaster_color.jpg")
 	_add_textured_wall_panel("CellNorthDoorLintelVisual", Vector3(0.0, 2.81, -4.36), Vector3(1.34, 0.60, 0.25), "plaster_color.jpg")
 	# Three metal mounting leaves bridge the wall edge to the original hinge plates.
@@ -316,8 +316,7 @@ func _add_textured_wall_panel(panel_name: String, panel_position: Vector3, panel
 
 
 func _create_cell_lockpick_door() -> void:
-	# Release 0.1.42 door hinge alignment diagnostics use the imported leaf AABB.
-# The supplied user door is a standalone leaf using the earlier accepted transform;
+	# The supplied user door is a standalone leaf using the earlier accepted transform;
 	# the handle/keyhole remain on the right, and no wall or frame is imported.
 	var door_width := 1.436
 	var door_height := 2.55
