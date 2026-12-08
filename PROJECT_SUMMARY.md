@@ -1,12 +1,19 @@
 # PROJECT SUMMARY — Where He Keeps You
 
-## Current release — v0.1.38 (2026-12-08)
+## Current release — v0.1.39 (2026-12-08)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
-The complete project source tree and assets are synchronized to GitHub main; the latest code and gameplay fixes are 0.1.38.
+The complete project source tree and assets are synchronized to GitHub main; the latest code and gameplay fixes are 0.1.39.
 Repository: https://github.com/idzelenski/wherehekeepsyou
 Branch main is the authoritative current project, not just a patch or ZIP pointer.
 ## GitHub source synchronization — COMPLETE
+
+### Release 0.1.39
+- Item-priority ray is checked before drawer interaction volumes, with six-direction lockpick regression coverage.
+- Broad plaster albedo texture removed to prevent shimmer; north door side panels and lintel overlap the imported door edges slightly to eliminate seams.
+- Machete blade now points down and slightly forward, with the grip moved into the right palm.
+- Sink/toilet water now uses subtle animated murky-water shaders; faucet stream animates while active.
+- Stalker can force open a locked door without consuming the player's lockpick, preventing patrol/chase from idling at the door.
 
 ### Release 0.1.38
 - Lockpick uses an angle-independent spherical target volume and the secondary ray ignores drawer interaction areas and their moving physics bodies.
