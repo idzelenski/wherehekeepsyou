@@ -147,15 +147,25 @@ def finalize():
         changelog.write_text(entry + current, encoding="utf-8")
     summary = REPO / "PROJECT_SUMMARY.md"
     text = summary.read_text(encoding="utf-8")
-    if "Current release — v0.1.35" not in text:
-        text = "# PROJECT SUMMARY — Where He Keeps You\n\n## Current release — v0.1.35 (2026-12-08)\n"
-        text += f"Complete project source and assets synchronized to GitHub main. Archive SHA-256: {EXPECTED_SHA}.\n\n"
-        text += summary.read_text(encoding="utf-8").split("\n", 1)[1]
+    marker = "## GitHub source synchronization — COMPLETE"
+    if marker not in text:
+        title = "# PROJECT SUMMARY — Where He Keeps You"
+        status = (
+            "\\n\\n## Current release — v0.1.35 (2026-12-08)\\n"
+            f"Archive SHA-256: {EXPECTED_SHA}.\\n"
+            "The complete 0.1.35 source tree and assets are synchronized to GitHub main.\\n"
+            "Repository: https://github.com/idzelenski/wherehekeepsyou\\n"
+            "Branch main is the authoritative current project, not just a patch or ZIP pointer.\\n"
+            "## GitHub source synchronization — COMPLETE\\n"
+        )
+        if title in text:
+            text = text.replace(title, title + status, 1)
+        else:
+            text = title + status + "\\n" + text
         summary.write_text(text, encoding="utf-8")
     shutil.rmtree(REPO / ".github/patches", ignore_errors=True)
     for name in [
         ".github/workflows/temporary-user-model-intake.yml",
-        ".github/workflows/sync-0.1.35.yml",
         ".github/scripts/sync_0_1_35.py",
         "MODEL_INTAKE_TRIGGER.md",
     ]:
@@ -170,6 +180,15 @@ def finalize():
     if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode == 0:
         raise SystemExit("No repository changes detected; refusing to claim a sync.")
     run(["git", "commit", "-m", "Sync complete Where He Keeps You 0.1.35 source"])
+    # The branch may have advanced while this large source snapshot was validated.
+    run(["git", "fetch", "origin", "main"])
+    run(["git", "rebase", "origin/main"])
+    # Remove the one-time workflow only after rebasing onto the latest main.
+    sync_workflow = REPO / ".github/workflows/sync-0.1.35.yml"
+    sync_workflow.unlink(missing_ok=True)
+    run(["git", "add", "-A"])
+    if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode != 0:
+        run(["git", "commit", "-m", "Remove one-time 0.1.35 synchronization workflow"])
     run(["git", "push", "origin", "HEAD:main"])
     print("Pushed complete 0.1.35 project source and assets to main.")
 
