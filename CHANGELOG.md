@@ -1,3 +1,11 @@
+## 0.1.35 — Door transform, plaster stability, wardrobe and machete
+
+- Restored the accepted 0.1.30 prison-door transform: positive X scale, original imported material orientation, left-side hinge pivot, right-side keyhole and matching north-wall edges.
+- Disabled the high-frequency plaster normal map on broad walls and ceiling; reduced triplanar projection frequency to remove visible ripple/shimmer.
+- Wardrobe leaf now opens to 90 degrees (perpendicular to the cabinet) and can be closed from outside.
+- Re-seated the machete at palm height, explicitly bound the RightHand bone index, raised and shortened the blade.
+- Extended regression checks for the machete grip and outside wardrobe closing.
+
 # Changelog
 
 ## 0.1.24 — User assets, single-door wardrobe and six-drawer cabinet

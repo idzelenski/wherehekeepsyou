@@ -1,3 +1,15 @@
+## Current release — v0.1.35 (2026-12-08)
+
+**Authoritative project archive:** `Where-He-Keeps-You-Godot-0.1.35-rebuilt.zip`  
+**SHA-256 of this session's rebuilt archive:** `9a03a3387ceaefe5af73a4c42df0f629711e8b58da0ef7adf68824da632d426c`  
+**Incremental patch:** `PATCHES/0.1.35.patch` (0.1.34 → 0.1.35)
+
+The 0.1.35 changes are restored in the rebuilt archive: accepted 0.1.30 positive-X prison-door transform with right-side keyhole and matching north-wall edges; broad-wall/ceiling plaster normal maps disabled and triplanar frequency reduced; wardrobe leaf opens to 90° and can be closed from outside; machete is seated at palm height, explicitly bound to the RightHand bone index, raised and shortened; regression checks cover these behaviors.
+
+**Archive hash note:** the earlier release note supplied in chat named SHA-256 `82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc`. That exact ZIP was not present in this session, so it could not be re-verified or reproduced byte-for-byte. The rebuilt ZIP linked in this conversation has the SHA-256 above. Do not treat the two hashes as interchangeable.
+
+**GitHub synchronization status:** `main` contains the 0.1.35 incremental patch and release note. The archive is the authoritative full project snapshot; do not infer that every binary asset in the archive is mirrored by the older repository tree. Always inspect this summary and the latest archive before reporting the current version.
+
 # PROJECT SUMMARY — Where He Keeps You
 
 ## Identity
