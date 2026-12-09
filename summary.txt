@@ -121,3 +121,9 @@ Unreleased menu update (2026-12-09):
 - Corrected wall panel height/position and door lintel height in scripts/game.gd (commit 957847fbe6a7e7bf7636951a0d55a90baaa20358). Validation run #349 is in progress; no pass is claimed yet.
 - Dropbox contains starter_room_walls.zip (14,099,116 bytes), player_prison_door.zip (13,952,684 bytes), and flashlight.zip (10,277,921 bytes). They have NOT been imported into GitHub or integrated into scenes.
 - Dropbox import workflow run #4 failed because repository Actions secret DROPBOX_FOLDER_URL is missing. Available GitHub tools do not expose repository-secret mutation or workflow-dispatch APIs; Dropbox connector exposes temporary download URLs, not binary file bytes. Do not claim model import until binaries are transferred and committed.
+
+
+2026-12-09 — additional validation fix:
+- Validation run #349 passed resource import and all GDScript parsing, but then found the imported antagonist Attack animation still had Head/Chest tracks. Updated scripts/stalker.gd to duplicate the Attack clip and remove those tracks at runtime while retaining the remaining animation tracks.
+- Godot validation run #350 was queued for commit ebb9b0f6f1467087a519e3b3821037b6fa5094a2. Results pending.
+- The new Dropbox wall, door and flashlight archives remain listed and readable in Dropbox but are not yet imported into the repository or connected to the active scene. The importer currently requires the missing Actions secret DROPBOX_FOLDER_URL.
