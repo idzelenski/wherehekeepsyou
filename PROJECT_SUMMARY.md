@@ -143,3 +143,10 @@ The active level remains **one prison cell only**. All nine user source archives
 - Immediate wardrobe exit is no longer blocked by the previous interaction cooldown.
 - Door material retains its rusty base-color texture but no longer uses full metallic/normal-map lighting that can render nearly black.
 - Dropped props freeze after coming to rest on the floor; regression tests now exercise a real dropped prop.
+
+
+## Dropbox model importer — 2026-12-09
+- Added `.github/workflows/import-dropbox-models.yml` to download and extract the user's wall, prison-door and flashlight archives into `assets/imported_models/` and commit the files to `main`.
+- First run downloaded the 516.2 MB Dropbox folder ZIP but stopped on its top-level `/` directory record. The safe extractor now skips root/empty directory records and rejects traversal paths and symlinks.
+- The workflow now requires the repository Actions secret `DROPBOX_FOLDER_URL`; do not provide a public edit link as a manual workflow input. Create a new view-only Dropbox folder link and store it as that secret before starting the workflow.
+- Import has not yet succeeded, and no new model files or game-scene integrations are claimed.
