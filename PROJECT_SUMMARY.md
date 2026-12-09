@@ -150,3 +150,10 @@ The active level remains **one prison cell only**. All nine user source archives
 - First run downloaded the 516.2 MB Dropbox folder ZIP but stopped on its top-level `/` directory record. The safe extractor now skips root/empty directory records and rejects traversal paths and symlinks.
 - The workflow now requires the repository Actions secret `DROPBOX_FOLDER_URL`; do not provide a public edit link as a manual workflow input. Create a new view-only Dropbox folder link and store it as that secret before starting the workflow.
 - Import has not yet succeeded, and no new model files or game-scene integrations are claimed.
+
+
+## Unreleased — Main menu redesign (2026-12-09)
+- Rebuilt `scripts/main_menu.gd` as a two-page interface: atmospheric landing screen and a separate settings screen.
+- Added a subtle animated dark shader background with vignette, film grain and restrained light fluctuation; gray-green restrained UI and minimal action buttons. The menu contains no antagonist image or story-revealing element.
+- Preserved single-player launch, difficulty, all eight modifiers, graphics quality, resolution, fullscreen and VSync controls. No save-system schema or game-state architecture changes.
+- Godot validation workflow run #348 is still running; no successful parse/start test or visual playthrough is claimed yet.
