@@ -1374,6 +1374,14 @@ func _settle_dropped_item_on_ground(body: RigidBody3D) -> void:
 			body.set_meta("settled_on_surface", true)
 			return
 		await get_tree().physics_frame
+	print("DROPPED_ITEM_SETTLE_TIMEOUT pos=", body.global_position, " linear=", body.linear_velocity, " contacts=", body.get_contact_count(), " sleeping=", body.sleeping)
+	if is_instance_valid(body) and body.get_contact_count() > 0 and body.linear_velocity.length() < 0.25:
+		body.linear_velocity = Vector3.ZERO
+		body.angular_velocity = Vector3.ZERO
+		body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+		body.freeze = true
+		body.sleeping = true
+		body.set_meta("settled_on_surface", true)
 
 func _resolve_item_surface_position(requested_position: Vector3, item_height: float) -> Vector3:
 	var world := get_world_3d()
