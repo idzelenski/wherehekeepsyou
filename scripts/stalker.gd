@@ -44,7 +44,28 @@ func set_visual_model(model: Node3D) -> void:
 			var normalized_name := str(animation_name).to_lower()
 			if normalized_name.ends_with("idle") or normalized_name.ends_with("walk") or normalized_name.ends_with("run"):
 				animation.loop_mode = Animation.LOOP_LINEAR
+		_strip_attack_head_chest_tracks()
 	_update_visual_animation("idle")
+
+func _strip_attack_head_chest_tracks() -> void:
+	if not is_instance_valid(visual_animation_player):
+		return
+	for animation_name in visual_animation_player.get_animation_list():
+		if not str(animation_name).to_lower().ends_with("attack"):
+			continue
+		var source_animation := visual_animation_player.get_animation(animation_name)
+		if source_animation == null:
+			continue
+		var cleaned_animation := source_animation.duplicate() as Animation
+		var changed := false
+		for track_index in range(cleaned_animation.get_track_count() - 1, -1, -1):
+			var track_path := str(cleaned_animation.track_get_path(track_index))
+			if track_path.contains("Head") or track_path.contains("Chest"):
+				cleaned_animation.remove_track(track_index)
+				changed = true
+		if changed:
+			visual_animation_player.remove_animation(animation_name)
+			visual_animation_player.add_animation(animation_name, cleaned_animation)
 
 func _begin_attack_and_capture() -> void:
 	if capture_in_progress:
