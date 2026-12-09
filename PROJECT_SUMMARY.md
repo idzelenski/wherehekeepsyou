@@ -123,3 +123,11 @@ The active level remains **one prison cell only**. All nine user source archives
 - Keep original user-supplied textures; do not generate or paint substitute textures.
 - Retain the single-room scope until the user approves the cell.
 - At the end of each development update, update CHANGELOG.md and this file.
+
+
+## Update 0.1.42 — 2026-12-09
+- Persistent 5 px crosshair dot, including hidden/wardrobe state.
+- Hidden wardrobe interaction now resolves directly to the active wardrobe, avoiding unreliable close-range ray hits from inside.
+- Dropped-item rigid bodies have locked rotation, stronger damping, and gentler initial throw velocity to prevent spinning/jitter after landing.
+- Removed scripted sink/toilet water surfaces, faucet stream, and water audio. Interactable controls remain dry.
+- Black prison-door material and replacement dresser asset remain unresolved pending inspection/replacement of the source model. Flashlight mesh is not yet integrated; its prompt was supplied separately.
