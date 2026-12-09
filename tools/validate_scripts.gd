@@ -120,7 +120,7 @@ func _run_scene_collision_tests() -> void:
 	await physics_frame
 
 	# Only the prison cell is allowed in this phase.
-	var required_nodes := ["CellFloor", "CellCeiling", "CellWestWall", "CellEastWall", "CellSouthWall", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletCollisionBody", "SinkCollisionBody", "PrisonWardrobe/WardrobeShellCollision", "PrisonWardrobe/WardrobeSingleDoorPhysics/WardrobeDoorInteraction", "PrisonCellDoor/PrisonDoorInteraction", "CellDoorJambLeft", "CellDoorJambRight", "CellDoorLintel", "CellNorthDoorLintelVisual", "CellWallHingeMount1", "CellWallHingeMount2", "CellWallHingeMount3", "CellWindowWallTopFiller", "CellNorthPlasterLeft", "CellNorthPlasterRight", "CellWestPlaster", "CellEastPlaster", "SinkInteraction", "ToiletInteraction"]
+	var required_nodes := ["CellFloor", "CellCeiling", "CellWestWall", "CellEastWall", "CellSouthWall", "CellNorthWallLeft", "CellNorthWallRight", "StarterRoomWallsVisual", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletCollisionBody", "SinkCollisionBody", "PrisonWardrobe/WardrobeShellCollision", "PrisonWardrobe/WardrobeSingleDoorPhysics/WardrobeDoorInteraction", "PrisonCellDoor/PrisonDoorInteraction", "CellDoorJambLeft", "CellDoorJambRight", "CellDoorLintel", "CellWallHingeMount1", "CellWallHingeMount2", "CellWallHingeMount3", "SinkInteraction", "ToiletInteraction"]
 	for required_node in required_nodes:
 		if game_instance.get_node_or_null(required_node) == null:
 			push_error("Prison room is missing required object: " + required_node)
@@ -208,7 +208,8 @@ func _run_scene_collision_tests() -> void:
 
 	var keyhole := game_instance.get_meta("cell_door_area", null) as Area3D
 	var prison_door_body := game_instance.get_node("PrisonCellDoor") as AnimatableBody3D
-	if prison_door_body.position.x <= 0.0 or absf(prison_door_body.position.x - 0.668) > 0.012 or keyhole == null or keyhole.position.x >= 0.30:
+	var expected_door_pivot_x := float(game_instance.get_meta("cell_door_center_x", 0.0)) + 0.668
+	if absf(prison_door_body.position.x - expected_door_pivot_x) > 0.012 or keyhole == null or keyhole.position.x >= 0.30:
 		push_error("Prison door must pivot at its actual right hinge barrels; handle/keyhole remains on the left.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -269,10 +270,9 @@ func _run_scene_collision_tests() -> void:
 	if door_leaf is MeshInstance3D:
 		door_meshes.append(door_leaf)
 	var door_mesh := door_meshes[0] as MeshInstance3D if not door_meshes.is_empty() else null
-	var north_left := game_instance.get_node("CellNorthPlasterLeft") as MeshInstance3D
-	var north_right := game_instance.get_node("CellNorthPlasterRight") as MeshInstance3D
-	if door_mesh == null or north_left == null or north_right == null:
-		push_error("The steel door or its adjacent wall panels are missing.")
+	var walls_visual := game_instance.get_node("StarterRoomWallsVisual") as Node3D
+	if door_mesh == null or walls_visual == null:
+		push_error("The steel door or supplied starter-room wall model is missing.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -288,12 +288,36 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	var left_wall_bounds: AABB = north_left.global_transform * north_left.get_aabb()
-	var right_wall_bounds: AABB = north_right.global_transform * north_right.get_aabb()
-	var left_gap := door_bounds.position.x - left_wall_bounds.end.x
-	var right_gap := right_wall_bounds.position.x - door_bounds.end.x
-	if left_gap < -0.09 or left_gap > 0.025 or right_gap < -0.09 or right_gap > 0.025 or absf(north_right.position.x - 2.83) > 0.01 or absf(north_left.position.x + 2.83) > 0.01 or absf(north_left.position.z + 4.36) > 0.01 or absf(north_right.position.z + 4.36) > 0.01:
-		push_error("The north plaster panels must overlap the imported door edges slightly to eliminate visible side gaps.")
+	var aperture_center_x := float(walls_visual.get_meta("door_aperture_center_x", 999.0))
+	var aperture_width := float(walls_visual.get_meta("door_aperture_width", 0.0))
+	var aperture_left := aperture_center_x - aperture_width * 0.5
+	var aperture_right := aperture_center_x + aperture_width * 0.5
+	var door_center_x := (door_bounds.position.x + door_bounds.end.x) * 0.5
+	var left_clearance := door_bounds.position.x - aperture_left
+	var right_clearance := aperture_right - door_bounds.end.x
+	var wall_meshes: Array[Node] = walls_visual.find_children("*", "MeshInstance3D", true, false)
+	if walls_visual is MeshInstance3D:
+		wall_meshes.append(walls_visual)
+	if aperture_width < 1.60 or absf(door_center_x - aperture_center_x) > 0.12 or left_clearance < -0.02 or left_clearance > 0.15 or right_clearance < -0.02 or right_clearance > 0.15 or wall_meshes.is_empty():
+		push_error("The imported wall doorway must align with the steel door, and the complete wall mesh must be present.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var north_left_body := game_instance.get_node("CellNorthWallLeft") as StaticBody3D
+	var north_right_body := game_instance.get_node("CellNorthWallRight") as StaticBody3D
+	var left_collision := north_left_body.get_child(0) as CollisionShape3D if north_left_body != null else null
+	var right_collision := north_right_body.get_child(0) as CollisionShape3D if north_right_body != null else null
+	var left_box := left_collision.shape as BoxShape3D if left_collision != null else null
+	var right_box := right_collision.shape as BoxShape3D if right_collision != null else null
+	if left_box == null or right_box == null:
+		push_error("The split north-wall collision must leave the imported doorway open.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var left_collision_bounds: AABB = left_collision.global_transform * AABB(-left_box.size * 0.5, left_box.size)
+	var right_collision_bounds: AABB = right_collision.global_transform * AABB(-right_box.size * 0.5, right_box.size)
+	if absf(left_collision_bounds.end.x - aperture_left) > 0.03 or absf(right_collision_bounds.position.x - aperture_right) > 0.03:
+		push_error("North-wall collision does not line up with the imported doorway aperture.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -314,7 +338,7 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 		var mount_bounds: AABB = hinge_mount.global_transform * hinge_mount.get_aabb()
-		if absf(hinge_mount.position.x - 0.66) > 0.005 or not mount_bounds.intersects(jamb_bounds) or not mount_bounds.intersects(door_bounds) or absf(mount_bounds.end.z + 4.485) > 0.004:
+		if absf(hinge_mount.position.x - (aperture_center_x + 0.66)) > 0.005 or not mount_bounds.intersects(jamb_bounds) or not mount_bounds.intersects(door_bounds) or absf(mount_bounds.end.z + 4.485) > 0.004:
 			push_error("A wall-side hinge plate is not attached to the outside wall face and door-side hinge leaf.")
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
@@ -518,51 +542,37 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 
-	# Only one wall may use the barred-window module; all other walls are textured plaster.
-	var windowed_walls: Array = get_nodes_in_group("single_barred_window_wall")
-	print("VALIDATOR_WINDOW_WALL_COUNT ", windowed_walls.size(), " names=", windowed_walls.map(func(n): return str(n.name)))
-	if windowed_walls.size() != 1 or str(windowed_walls[0].name) != "CellWindowWallOppositeDoor":
-		push_error("There must be exactly one barred window, on the wall opposite the entrance.")
+	# The user-supplied wall set replaces the old individual plaster panels and window module.
+	var starter_wall_models: Array = get_nodes_in_group("starter_room_walls")
+	if starter_wall_models.size() != 1 or starter_wall_models[0] != walls_visual:
+		push_error("The supplied starter-room walls must be the one active wall set.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	var window_wall := windowed_walls[0] as Node3D
-	print("VALIDATOR_WINDOW_ROOT ", window_wall.get_class(), " child_count=", window_wall.get_child_count())
-	var window_meshes: Array[Node] = window_wall.find_children("*", "MeshInstance3D", true, false)
-	if window_wall is MeshInstance3D:
-		window_meshes.append(window_wall)
-	print("VALIDATOR_WINDOW_MESH_COUNT ", window_meshes.size(), " names=", window_meshes.map(func(n): return str(n.name)))
-	if window_meshes.is_empty():
-		print("VALIDATOR_FAIL window-mesh-empty")
-		push_error("Imported window wall has no mesh for material consistency validation.")
+	if wall_meshes.is_empty():
+		push_error("The supplied starter-room walls contain no mesh.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	var window_mesh_instance := window_meshes[0] as MeshInstance3D
-	print("VALIDATOR_WINDOW_SURFACE_COUNT ", window_mesh_instance.mesh.get_surface_count() if window_mesh_instance.mesh != null else -1)
-	var window_surface_material := window_mesh_instance.get_surface_override_material(0) as StandardMaterial3D
-	print("VALIDATOR_WINDOW_MATERIAL null=", window_surface_material == null, " albedo=", window_surface_material.albedo_texture != null if window_surface_material != null else false, " triplanar=", window_surface_material.uv1_triplanar if window_surface_material != null else false, " normal_tex=", window_surface_material.normal_texture != null if window_surface_material != null else false, " normal_enabled=", window_surface_material.normal_enabled if window_surface_material != null else false, " roughness=", window_surface_material.roughness if window_surface_material != null else -1.0)
-	if window_surface_material == null or window_surface_material.albedo_texture == null or not window_surface_material.uv1_triplanar or window_surface_material.normal_texture != null or window_surface_material.normal_enabled or window_surface_material.roughness < 0.95:
-		print("VALIDATOR_FAIL window-material")
-		push_error("The window wall must restore the low-frequency plaster albedo while keeping its normal map disabled.")
+	var wall_mesh_instance := wall_meshes[0] as MeshInstance3D
+	var wall_material := wall_mesh_instance.get_active_material(0) as StandardMaterial3D
+	if wall_mesh_instance.mesh == null or wall_material == null or wall_material.albedo_texture == null:
+		push_error("The supplied starter-room wall mesh must keep its imported textured material.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	for plaster_surface in range(3):
-		if window_mesh_instance.get_surface_override_material(plaster_surface) != window_surface_material:
-			push_error("One painted surface on the window wall is using a different material.")
+	var room_wall_bounds: AABB = game_instance.call("_combined_mesh_bounds", walls_visual, game_instance)
+	if absf(room_wall_bounds.size.x - 10.0) > 0.12 or room_wall_bounds.end.y < 3.24 or room_wall_bounds.position.y > 0.02 or absf(room_wall_bounds.size.z - 9.0) > 0.12:
+		push_error("The supplied wall model must fit the current room bounds without ceiling or floor seams.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	for obsolete_wall_visual in ["CellNorthDoorLintelVisual", "CellWindowWallTopFiller", "CellNorthPlasterLeft", "CellNorthPlasterRight", "CellWestPlaster", "CellEastPlaster"]:
+		if game_instance.get_node_or_null(obsolete_wall_visual) != null:
+			push_error("The legacy generated wall panel is still overlapping the supplied wall model: " + obsolete_wall_visual)
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
 			return
-	var lintel_visual := game_instance.get_node("CellNorthDoorLintelVisual") as MeshInstance3D
-	var lintel_bounds: AABB = lintel_visual.global_transform * lintel_visual.get_aabb()
-	var side_wall_visual := game_instance.get_node("CellWestPlaster") as MeshInstance3D
-	var side_wall_bounds: AABB = side_wall_visual.global_transform * side_wall_visual.get_aabb()
-	if lintel_bounds.end.y < 3.24 or side_wall_bounds.end.y < 3.24:
-		push_error("A visible seam remains between the prison walls and ceiling.")
-		await _cleanup_collision_test(null, game_instance)
-		quit(1)
-		return
 	# All drawer aim volumes must be vertically separated so one reticle hit opens one drawer.
 	var sorted_drawers: Array = drawers.duplicate()
 	sorted_drawers.sort_custom(func(left, right): return left.global_position.y < right.global_position.y)
