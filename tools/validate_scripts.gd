@@ -31,6 +31,41 @@ const SCRIPT_PATHS := [
 	"res://scripts/stalker.gd"
 ]
 
+func _inspect_imported_model(path: String) -> void:
+	print("GLB_INSPECT_BEGIN ", path)
+	var packed := load(path) as PackedScene
+	if packed == null:
+		print("GLB_INSPECT_LOAD_FAILED ", path)
+		return
+	var root_node := packed.instantiate() as Node3D
+	if root_node == null:
+		print("GLB_INSPECT_ROOT_NOT_NODE3D ", path)
+		return
+	print("GLB_ROOT ", root_node.name, " ", root_node.get_class(), " pos=", root_node.position, " scale=", root_node.scale, " rotation=", root_node.rotation)
+	var queue: Array[Node] = [root_node]
+	var count := 0
+	while not queue.is_empty() and count < 160:
+		var node: Node = queue.pop_front()
+		count += 1
+		if node is MeshInstance3D:
+			var mesh_node := node as MeshInstance3D
+			var bounds := mesh_node.get_aabb() if mesh_node.mesh != null else AABB()
+			print("GLB_NODE mesh ", str(node.get_path()), " pos=", mesh_node.position, " rot=", mesh_node.rotation, " scale=", mesh_node.scale, " aabb=", bounds, " surfaces=", mesh_node.mesh.get_surface_count() if mesh_node.mesh != null else -1)
+		else:
+			print("GLB_NODE ", str(node.get_path()), " ", node.get_class(), " pos=", node.position if node is Node3D else Vector3.ZERO, " scale=", node.scale if node is Node3D else Vector3.ONE)
+		for child in node.get_children():
+			queue.append(child)
+	print("GLB_INSPECT_END ", path, " nodes=", count)
+	root_node.free()
+
+func _inspect_new_imported_models() -> void:
+	for path in [
+		"res://assets/imported_models/starter_room_walls/starter_room_walls.glb",
+		"res://assets/imported_models/player_prison_door/player_prison_door.glb",
+		"res://assets/imported_models/flashlight/flashlight.glb"
+	]:
+		_inspect_imported_model(path)
+
 func _initialize() -> void:
 	for script_path in SCRIPT_PATHS:
 		var script_resource: Resource = load(script_path)
@@ -39,6 +74,7 @@ func _initialize() -> void:
 			quit(1)
 			return
 
+	_inspect_new_imported_models()
 	if not ResourceLoader.exists("res://assets/sounds/dirty_water_flow.wav") or not ResourceLoader.exists("res://assets/sounds/toilet_flush.wav"):
 		push_error("Dirty-water sink/flush sound assets are missing.")
 		quit(1)
@@ -458,7 +494,9 @@ func _run_scene_collision_tests() -> void:
 		return
 	print("VALIDATOR_STEP flashlight-count-pass")
 	var restored_flashlight := spot_lights[0] as SpotLight3D
+	print("VALIDATOR_FLASHLIGHT_SETTINGS energy=", restored_flashlight.light_energy, " range=", restored_flashlight.spot_range, " angle=", restored_flashlight.spot_angle, " shadows=", restored_flashlight.shadow_enabled)
 	if absf(restored_flashlight.light_energy - 3.2) > 0.01 or absf(restored_flashlight.spot_range - 13.5) > 0.01 or absf(restored_flashlight.spot_angle - 42.0) > 0.01 or restored_flashlight.shadow_enabled:
+		print("VALIDATOR_FAIL flashlight-settings")
 		push_error("The flashlight must keep its 3D beam settings with the real-time shadow map disabled to prevent wall shimmer.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -466,6 +504,7 @@ func _run_scene_collision_tests() -> void:
 
 	# Only one wall may use the barred-window module; all other walls are textured plaster.
 	var windowed_walls: Array = get_nodes_in_group("single_barred_window_wall")
+	print("VALIDATOR_WINDOW_WALL_COUNT ", windowed_walls.size(), " names=", windowed_walls.map(func(n): return str(n.name)))
 	if windowed_walls.size() != 1 or str(windowed_walls[0].name) != "CellWindowWallOppositeDoor":
 		push_error("There must be exactly one barred window, on the wall opposite the entrance.")
 		await _cleanup_collision_test(null, game_instance)
