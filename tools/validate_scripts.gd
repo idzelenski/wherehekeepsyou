@@ -52,7 +52,7 @@ func _inspect_imported_model(path: String) -> void:
 			var bounds := mesh_node.get_aabb() if mesh_node.mesh != null else AABB()
 			print("GLB_NODE mesh ", str(node.name), " pos=", mesh_node.position, " rot=", mesh_node.rotation, " scale=", mesh_node.scale, " aabb=", bounds, " surfaces=", mesh_node.mesh.get_surface_count() if mesh_node.mesh != null else -1)
 		else:
-			print("GLB_NODE ", str(node.get_path()), " ", node.get_class(), " pos=", node.position if node is Node3D else Vector3.ZERO, " scale=", node.scale if node is Node3D else Vector3.ONE)
+			print("GLB_NODE ", str(node.name), " ", node.get_class(), " pos=", node.position if node is Node3D else Vector3.ZERO, " scale=", node.scale if node is Node3D else Vector3.ONE)
 		for child in node.get_children():
 			queue.append(child)
 	print("GLB_INSPECT_END ", path, " nodes=", count)
@@ -733,9 +733,7 @@ func _run_scene_collision_tests() -> void:
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
 			return
-		await _cleanup_collision_test(null, game_instance)
-		quit(1)
-		return
+	print("VALIDATOR_STEP machete-shadow-pass")
 	for user_model in [stalker_visual, game_instance.get_node("ImportedCellBed"), game_instance.get_node("ToiletVisual"), game_instance.get_node("SinkVisual"), game_instance.get_node("PrisonWardrobe/UserWardrobeBody"), game_instance.get_node("FourRandomizedDrawers/UserDrawerCabinetBody"), game_instance.get_node("PrisonCellDoor/UserPrisonDoorLeaf")]:
 		var user_meshes: Array[Node] = user_model.find_children("*", "MeshInstance3D", true, false)
 		if user_model is MeshInstance3D:
