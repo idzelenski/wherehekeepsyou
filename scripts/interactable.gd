@@ -153,7 +153,7 @@ func _toggle_sink_water(player) -> void:
 			device_audio_player.stop()
 	if game_manager != null and game_manager.has_method("emit_world_noise"):
 		game_manager.emit_world_noise(global_position, 8.5 if device_active else 6.0)
-	player.show_hint("Из крана потекла вода." if device_active else "Вода выключена.")
+	player.show_hint("Кран включён." if device_active else "Кран выключен.")
 
 func _flush_toilet(player) -> void:
 	var now := Time.get_ticks_msec()
@@ -174,7 +174,7 @@ func _flush_toilet(player) -> void:
 		device_audio_player.play()
 	if game_manager != null and game_manager.has_method("emit_world_noise"):
 		game_manager.emit_world_noise(global_position, 10.5)
-	player.show_hint("Грязная вода с шумом ушла в слив.")
+	player.show_hint("Смыв сработал.")
 
 func _animate_wardrobe_doors(open: bool, duration: float = 0.34) -> void:
 	var doors_to_animate: Array[Node3D] = wardrobe_doors.duplicate()
