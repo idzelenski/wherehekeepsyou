@@ -818,8 +818,12 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	# This regression isolates the drawer animation; do not make a gameplay
+	# cooldown determine whether the closing tween itself works.
+	test_drawer.set("action_cooldown_until_msec", 0)
 	test_drawer.call("interact", live_player)
-	await create_timer(1.05).timeout
+	await create_timer(0.60).timeout
+	print("VALIDATOR_DRAWER_CLOSE opened=", test_drawer.get("opened"), " pivot=", drawer_pivot.position, " closed=", drawer_closed, " distance=", drawer_pivot.position.distance_to(drawer_closed))
 	if bool(test_drawer.get("opened")) or drawer_pivot.position.distance_to(drawer_closed) > 0.025:
 		push_error("Drawer did not slide back to its closed position.")
 		await _cleanup_collision_test(null, game_instance)
