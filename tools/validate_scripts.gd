@@ -849,40 +849,38 @@ func _run_scene_collision_tests() -> void:
 	reward_drawer.call("interact", live_player)
 	await create_timer(1.05).timeout
 
-	# Water switches and plumbing sounds must also be delivered to the enemy's hearing system.
+	# Sink and toilet stay dry for now; their controls must not spawn water meshes or audio.
 	var sink_interaction := game_instance.get_node("SinkInteraction") as Area3D
 	var toilet_interaction := game_instance.get_node("ToiletInteraction") as Area3D
-	var sink_water := sink_interaction.get("device_water_mesh") as Node3D
-	var sink_stream := sink_interaction.get("device_water_stream") as Node3D
-	var toilet_water := toilet_interaction.get("device_water_mesh") as Node3D
-	var sink_audio := sink_interaction.get("device_audio_player") as AudioStreamPlayer3D
-	var toilet_audio := toilet_interaction.get("device_audio_player") as AudioStreamPlayer3D
-	if sink_water == null or sink_water.visible or sink_stream == null or sink_stream.visible or toilet_water == null or not toilet_water.visible or sink_audio == null or sink_audio.stream == null or toilet_audio == null or toilet_audio.stream == null:
-		push_error("Dirty sink/toilet water meshes or their 3D water audio streams are missing.")
-	if not (sink_water.material_override is StandardMaterial3D) or not (toilet_water.material_override is StandardMaterial3D) or not (sink_stream.material_override is StandardMaterial3D):
-		push_error("Sink/toilet water must use simple opaque murky materials and the faucet stream a simple translucent material.")
+	if sink_interaction.get("device_water_mesh") != null or sink_interaction.get("device_water_stream") != null or toilet_interaction.get("device_water_mesh") != null:
+		push_error("Sink/toilet water visuals must remain disabled.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	if sink_interaction.get("device_audio_player") != null or toilet_interaction.get("device_audio_player") != null:
+		push_error("Sink/toilet water audio must remain disabled.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	live_stalker.set("state", "patrol")
 	live_player.set("spectator_mode", false)
 	sink_interaction.call("interact", live_player)
-	if not bool(sink_interaction.get("device_active")) or not sink_water.visible or not sink_stream.visible or str(live_stalker.get("state")) != "search":
-		push_error("Turning on the sink did not show dirty water and alert the antagonist.")
+	if not bool(sink_interaction.get("device_active")) or str(live_stalker.get("state")) != "search":
+		push_error("Dry sink interaction did not alert the antagonist.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	sink_interaction.call("interact", live_player)
-	if bool(sink_interaction.get("device_active")) or sink_water.visible or sink_stream.visible or sink_audio.playing:
-		push_error("Second sink press did not turn the water off cleanly.")
+	if bool(sink_interaction.get("device_active")):
+		push_error("Second dry sink interaction did not toggle off.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	live_stalker.set("state", "patrol")
 	toilet_interaction.call("interact", live_player)
 	var toilet_cooldown := int(toilet_interaction.get("toilet_cooldown_until_msec"))
-	if toilet_cooldown <= Time.get_ticks_msec() or str(live_stalker.get("state")) != "search" or not toilet_audio.playing:
-		push_error("Toilet flush did not start its sound/cooldown and alert the antagonist.")
+	if toilet_cooldown <= Time.get_ticks_msec() or str(live_stalker.get("state")) != "search":
+		push_error("Dry toilet interaction did not start its cooldown and alert the antagonist.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
