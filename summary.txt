@@ -26,7 +26,7 @@ Release 0.1.42 changes:
 - Capture immediately drops the held item and removes its first-person mesh before the jumpscare animation.
 - Corrected the cell-door pivot to its right hinge, moved the keyhole to the opposite side and mirrored the swing direction. Fine-tuned the left north plaster panel to the imported GLB bounds.
 
-Verification status: CI is pending for commit 0.1.43. The previous run failed on the hinge mounting plate intersection assertion; the plates are now widened and new regression tests were added. No visual playthrough has been completed.
+Verification status: the 0.1.43 run successfully imported assets and parsed scripts; it then failed a timing-sensitive wardrobe target-follow check because the test sampled an AnimatableBody3D before its physics synchronization. The validator now waits for physics_frame; a new run is pending. No visual playthrough has been completed.
 
 Mandatory GitHub workflow:
 - Every development response that changes project files must commit all actual changes to GitHub main before the response ends.

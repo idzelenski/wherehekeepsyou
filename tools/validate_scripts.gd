@@ -302,14 +302,15 @@ func _run_scene_collision_tests() -> void:
 	var wardrobe_target_before_rotation := wardrobe_interaction.global_position
 	var wardrobe_leaf_rotation := actual_wardrobe_leaf.rotation.y
 	actual_wardrobe_leaf.rotation.y = deg_to_rad(18.0)
-	await process_frame
+	# AnimatableBody3D is synchronized by the physics server; read the child target after that sync.
+	await physics_frame
 	if wardrobe_interaction.global_position.distance_to(wardrobe_target_before_rotation) < 0.02:
 		push_error("Wardrobe interaction target stays in the doorway instead of following the door.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	actual_wardrobe_leaf.rotation.y = wardrobe_leaf_rotation
-	await process_frame
+	await physics_frame
 	var wardrobe_body := wardrobe_interaction.get("wardrobe_body") as Node3D
 	if wardrobe_body.find_child("UserWardrobeBody", true, false) == null:
 		push_error("The active wardrobe is not the imported antique CC0 model.")

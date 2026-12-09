@@ -7,7 +7,7 @@
 - Dropped rigid bodies no longer bounce or rotate; after eight stable contact frames on a surface, they freeze in place. Items inside drawers continue to use their separate tray-storage routine.
 - Added regression checks for the door's retained albedo/matte material, permanent crosshair dot, immediate wardrobe exit, and a real dropped item settling on the floor.
 - Sink/toilet water meshes and audio remain disabled; the existing regression checks confirm the controls do not spawn either.
-- Verification note: CI is pending for this revision; no visual playthrough is claimed.
+- Verification note: the first CI run imported assets and parsed scripts, then exposed a timing issue in the wardrobe target-following regression check (AnimatableBody3D was inspected before the next physics sync). The check now waits for the physics frame; re-run pending. No visual playthrough is claimed.
 
 ## 0.1.42 — Drawer physics, interaction control and Stalker pursuit
 - Removed coplanar intersections at the cell's ceiling/wall seam and above the door by trimming plaster panel geometry and aligning the lintel.

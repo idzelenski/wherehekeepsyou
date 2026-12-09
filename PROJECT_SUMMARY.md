@@ -13,7 +13,7 @@ Branch main is the authoritative current project, not just a patch or ZIP pointe
 - The three wall-side hinge plates are widened to bridge the jamb and imported leaf without changing the right-side pivot.
 - Pressing E from inside the wardrobe bypasses any still-active prior cooldown; the ordinary one-second cooldown remains active for exterior open/close actions.
 - Thrown items have locked rotation and zero bounce; they freeze after eight stable contact frames on a surface. Drawer-tray items retain the separate storage/freeze flow.
-- Regression checks now cover the door material, permanent crosshair, immediate wardrobe exit and actual dropped-item settling.
+- Regression checks now cover the door material, permanent crosshair, immediate wardrobe exit and actual dropped-item settling. The first 0.1.43 run imported all assets and parsed scripts but reached a timing-sensitive wardrobe target-follow test; its sync wait now uses a physics frame and is being rerun.
 
 ### Release 0.1.41
 - Restored plaster albedo detail on broad walls using low-frequency triplanar projection and no normal map; flashlight shadow rendering is disabled to eliminate distant shadow shimmer while preserving direct 3D lighting.
