@@ -143,7 +143,10 @@ func _run_scene_collision_tests() -> void:
 
 	for model_path in ["res://assets/models/user_antagonist.glb",
 		"res://assets/models/antagonist_machete.glb",
-		"res://assets/models/user_prison_door.glb", "res://assets/models/user_prison_bed.glb", "res://assets/models/user_toilet.glb", "res://assets/models/user_sink.glb", "res://assets/models/user_wardrobe_body.glb", "res://assets/models/user_wardrobe_door.glb", "res://assets/models/user_drawer_cabinet_body.glb", "res://assets/models/user_drawer.glb", "res://assets/models/user_lockpick.glb", "res://assets/models/prison_cell_wall.glb", "res://assets/models/prison_cell_door.glb", "res://assets/models/haunted_portrait.glb"]:
+		"res://assets/models/user_prison_door.glb",
+		"res://assets/imported_models/starter_room_walls/starter_room_walls.glb",
+		"res://assets/imported_models/player_prison_door/player_prison_door.glb",
+		"res://assets/imported_models/flashlight/flashlight.glb", "res://assets/models/user_prison_bed.glb", "res://assets/models/user_toilet.glb", "res://assets/models/user_sink.glb", "res://assets/models/user_wardrobe_body.glb", "res://assets/models/user_wardrobe_door.glb", "res://assets/models/user_drawer_cabinet_body.glb", "res://assets/models/user_drawer.glb", "res://assets/models/user_lockpick.glb", "res://assets/models/prison_cell_wall.glb", "res://assets/models/prison_cell_door.glb", "res://assets/models/haunted_portrait.glb"]:
 		if not ResourceLoader.exists(model_path) or load(model_path) == null:
 			push_error("Imported prison prop is missing or invalid: " + model_path)
 			await _cleanup_collision_test(null, game_instance)
@@ -493,6 +496,19 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	print("VALIDATOR_STEP flashlight-count-pass")
+	var flashlight_visuals: Array[Node] = game_instance.find_children("FlashlightVisual", "Node3D", true, false)
+	print("VALIDATOR_FLASHLIGHT_VISUAL_COUNT ", flashlight_visuals.size())
+	if flashlight_visuals.size() != 1:
+		push_error("The supplied 3D flashlight model is not attached to the first-person camera.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var flashlight_meshes: Array[Node] = flashlight_visuals[0].find_children("*", "MeshInstance3D", true, false)
+	if flashlight_meshes.is_empty():
+		push_error("The first-person flashlight visual contains no renderable mesh.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 	var restored_flashlight := spot_lights[0] as SpotLight3D
 	print("VALIDATOR_FLASHLIGHT_SETTINGS energy=", restored_flashlight.light_energy, " range=", restored_flashlight.spot_range, " angle=", restored_flashlight.spot_angle, " shadows=", restored_flashlight.shadow_enabled)
 	if absf(restored_flashlight.light_energy - 3.2) > 0.01 or absf(restored_flashlight.spot_range - 13.5) > 0.01 or absf(restored_flashlight.spot_angle - 42.0) > 0.01 or restored_flashlight.shadow_enabled:
