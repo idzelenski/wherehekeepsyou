@@ -387,3 +387,8 @@
 - Make wardrobe exit interaction reliable while inside the cabinet.
 - Stabilize dropped props by disabling rigid-body rotation and increasing damping.
 - Remove sink/toilet water visuals and water audio.
+
+## 0.1.45 — Dropped-item freeze correction
+- Corrected settle-state ordering for thrown items: set the RigidBody3D kinematic freeze first, then clear cached linear and angular velocity and mark the body sleeping. This addresses the velocity retained by Godot when the previous code zeroed velocities before freezing.
+- Added post-settle physics diagnostics while validating this change. Gameplay throw impulse, collision shapes and normal item interactions remain unchanged.
+- Validation run 48366096311 is checking source commit 6e5708111a2b1f4b6aad737cc684b1d83f831672; final status still pending.
