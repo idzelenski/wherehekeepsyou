@@ -994,6 +994,7 @@ func _run_scene_collision_tests() -> void:
 		if settled_test_body.freeze:
 			break
 		await physics_frame
+	print("VALIDATOR_DROPPED_ITEM state pos=", settled_test_body.global_position, " linear=", settled_test_body.linear_velocity, " angular=", settled_test_body.angular_velocity, " contacts=", settled_test_body.get_contact_count(), " sleeping=", settled_test_body.sleeping, " freeze=", settled_test_body.freeze, " meta_settled=", settled_test_body.get_meta("settled_on_surface", false))
 	if not settled_test_body.freeze or settled_test_body.linear_velocity.length() > 0.01:
 		push_error("A dropped item kept moving after it had settled on the floor.")
 		await _cleanup_collision_test(null, game_instance)
