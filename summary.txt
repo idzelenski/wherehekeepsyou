@@ -10,6 +10,7 @@ Base archive for release 0.1.35: Where-He-Keeps-You-Godot-0.1.35 (1).zip
 Base archive SHA-256 (0.1.35 only): 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc
 
 Release 0.1.43 changes:
+- Drawer reach targets are now 12 cm tall and remain centred on the face; the broad target no longer masks items inside the tray while side interaction stays available.
 - The cell door keeps its original rust albedo texture but uses matte non-metallic shading with its normal/metal maps disabled, preventing the near-black PBR response in the dim room.
 - Widened the three wall-side hinge mounting plates to bridge the right jamb and imported door leaf; pivot and keyhole placement are unchanged.
 - E from inside the wardrobe bypasses a previous active cooldown so the player can always open the door to leave; exterior anti-spam cooldown remains.

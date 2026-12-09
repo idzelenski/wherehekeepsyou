@@ -607,7 +607,9 @@ func _create_prison_drawers(position: Vector3) -> void:
 		var drawer_target := CollisionShape3D.new()
 		drawer_target.name = "FullDrawerReachTarget%d" % (index + 1)
 		var drawer_target_box := BoxShape3D.new()
-		drawer_target_box.size = Vector3(1.10, drawer_height * 0.90, 0.38)
+		# Keep the reach box centred on the drawer face but above the open tray,
+		# so side aiming works without masking the contents or stored lockpick.
+		drawer_target_box.size = Vector3(1.10, 0.12, 0.38)
 		drawer_target.shape = drawer_target_box
 		area.add_child(drawer_target)
 

@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.1.43 — Door readability, wardrobe exit and dropped-item stability
+- Narrowed the drawer interaction height to 12 cm while keeping the target centred on the drawer face; side aiming remains available and the open tray contents are no longer covered.
 - Preserved the supplied prison door's original rust albedo texture while removing its fully metallic/normal-map response, which made it render almost black in the dim GL Compatibility scene.
 - Widened the three wall-side hinge mounting plates so each reaches both the outside jamb and the imported door leaf; the right-hinge pivot and keyhole placement are unchanged.
 - The wardrobe can now always be opened from inside, even during the one-second cooldown created by the previous hide/close action; normal anti-spam cooldowns remain active outside.

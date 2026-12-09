@@ -9,6 +9,7 @@ Branch main is the authoritative current project, not just a patch or ZIP pointe
 ## GitHub source synchronization — COMPLETE
 
 ### Release 0.1.43
+- Reduced each drawer's broad interaction box to 12 cm high, centred at the drawer face. The target still spans the full width/depth for side aiming but no longer covers the tray and its contents.
 - The prison door keeps its original rust albedo texture but uses matte, non-metallic shading with the normal map disabled so it remains visible under the room's low ambient light.
 - The three wall-side hinge plates are widened to bridge the jamb and imported leaf without changing the right-side pivot.
 - Pressing E from inside the wardrobe bypasses any still-active prior cooldown; the ordinary one-second cooldown remains active for exterior open/close actions.
