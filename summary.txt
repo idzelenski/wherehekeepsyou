@@ -189,3 +189,12 @@ Each archive contained one GLB. The temporary Dropbox import workflow deleted it
 - CI artifact from run #372: ID 16316842109, 261,911,614 bytes, SHA-256 0a043764dacd939aa6e8745dec58513f63e6c91ac5597e0db622bbb98038e3d4. Artifact was available for seven days from 2026-12-09 18:13 UTC.
 - CI artifact naming was corrected from stale 0.1.43 to 0.1.46 in the workflow; the cleanup commit triggers a fresh validation/package run so the final download artifact is labelled consistently.
 - Headless CI verified scene startup; no manual visual playthrough or device-specific performance test is claimed.
+
+
+2026-12-09 — final package verification (0.1.46):
+- Gameplay source commit validated by Godot: de8c467ebedbdcc0e03c30894741bf0a1845a6f8. Final package-metadata commit on main: e5a4bd43061a4cbf406512b0ba478f15e722f79a.
+- GitHub Actions run #373 (48371984668) completed successfully. Resource import, GDScript/layout/collision regression suite, main-menu startup, game-scene startup, project packaging and artifact upload all passed.
+- Final artifact: Where-He-Keeps-You-Godot-0.1.46, ID 16316683674, 261,913,510 bytes; SHA-256 316b271c708d5d4745a835cbe99a2acd63efef85ba9825b348316d5aaad5bbee.
+- Downloaded artifact checksum matches the Actions digest, and ZIP integrity test completed with no errors. The archive contains starter_room_walls.glb, player_prison_door.glb and flashlight.glb.
+- The prison-door and flashlight models are connected to the active scene. starter_room_walls.glb remains imported but unattached because its aperture does not align with the existing room entrance; do not claim that it is visible in gameplay.
+- Verification was headless CI only. No manual visual playthrough or device-specific performance test is claimed.
