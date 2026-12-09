@@ -246,7 +246,7 @@ func _create_cell_hinge_wall_mounts() -> void:
 		var plate_mesh := BoxMesh.new()
 		plate_mesh.size = Vector3(0.24, 0.245, 0.02)
 		plate.mesh = plate_mesh
-		plate.position = Vector3(CELL_DOOR_CENTER_X + 0.66, hinge_heights[index], -4.495)
+		plate.position = Vector3(CELL_DOOR_CENTER_X + 0.71, hinge_heights[index], -4.495)
 		plate.material_override = plate_material
 		add_child(plate)
 		for screw_y_offset in [-0.078, 0.078]:
@@ -258,7 +258,7 @@ func _create_cell_hinge_wall_mounts() -> void:
 			screw_mesh.height = 0.008
 			screw.mesh = screw_mesh
 			screw.rotation.x = PI * 0.5
-			screw.position = Vector3(CELL_DOOR_CENTER_X + 0.66, hinge_heights[index] + screw_y_offset, -4.51)
+			screw.position = Vector3(CELL_DOOR_CENTER_X + 0.71, hinge_heights[index] + screw_y_offset, -4.51)
 			screw.material_override = screw_material
 			add_child(screw)
 
@@ -295,7 +295,7 @@ func _create_cell_lockpick_door() -> void:
 	var door_height := 2.55
 	var body := AnimatableBody3D.new()
 	body.name = "PrisonCellDoor"
-	body.position = Vector3(CELL_DOOR_CENTER_X + door_width * 0.5 - 0.05, 0.0, -4.5)
+	body.position = Vector3(CELL_DOOR_CENTER_X + door_width * 0.5, 0.0, -4.5)
 	body.collision_layer = 1
 	body.collision_mask = 1
 	body.sync_to_physics = true
