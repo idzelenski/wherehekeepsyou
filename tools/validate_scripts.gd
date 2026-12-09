@@ -208,7 +208,7 @@ func _run_scene_collision_tests() -> void:
 
 	var keyhole := game_instance.get_meta("cell_door_area", null) as Area3D
 	var prison_door_body := game_instance.get_node("PrisonCellDoor") as AnimatableBody3D
-	var expected_door_pivot_x := float(game_instance.get_meta("cell_door_center_x", 0.0)) + 0.668
+	var expected_door_pivot_x := float(game_instance.get_meta("cell_door_center_x", 0.0)) + 0.718
 	if absf(prison_door_body.position.x - expected_door_pivot_x) > 0.012 or keyhole == null or keyhole.position.x >= 0.30:
 		push_error("Prison door must pivot at its actual right hinge barrels; handle/keyhole remains on the left.")
 		await _cleanup_collision_test(null, game_instance)
@@ -338,7 +338,7 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 		var mount_bounds: AABB = hinge_mount.global_transform * hinge_mount.get_aabb()
-		if absf(hinge_mount.position.x - (aperture_center_x + 0.66)) > 0.005 or not mount_bounds.intersects(jamb_bounds) or not mount_bounds.intersects(door_bounds) or absf(mount_bounds.end.z + 4.485) > 0.004:
+		if absf(hinge_mount.position.x - (aperture_center_x + 0.71)) > 0.005 or not mount_bounds.intersects(jamb_bounds) or not mount_bounds.intersects(door_bounds) or absf(mount_bounds.end.z + 4.485) > 0.004:
 			push_error("A wall-side hinge plate is not attached to the outside wall face and door-side hinge leaf.")
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
