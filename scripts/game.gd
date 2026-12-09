@@ -220,17 +220,17 @@ func _create_imported_cell_walls() -> void:
 	# Broad wall sections use a stable matte plaster tint to avoid high-frequency shimmer.
 	for wall_name in ["CellWestPlaster", "CellEastPlaster"]:
 		var x := -4.84 if wall_name == "CellWestPlaster" else 4.84
-		_add_textured_wall_panel(wall_name, Vector3(x, 1.56, 0.0), Vector3(0.22, 3.12, 8.46), "plaster_color.jpg")
+		_add_textured_wall_panel(wall_name, Vector3(x, 1.65, 0.0), Vector3(0.22, 3.30, 8.46), "plaster_color.jpg")
 
-	_add_textured_wall_panel("CellSouthPlasterLeft", Vector3(-3.25, 1.56, 4.36), Vector3(3.5, 3.12, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellSouthPlasterRight", Vector3(3.25, 1.56, 4.36), Vector3(3.5, 3.12, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellWindowWallTopFiller", Vector3(0.0, 3.06, 4.36), Vector3(10.0, 0.12, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellSouthPlasterLeft", Vector3(-3.25, 1.65, 4.36), Vector3(3.5, 3.30, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellSouthPlasterRight", Vector3(3.25, 1.65, 4.36), Vector3(3.5, 3.30, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellWindowWallTopFiller", Vector3(0.0, 3.18, 4.36), Vector3(10.0, 0.12, 0.25), "plaster_color.jpg")
 
 	# Slightly overlap the imported door edges with plaster to close the visible
 	# side gaps; the lintel also overlaps the top edge by a few centimetres.
-	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.83, 1.56, -4.36), Vector3(4.28, 3.12, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellNorthPlasterRight", Vector3(2.83, 1.56, -4.36), Vector3(4.30, 3.12, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellNorthDoorLintelVisual", Vector3(0.0, 2.81, -4.36), Vector3(1.34, 0.60, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.83, 1.65, -4.36), Vector3(4.28, 3.30, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthPlasterRight", Vector3(2.83, 1.65, -4.36), Vector3(4.30, 3.30, 0.25), "plaster_color.jpg")
+	_add_textured_wall_panel("CellNorthDoorLintelVisual", Vector3(0.0, 2.90, -4.36), Vector3(1.34, 0.70, 0.25), "plaster_color.jpg")
 	# Three metal mounting leaves bridge the wall edge to the original hinge plates.
 	# They sit flush on the outside wall face; no plaster block occupies the hinge gap.
 	_create_cell_hinge_wall_mounts()
