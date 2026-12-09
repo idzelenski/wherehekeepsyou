@@ -282,17 +282,8 @@ func _try_interact() -> void:
 		target.interact(self)
 
 func get_aimed_interactable() -> Object:
-	# Inside an open wardrobe, keep its real interaction target available even before
-	# the player has completed the hide action. The camera can sit behind the door
-	# plane, so the narrow doorway Area3D may not be intersected by the forward ray.
-	if is_instance_valid(wardrobe_entry_clearance_spot) and str(wardrobe_entry_clearance_spot.get("kind")) == "wardrobe":
-		var entry_wardrobe_body := wardrobe_entry_clearance_spot.get("wardrobe_body") as Node3D
-		if is_instance_valid(entry_wardrobe_body) and bool(wardrobe_entry_clearance_spot.get("wardrobe_open")):
-			var entry_local_position: Vector3 = entry_wardrobe_body.to_local(global_position)
-			var physically_inside_wardrobe := entry_local_position.z >= -0.18 and entry_local_position.z <= 0.29 and absf(entry_local_position.x) <= 0.39
-			if physically_inside_wardrobe:
-				return wardrobe_entry_clearance_spot
-	# While hidden, always retain the exact wardrobe interaction for the exit action.
+	# While hidden, always retain the exact wardrobe interaction. The door Area3D can
+	# temporarily miss the ray from inside because the player camera is very close to it.
 	if is_hidden and is_instance_valid(hidden_from) and str(hidden_from.get("kind")) == "wardrobe":
 		return hidden_from
 	var ray_from: Vector3 = interaction_ray.global_position
@@ -303,6 +294,27 @@ func get_aimed_interactable() -> Object:
 	var primary_target: Object = null
 	if interaction_ray.is_colliding():
 		primary_target = interaction_ray.get_collider()
+
+	# When the player has physically entered the cabinet but is not hidden yet,
+	# the camera can begin inside the open door's Area3D. In that case the raycast
+	# may not report the area even though the player is looking directly at it.
+	# Resolve only the same wardrobe the player entered, and only while inside it.
+	if primary_target == null and not is_hidden and is_instance_valid(wardrobe_entry_clearance_spot):
+		var wardrobe_body := wardrobe_entry_clearance_spot.get("wardrobe_body") as Node3D
+		if is_instance_valid(wardrobe_body):
+			var local_player_position: Vector3 = wardrobe_body.to_local(global_position)
+			var player_is_inside := (
+				local_player_position.z >= -0.18
+				and local_player_position.z <= 0.29
+				and absf(local_player_position.x) <= 0.39
+			)
+			if player_is_inside:
+				var target_delta: Vector3 = wardrobe_entry_clearance_spot.global_position - ray_from
+				var target_distance := target_delta.length()
+				if target_distance > 0.1 and target_distance <= interaction_ray.target_position.length():
+					var target_alignment := world_ray_direction.dot(target_delta / target_distance)
+					if target_alignment >= 0.78:
+						return wardrobe_entry_clearance_spot
 
 	# The moving drawer body can be the first physical hit when aiming from
 	# inside the cabinet. Resolve it back to its own drawer interaction Area.
