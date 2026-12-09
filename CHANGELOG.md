@@ -1,3 +1,8 @@
+## 0.1.48 — CI verification
+- GitHub Actions run #385 (`48399279117`) passed import, all regression tests, main-menu and gameplay startup, package and artifact upload.
+- Archive: `Where-He-Keeps-You-Godot-0.1.47.zip`, SHA-256 `b2903e2cae5e95bdd900692151165ff5d4b7412cbe1df746241da3eb060bb2fc`.
+- Headless CI only; manual visual playthrough remains pending.
+
 ## [0.1.48] — 2026-12-09
 
 ### Исправлено

@@ -236,3 +236,11 @@ Earlier workflow statuses in this document are historical; this section is the c
 - Добавлены headless-регрессии этих случаев. Проверка выполняется Actions на Godot 4.7.2; ручная визуальная проверка остаётся за локальным запуском.
 
 Постоянное имя ZIP: Where-He-Keeps-You-Godot-0.1.47.zip.
+
+
+## Final verification — 0.1.48
+- Current validated source commit: `21c0339a9fdd26abdde1bf591dcbe18ec8cf8048`.
+- GitHub Actions run #385 (`48399279117`) passed every step: Godot resource import, complete regression suite, main menu startup, gameplay scene startup, project packaging and artifact upload.
+- CI artifact #16332974165; 261,921,434 bytes. Downloaded archive name is permanently `Where-He-Keeps-You-Godot-0.1.47.zip`.
+- Local archive SHA-256: `b2903e2cae5e95bdd900692151165ff5d4b7412cbe1df746241da3eb060bb2fc`; ZIP integrity check passed.
+- Validation is headless. No manual visual playthrough is claimed.

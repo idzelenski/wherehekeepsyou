@@ -212,3 +212,7 @@ Each archive contained one GLB. The temporary Dropbox import workflow deleted it
 
 === RELEASE 0.1.48 — BUGFIXES ===
 Settings page now uses a fixed-height scrollable panel; difficulty options are accessible. The imported steel door keeps its rust texture but uses a brighter matte/emissive material. Player CharacterBody3D safe_margin reduced to prevent wall-edge jitter. Stalker animation returns to idle in spectator mode. Spectator mode can pick up items with E. Hidden drops spawn vertically inside the wardrobe and settle on its floor; Stalker investigates noise from inside a previously unseen wardrobe and opens it. Added headless regression tests for all six reports. CI: Godot 4.7.2; visual/manual playtesting remains pending. Stable ZIP filename: Where-He-Keeps-You-Godot-0.1.47.zip.
+
+
+=== 0.1.48 FINAL VALIDATION ===
+Latest main commit: 21c0339a9fdd26abdde1bf591dcbe18ec8cf8048. GitHub Actions run #385 (48399279117) PASSED: resource import, complete regression suite (settings, door material, player wall safe margin, Stalker spectator idle, spectator item pickup, wardrobe item drop and Stalker wardrobe response), main-menu startup, gameplay scene startup, packaging and artifact upload. Artifact ID 16332974165; size 261,921,434 bytes; downloaded stable filename Where-He-Keeps-You-Godot-0.1.47.zip; SHA-256 b2903e2cae5e95bdd900692151165ff5d4b7412cbe1df746241da3eb060bb2fc. ZIP integrity verified locally. Verification is headless CI; manual visual verification is still pending.
