@@ -178,41 +178,19 @@ func _build_prison_cell() -> void:
 		toilet.name = "ToiletVisual"
 		var toilet_bounds := _combined_mesh_bounds(toilet, self)
 		_add_collision_only("ToiletCollisionBody", toilet_bounds.get_center(), toilet_bounds.size + Vector3(0.035, 0.025, 0.035))
-		_create_toilet_water(toilet)
 		var toilet_interaction := _create_interactable("toilet", Vector3(4.25, 0.35, -3.15), Vector3(0.58, 0.72, 0.70), "Туалет")
 		toilet_interaction.name = "ToiletInteraction"
 		toilet_interaction.rotation.y = -PI * 0.5
 		toilet_interaction.set("game_manager", self)
-		toilet_interaction.set("device_water_mesh", toilet_water_mesh)
-		var toilet_audio := AudioStreamPlayer3D.new()
-		toilet_audio.name = "ToiletFlushAudio"
-		toilet_audio.stream = load("res://assets/sounds/toilet_flush.wav") as AudioStream
-		toilet_audio.volume_db = -4.0
-		toilet_audio.max_distance = 13.0
-		toilet_interaction.add_child(toilet_audio)
-		toilet_interaction.set("device_audio_player", toilet_audio)
 	var sink := _add_scaled_visual_model(self, MODEL_SINK, Vector3(4.35, 0.0, -1.65), Vector3(1.05, 1.0, 1.0), Vector3.ZERO, -PI * 0.5)
 	if sink != null:
 		sink.name = "SinkVisual"
 		var sink_bounds := _combined_mesh_bounds(sink, self)
 		_add_collision_only("SinkCollisionBody", sink_bounds.get_center(), sink_bounds.size + Vector3(0.035, 0.025, 0.035))
-		_create_sink_water(sink)
 		var sink_interaction := _create_interactable("sink", Vector3(4.35, 0.48, -1.65), Vector3(0.72, 0.85, 0.76), "Раковина")
 		sink_interaction.name = "SinkInteraction"
 		sink_interaction.rotation.y = -PI * 0.5
 		sink_interaction.set("game_manager", self)
-		sink_interaction.set("device_water_mesh", sink_water_mesh)
-		sink_interaction.set("device_water_stream", sink.get_meta("running_water_stream"))
-		var sink_audio := AudioStreamPlayer3D.new()
-		sink_audio.name = "RunningWaterAudio"
-		var sink_stream := load("res://assets/sounds/dirty_water_flow.wav") as AudioStreamWAV
-		if sink_stream != null:
-			sink_stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			sink_audio.stream = sink_stream
-		sink_audio.volume_db = -9.0
-		sink_audio.max_distance = 11.0
-		sink_interaction.add_child(sink_audio)
-		sink_interaction.set("device_audio_player", sink_audio)
 
 	_create_prison_wardrobe(Vector3(4.34, 0.0, 0.55))
 	_create_prison_drawers(Vector3(-4.45, 0.0, 2.65))
@@ -1286,9 +1264,10 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 			body.mass = 0.34
 		_:
 			body.mass = 0.18
-	body.linear_damp = 0.42
-	body.angular_damp = 2.8
-	body.lock_rotation = false
+	# Small hand-thrown props should settle instead of spinning and vibrating like coins.
+	body.linear_damp = 3.2
+	body.angular_damp = 12.0
+	body.lock_rotation = true
 	body.continuous_cd = true
 	body.can_sleep = true
 	body.contact_monitor = true
@@ -1334,9 +1313,8 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 		direction = direction.normalized()
 	else:
 		direction = Vector3.FORWARD
-	body.linear_velocity = direction * 1.05 + Vector3.UP * 0.58
-	# A small initial tumble lets thin objects settle naturally on shelves and floors.
-	body.angular_velocity = Vector3(0.7, 1.1, -0.55)
+	body.linear_velocity = direction * 0.62 + Vector3.UP * 0.34
+	body.angular_velocity = Vector3.ZERO
 	area.monitoring = true
 	area.collision_layer = 2
 
@@ -1699,11 +1677,12 @@ func _process(delta: float) -> void:
 	var has_aim_target: bool = not prompt_text.is_empty()
 	prompt_label.text = prompt_text
 	interaction_prompt_panel.visible = has_aim_target
-	crosshair_dot.visible = not player.is_hidden
+	# A small neutral aiming dot stays on screen at all times, including while hiding.
+	crosshair_dot.visible = true
 	crosshair_ring.visible = has_aim_target and not player.is_hidden
-	crosshair_dot.size = Vector2(8, 8) if has_aim_target else Vector2(5, 5)
-	crosshair_dot.position = Vector2(-4, -4) if has_aim_target else Vector2(-2.5, -2.5)
-	crosshair_dot.modulate = Color("#65ff91") if has_aim_target else Color("#f0f3ed")
+	crosshair_dot.size = Vector2(5, 5)
+	crosshair_dot.position = Vector2(-2.5, -2.5)
+	crosshair_dot.modulate = Color("#f0f3ed")
 	lockpick_ring.visible = player.lockpick_target != null and not player.is_hidden
 	lockpick_ring.progress = player.lockpick_progress
 	lockpick_ring.queue_redraw()
