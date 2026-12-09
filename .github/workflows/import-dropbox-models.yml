@@ -2,11 +2,6 @@ name: Import Dropbox models
 
 on:
   workflow_dispatch:
-    inputs:
-      folder_url:
-        description: "Dropbox shared folder URL containing the model ZIP files"
-        required: true
-        type: string
 
 permissions:
   contents: write
@@ -18,7 +13,7 @@ concurrency:
 jobs:
   import:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
@@ -27,10 +22,14 @@ jobs:
 
       - name: Download and extract model archives
         env:
-          DROPBOX_FOLDER_URL: ${{ inputs.folder_url }}
+          DROPBOX_FOLDER_URL: ${{ secrets.DROPBOX_FOLDER_URL }}
         shell: bash
         run: |
           set -euo pipefail
+          if [ -z "${DROPBOX_FOLDER_URL:-}" ]; then
+            echo "Missing Actions secret DROPBOX_FOLDER_URL."
+            exit 1
+          fi
 
           python3 - <<'PY' > /tmp/dropbox_download_url.txt
           import os
@@ -52,25 +51,42 @@ jobs:
             "$DROPBOX_DOWNLOAD_URL" -o /tmp/dropbox-model-folder.zip
 
           python3 - <<'PY'
-          from pathlib import Path
+          from pathlib import Path, PurePosixPath
           from zipfile import ZipFile
           import shutil
+          import stat
+
+          def safe_extract(archive: ZipFile, destination: Path) -> None:
+              destination.mkdir(parents=True, exist_ok=True)
+              base = destination.resolve()
+              for info in archive.infolist():
+                  raw_name = info.filename.replace("\\\\", "/")
+                  parts = PurePosixPath(raw_name).parts
+                  parts = tuple(part for part in parts if part not in ("", "/", "."))
+                  # Dropbox folder archives may contain a standalone "/" root entry.
+                  if not parts:
+                      continue
+                  if ".." in parts:
+                      raise SystemExit(f"Unsafe archive path: {info.filename}")
+                  mode = info.external_attr >> 16
+                  if stat.S_ISLNK(mode):
+                      raise SystemExit(f"Symbolic links are not allowed in archives: {info.filename}")
+                  target = (destination.joinpath(*parts)).resolve()
+                  if target != base and base not in target.parents:
+                      raise SystemExit(f"Unsafe archive path: {info.filename}")
+                  if info.is_dir():
+                      target.mkdir(parents=True, exist_ok=True)
+                      continue
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  with archive.open(info, "r") as source, target.open("wb") as output:
+                      shutil.copyfileobj(source, output)
 
           root_zip = Path("/tmp/dropbox-model-folder.zip")
           staging = Path("/tmp/dropbox-model-folder")
-          if not ZipFile(root_zip).testzip() is None:
-              raise SystemExit("Dropbox folder archive failed ZIP integrity check.")
-          staging.mkdir(parents=True, exist_ok=True)
-
-          def safe_extract(archive: ZipFile, destination: Path) -> None:
-              base = destination.resolve()
-              for info in archive.infolist():
-                  target = (destination / info.filename).resolve()
-                  if target != base and base not in target.parents:
-                      raise SystemExit(f"Unsafe archive path: {info.filename}")
-                  archive.extract(info, destination)
-
           with ZipFile(root_zip) as archive:
+              bad = archive.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt shared-folder ZIP member: {bad}")
               safe_extract(archive, staging)
 
           expected = {
@@ -84,10 +100,10 @@ jobs:
           for archive_name, target_name in expected.items():
               matches = list(staging.rglob(archive_name))
               if len(matches) != 1:
-                  listing = "\n".join(str(p.relative_to(staging)) for p in staging.rglob("*") if p.is_file())
+                  listing = "\\n".join(str(p.relative_to(staging)) for p in staging.rglob("*") if p.is_file())
                   raise SystemExit(
                       f"Expected exactly one {archive_name}, found {len(matches)}. "
-                      f"Files in shared folder:\n{listing}"
+                      f"Files in shared folder:\\n{listing}"
                   )
 
               destination = output_root / target_name
@@ -116,7 +132,7 @@ jobs:
                   + ", ".join(f"{key}={value}" for key, value in sorted(extensions.items()))
               )
 
-          Path("/tmp/model-import-report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
+          Path("/tmp/model-import-report.txt").write_text("\\n".join(report) + "\\n", encoding="utf-8")
           print(Path("/tmp/model-import-report.txt").read_text(encoding="utf-8"))
           PY
 
