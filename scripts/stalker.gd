@@ -443,7 +443,7 @@ func _physics_process(delta: float) -> void:
 	var game_state_node := _get_game_state()
 	var ghost_mode := game_state_node != null and str(game_state_node.get("difficulty")) == "ghost"
 	var sees_player: bool = not ghost_mode and not target.is_hidden and _can_see_target()
-	var current_hiding_spot := target.get("hidden_from") as Node3D if _target_is_hidden() else null
+	var current_hiding_spot: Node3D = target.get("hidden_from") as Node3D if _target_is_hidden() else null
 	if not ghost_mode and current_hiding_spot != null and (bool(current_hiding_spot.get_meta("entry_was_seen", false)) or heard_hidden_wardrobe_noise):
 		var hiding_spot: Node = current_hiding_spot
 		var hiding_position: Vector3 = hiding_spot.global_position
