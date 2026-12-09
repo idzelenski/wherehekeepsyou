@@ -1,9 +1,9 @@
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
-Current release: 0.1.44
+Latest recorded release: 0.1.45; current work: 0.1.46 (verification in progress)
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
-Synchronization: COMPLETE PROJECT SOURCE AND ASSETS ARE COMMITTED TO MAIN; All project source, assets and 0.1.43 fixes are included in main.
+Synchronization: COMPLETE PROJECT SOURCE AND ASSETS ARE COMMITTED TO MAIN; All project source, assets and recorded fixes are included in main.
 Authoritative source: GitHub main (complete project tree and assets).
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip
 Base archive for release 0.1.35: Where-He-Keeps-You-Godot-0.1.35 (1).zip
@@ -164,3 +164,12 @@ Each archive contained one GLB. The temporary Dropbox import workflow deleted it
 - Latest source commit: 6e5708111a2b1f4b6aad737cc684b1d83f831672.
 - Godot validation exposed a RigidBody3D state-order issue: setting linear/angular velocity to zero before freeze did not clear the physics server's cached velocity after freezing. Both settle paths now enable kinematic freeze first, then clear both velocities, then set sleeping=true.
 - Run 48366096311 is validating this exact commit; do not mark as successful until the validation, main-menu/game startup and artifact upload steps finish.
+
+
+2026-12-09 — current verification state (work version 0.1.46):
+- Current source commit: 0eba1aace2e5a37797a2e48bf6896c7be14d59ad (main).
+- The three Dropbox model GLBs are committed under assets/imported_models/. The replacement prison-door model and first-person flashlight are connected to the active scene. The combined walls model remains imported but unattached because its doorway aperture does not align with the active room entrance.
+- Dropped-item validation now measures actual position drift for 12 physics frames after the rigid body is frozen, rather than relying on Godot's cached linear_velocity property. Run #367 confirmed frozen_drift=0.0 and successful resource import/GDScript parsing before reaching the wardrobe interaction assertion.
+- scripts/player_controller.gd now resolves the real wardrobe door target when the player is physically inside the open wardrobe and aims toward that door, covering the case where the camera ray starts too close to the moving door Area3D.
+- Current workflow run #369 (48368111228) validates commit 0eba1aace2e5a37797a2e48bf6896c7be14d59ad. Its import step was still running at the last poll. Do not claim full validation, menu/game startup, or a fresh ZIP artifact until all workflow steps complete successfully.
+- No visual playthrough has been completed. Keep all earlier regression results and unverified visual assumptions clearly distinguished.
