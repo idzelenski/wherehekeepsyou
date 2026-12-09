@@ -179,3 +179,8 @@ The active level remains **one prison cell only**. All nine user source archives
 - Added imported-asset and camera flashlight assertions to the validator. Removed an unconditional failure exit from the machete mesh-shadow validation loop.
 - The drawer closing regression now clears the instance cooldown immediately before its close action and waits for the tween; gameplay cooldown is unchanged.
 - Latest validation run 48364373571 tests commit b17c93720fdde0e4c83b9c01f6dc8b88fec50b60. Its status must be checked before claiming a complete pass. No visual playthrough is claimed.
+
+
+## Dropped-item freeze follow-up — 2026-12-09
+- Validation showed that RigidBody3D could retain its cached non-zero linear velocity when velocity was reset before setting freeze=true. Both settling paths now set kinematic freeze first, then clear linear and angular velocity, then set sleeping=true.
+- Source commit: 6e5708111a2b1f4b6aad737cc684b1d83f831672. Validation run 48366096311 is currently testing this exact source commit.
