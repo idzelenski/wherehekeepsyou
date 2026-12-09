@@ -424,30 +424,39 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var environment_under_test := prison_environments[0] as WorldEnvironment
-	print("PRISON_AMBIENT_ENERGY ", environment_under_test.environment.ambient_light_energy)
-	if environment_under_test.environment.ambient_light_energy < 0.06 or environment_under_test.environment.ambient_light_energy > 0.13:
+	var ambient_energy := environment_under_test.environment.ambient_light_energy
+	print("PRISON_AMBIENT_ENERGY ", ambient_energy)
+	print("VALIDATOR_STEP ambient-value-read")
+	if ambient_energy < 0.06 or ambient_energy > 0.13:
 		push_error("Prison cell ambient fill does not match the earlier visible-without-flashlight lighting.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	print("VALIDATOR_STEP ambient-range-pass")
 	var subtle_fill_lights := game_instance.find_children("SubtleAmbientFill", "DirectionalLight3D", true, false)
+	print("VALIDATOR_STEP subtle-fill-count ", subtle_fill_lights.size())
 	if subtle_fill_lights.size() != 1 or absf((subtle_fill_lights[0] as DirectionalLight3D).light_energy - 0.015) > 0.001:
 		push_error("The earlier subtle directional ambient fill has not been restored.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	print("VALIDATOR_STEP subtle-fill-pass")
 	var ceiling_lights := game_instance.find_children("*", "OmniLight3D", true, false)
+	print("VALIDATOR_STEP ceiling-light-count ", ceiling_lights.size())
 	if not ceiling_lights.is_empty():
 		push_error("A wall/ceiling OmniLight remains; the flashlight must be the sole light source.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	print("VALIDATOR_STEP ceiling-lights-pass")
 	var spot_lights := game_instance.find_children("*", "SpotLight3D", true, false)
+	print("VALIDATOR_STEP spot-light-count ", spot_lights.size())
 	if spot_lights.size() != 1 or str(spot_lights[0].name) != "GrannyStyleFlashlight":
 		push_error("The player should have exactly one first-person flashlight.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	print("VALIDATOR_STEP flashlight-count-pass")
 	var restored_flashlight := spot_lights[0] as SpotLight3D
 	if absf(restored_flashlight.light_energy - 3.2) > 0.01 or absf(restored_flashlight.spot_range - 13.5) > 0.01 or absf(restored_flashlight.spot_angle - 42.0) > 0.01 or restored_flashlight.shadow_enabled:
 		push_error("The flashlight must keep its 3D beam settings with the real-time shadow map disabled to prevent wall shimmer.")
