@@ -262,6 +262,10 @@ func _try_interact() -> void:
 		target.interact(self)
 
 func get_aimed_interactable() -> Object:
+	# While hidden, always retain the exact wardrobe interaction. The door Area3D can
+	# temporarily miss the ray from inside because the player camera is very close to it.
+	if is_hidden and is_instance_valid(hidden_from) and str(hidden_from.get("kind")) == "wardrobe":
+		return hidden_from
 	var ray_from: Vector3 = interaction_ray.global_position
 	var ray_to: Vector3 = interaction_ray.to_global(interaction_ray.target_position)
 	var world_ray_direction := (ray_to - ray_from).normalized()
