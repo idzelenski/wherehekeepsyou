@@ -84,10 +84,10 @@ jobs:
           for archive_name, target_name in expected.items():
               matches = list(staging.rglob(archive_name))
               if len(matches) != 1:
-                  listing = "\\n".join(str(p.relative_to(staging)) for p in staging.rglob("*") if p.is_file())
+                  listing = "\n".join(str(p.relative_to(staging)) for p in staging.rglob("*") if p.is_file())
                   raise SystemExit(
                       f"Expected exactly one {archive_name}, found {len(matches)}. "
-                      f"Files in shared folder:\\n{listing}"
+                      f"Files in shared folder:\n{listing}"
                   )
 
               destination = output_root / target_name
@@ -116,7 +116,7 @@ jobs:
                   + ", ".join(f"{key}={value}" for key, value in sorted(extensions.items()))
               )
 
-          Path("/tmp/model-import-report.txt").write_text("\\n".join(report) + "\\n", encoding="utf-8")
+          Path("/tmp/model-import-report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
           print(Path("/tmp/model-import-report.txt").read_text(encoding="utf-8"))
           PY
 
