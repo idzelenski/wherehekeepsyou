@@ -1,0 +1,135 @@
+name: Import Dropbox models
+
+on:
+  workflow_dispatch:
+    inputs:
+      folder_url:
+        description: "Dropbox shared folder URL containing the model ZIP files"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-dropbox-models
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download and extract model archives
+        env:
+          DROPBOX_FOLDER_URL: ${{ inputs.folder_url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY' > /tmp/dropbox_download_url.txt
+          import os
+          from urllib.parse import urlsplit, parse_qs, urlencode, urlunsplit
+
+          raw = os.environ.get("DROPBOX_FOLDER_URL", "").strip()
+          parts = urlsplit(raw)
+          if parts.scheme != "https" or parts.hostname not in {"www.dropbox.com", "dropbox.com"}:
+              raise SystemExit("Expected an HTTPS Dropbox folder link.")
+          if not (parts.path.startswith("/scl/fo/") or parts.path.startswith("/sh/")):
+              raise SystemExit("Expected a Dropbox shared-folder URL, not a file URL.")
+          query = parse_qs(parts.query, keep_blank_values=True)
+          query["dl"] = ["1"]
+          print(urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query, doseq=True), "")))
+          PY
+
+          DROPBOX_DOWNLOAD_URL="$(cat /tmp/dropbox_download_url.txt)"
+          curl --proto '=https' --tlsv1.2 --location --fail --retry 2 \
+            "$DROPBOX_DOWNLOAD_URL" -o /tmp/dropbox-model-folder.zip
+
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import shutil
+
+          root_zip = Path("/tmp/dropbox-model-folder.zip")
+          staging = Path("/tmp/dropbox-model-folder")
+          if not ZipFile(root_zip).testzip() is None:
+              raise SystemExit("Dropbox folder archive failed ZIP integrity check.")
+          staging.mkdir(parents=True, exist_ok=True)
+
+          def safe_extract(archive: ZipFile, destination: Path) -> None:
+              base = destination.resolve()
+              for info in archive.infolist():
+                  target = (destination / info.filename).resolve()
+                  if target != base and base not in target.parents:
+                      raise SystemExit(f"Unsafe archive path: {info.filename}")
+                  archive.extract(info, destination)
+
+          with ZipFile(root_zip) as archive:
+              safe_extract(archive, staging)
+
+          expected = {
+              "starter_room_walls.zip": "starter_room_walls",
+              "player_prison_door.zip": "player_prison_door",
+              "flashlight.zip": "flashlight",
+          }
+          output_root = Path("assets/imported_models")
+          report = []
+
+          for archive_name, target_name in expected.items():
+              matches = list(staging.rglob(archive_name))
+              if len(matches) != 1:
+                  listing = "\\n".join(str(p.relative_to(staging)) for p in staging.rglob("*") if p.is_file())
+                  raise SystemExit(
+                      f"Expected exactly one {archive_name}, found {len(matches)}. "
+                      f"Files in shared folder:\\n{listing}"
+                  )
+
+              destination = output_root / target_name
+              if destination.exists():
+                  shutil.rmtree(destination)
+              destination.mkdir(parents=True, exist_ok=True)
+
+              with ZipFile(matches[0]) as archive:
+                  bad = archive.testzip()
+                  if bad:
+                      raise SystemExit(f"Corrupt member in {archive_name}: {bad}")
+                  safe_extract(archive, destination)
+
+              files = [p for p in destination.rglob("*") if p.is_file()]
+              if not files:
+                  raise SystemExit(f"{archive_name} extracted no files.")
+              largest = max(p.stat().st_size for p in files)
+              if largest >= 95 * 1024 * 1024:
+                  raise SystemExit(f"{archive_name} contains a file >=95 MiB; Git LFS is required.")
+              extensions = {}
+              for path in files:
+                  ext = path.suffix.lower() or "[no extension]"
+                  extensions[ext] = extensions.get(ext, 0) + 1
+              report.append(
+                  f"{target_name}: {len(files)} files; "
+                  + ", ".join(f"{key}={value}" for key, value in sorted(extensions.items()))
+              )
+
+          Path("/tmp/model-import-report.txt").write_text("\\n".join(report) + "\\n", encoding="utf-8")
+          print(Path("/tmp/model-import-report.txt").read_text(encoding="utf-8"))
+          PY
+
+      - name: Commit imported model files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/imported_models
+          if git diff --cached --quiet; then
+            echo "No model files changed."
+            exit 0
+          fi
+          git commit -m "Import room, prison door and flashlight models"
+          git push origin HEAD:main
