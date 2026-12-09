@@ -161,8 +161,7 @@ The active level remains **one prison cell only**. All nine user source archives
 ## Dropbox model importer — 2026-12-09
 - Added `.github/workflows/import-dropbox-models.yml` to download and extract the user's wall, prison-door and flashlight archives into `assets/imported_models/` and commit the files to `main`.
 - First run downloaded the 516.2 MB Dropbox folder ZIP but stopped on its top-level `/` directory record. The safe extractor now skips root/empty directory records and rejects traversal paths and symlinks.
-- The workflow now requires the repository Actions secret `DROPBOX_FOLDER_URL`; do not provide a public edit link as a manual workflow input. Create a new view-only Dropbox folder link and store it as that secret before starting the workflow.
-- Import has not yet succeeded, and no new model files or game-scene integrations are claimed.
+- Superseded by successful run 48360008165: all three archives were committed to assets/imported_models/ in commit ac8cd58323f000029fe8f4b62c4b144766529e6c. The temporary importer removed itself after success.
 
 
 ## Unreleased — Main menu redesign (2026-12-09)
@@ -170,3 +169,13 @@ The active level remains **one prison cell only**. All nine user source archives
 - Added a subtle animated dark shader background with vignette, film grain and restrained light fluctuation; gray-green restrained UI and minimal action buttons. The menu contains no antagonist image or story-revealing element.
 - Preserved single-player launch, difficulty, all eight modifiers, graphics quality, resolution, fullscreen and VSync controls. No save-system schema or game-state architecture changes.
 - Godot validation workflow run #348 is still running; no successful parse/start test or visual playthrough is claimed yet.
+
+
+## Model integration — 2026-12-09
+- Successfully imported three user-supplied GLBs: starter room walls, player prison door and first-person flashlight. The importer workflow completed successfully and removed itself.
+- The replacement prison-door GLB is active in scripts/game.gd. Its measured mesh bounds match the previous door asset, preserving the existing scale, interaction areas and collision.
+- The flashlight GLB is active as FlashlightVisual under the first-person camera in scripts/player_controller.gd. The existing SpotLight3D remains the beam source; its established beam settings are unchanged.
+- The combined four-wall GLB is imported and loads in Godot but is deliberately not yet overlaid on the active room. Its measured door aperture is offset relative to the existing prison door; attaching it without fitting the aperture would visibly misalign the entrance. The floor and ceiling remain separate geometry.
+- Added imported-asset and camera flashlight assertions to the validator. Removed an unconditional failure exit from the machete mesh-shadow validation loop.
+- The drawer closing regression now clears the instance cooldown immediately before its close action and waits for the tween; gameplay cooldown is unchanged.
+- Latest validation run 48364373571 tests commit b17c93720fdde0e4c83b9c01f6dc8b88fec50b60. Its status must be checked before claiming a complete pass. No visual playthrough is claimed.
