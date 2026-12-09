@@ -102,6 +102,7 @@ Safety: no credentials, passwords, private user data, or secrets belong in this 
 
 
 Dropbox model import workflow (2026-12-09):
-- Added `.github/workflows/import-dropbox-models.yml`. Run manually from GitHub Actions and provide the Dropbox shared-folder URL; it downloads the three model ZIPs, validates/extracts them into `assets/imported_models/{starter_room_walls,player_prison_door,flashlight}/`, then commits the extracted assets to `main`.
-- Import workflow is committed but has not yet been run. No new wall, door, or flashlight model assets have been imported; existing game scripts/scenes remain unchanged.
-- Security note: the existing shared-folder link currently reports public audience with edit access. Do not copy it into repository files or logs; it is supplied only as a manual workflow input.
+- Added and repaired `.github/workflows/import-dropbox-models.yml`. It downloads the shared folder, safely extracts the three model ZIPs and commits them under `assets/imported_models/{starter_room_walls,player_prison_door,flashlight}/`.
+- First run (48351077342) downloaded the 516.2 MB Dropbox archive successfully, then failed because its ZIP contained a standalone root directory entry `/`. The extractor was corrected to ignore empty/root directory entries and reject path traversal/symlinks.
+- Workflow now reads the folder URL only from the repository Actions secret `DROPBOX_FOLDER_URL`, not a manual input, to avoid printing it into public workflow logs. Add a new read-only Dropbox folder link as this secret before dispatching the import.
+- No imported model files have been committed yet; wall, door, flashlight and menu integration are not complete. Existing gameplay source remains unchanged.
