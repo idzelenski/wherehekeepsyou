@@ -1181,7 +1181,7 @@ func _create_door(position: Vector3, size: Vector3, kind: String, required_item:
 	area.set("game_manager", self)
 
 func spawn_dropped_item(item_id: String, item_title: String, world_position: Vector3, throw_origin: Vector3 = Vector3.ZERO) -> Vector3:
-	var hidden_drop := is_instance_valid(player) and player.is_hidden
+	var hidden_drop: bool = is_instance_valid(player) and player.get("is_hidden") == true
 	if hidden_drop:
 		# Drop straight down inside the wardrobe, not through its back wall.
 		world_position = player.global_position + Vector3(0.0, 0.01, 0.0)

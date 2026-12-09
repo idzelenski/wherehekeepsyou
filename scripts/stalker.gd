@@ -33,6 +33,14 @@ var temporary_patrol_destination: Vector3 = Vector3.ZERO
 var temporary_patrol_active: bool = false
 var heard_hidden_wardrobe_noise: bool = false
 
+func _target_is_hidden() -> bool:
+	if not is_instance_valid(target):
+		return false
+	for property_info in target.get_property_list():
+		if str(property_info.get("name", "")) == "is_hidden":
+			return target.get("is_hidden") == true
+	return false
+
 func set_visual_model(model: Node3D) -> void:
 	visual_model = model
 	var animation_nodes: Array[Node] = model.find_children("*", "AnimationPlayer", true, false)
@@ -179,7 +187,7 @@ func _ready() -> void:
 	call_deferred("_build_navigation_grid")
 
 func hear_noise(noise_position: Vector3, hearing_radius: float) -> void:
-	if target != null and target.is_hidden:
+	if _target_is_hidden():
 		var hiding_spot := target.get("hidden_from") as Node3D
 		if is_instance_valid(hiding_spot) and noise_position.distance_to(hiding_spot.global_position) <= hearing_radius + 1.0:
 			heard_hidden_wardrobe_noise = true
@@ -422,7 +430,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		_update_visual_animation("idle")
 		return
-	if not target.is_hidden:
+	if not _target_is_hidden():
 		heard_hidden_wardrobe_noise = false
 	if door_pause_timer > 0.0:
 		door_pause_timer = maxf(door_pause_timer - delta, 0.0)
@@ -435,8 +443,9 @@ func _physics_process(delta: float) -> void:
 	var game_state_node := _get_game_state()
 	var ghost_mode := game_state_node != null and str(game_state_node.get("difficulty")) == "ghost"
 	var sees_player: bool = not ghost_mode and not target.is_hidden and _can_see_target()
-	if not ghost_mode and target.is_hidden and target.hidden_from != null and (bool(target.hidden_from.get_meta("entry_was_seen", false)) or heard_hidden_wardrobe_noise):
-		var hiding_spot: Node = target.hidden_from
+	var current_hiding_spot := target.get("hidden_from") as Node3D if _target_is_hidden() else null
+	if not ghost_mode and current_hiding_spot != null and (bool(current_hiding_spot.get_meta("entry_was_seen", false)) or heard_hidden_wardrobe_noise):
+		var hiding_spot: Node = current_hiding_spot
 		var hiding_position: Vector3 = hiding_spot.global_position
 		var to_wardrobe := hiding_position - global_position
 		to_wardrobe.y = 0.0
