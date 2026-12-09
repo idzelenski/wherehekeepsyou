@@ -91,6 +91,34 @@ func _initialize() -> void:
 	print("All GDScript files loaded; supplied GLBs, four drawers, player controls, full-size props and animations passed.")
 	call_deferred("_run_scene_collision_tests")
 
+func _test_settings_page_layout() -> bool:
+	var menu_scene := load("res://scenes/main_menu.tscn") as PackedScene
+	if menu_scene == null:
+		push_error("Main menu scene could not be loaded for settings validation.")
+		return false
+	var menu := menu_scene.instantiate() as Control
+	root.add_child(menu)
+	await process_frame
+	var settings_page := menu.get("_settings_page") as Control
+	var difficulty := menu.get("difficulty_option") as OptionButton
+	var panels := settings_page.find_children("*", "PanelContainer", true, false) if settings_page != null else []
+	var scrolls := settings_page.find_children("*", "ScrollContainer", true, false) if settings_page != null else []
+	if settings_page == null or difficulty == null or difficulty.get_item_count() < 5 or panels.is_empty() or scrolls.is_empty():
+		push_error("Settings page must expose the five difficulty choices inside a scrollable panel.")
+		menu.queue_free()
+		await process_frame
+		return false
+	menu.call("_show_page", settings_page, false)
+	await process_frame
+	var settings_panel := panels[0] as PanelContainer
+	var settings_scroll := scrolls[0] as ScrollContainer
+	var passed := settings_panel.custom_minimum_size.y >= 560.0 and settings_scroll.size.y >= 160.0
+	if not passed:
+		push_error("Settings panel or its scrollable content has no usable on-screen height.")
+	menu.queue_free()
+	await process_frame
+	return passed
+
 func _cleanup_collision_test(test_body: Node, game_instance: Node) -> void:
 	if is_instance_valid(test_body):
 		test_body.queue_free()
@@ -104,6 +132,9 @@ func _cleanup_collision_test(test_body: Node, game_instance: Node) -> void:
 
 func _run_scene_collision_tests() -> void:
 	await process_frame
+	if not await _test_settings_page_layout():
+		quit(1)
+		return
 	if not _test_stalker_hearing():
 		quit(1)
 		return
@@ -277,7 +308,7 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var door_material := door_mesh.get_surface_override_material(0) as StandardMaterial3D
-	if door_material == null or door_material.albedo_texture == null or door_material.metallic > 0.20 or door_material.metallic_texture != null or door_material.normal_enabled:
+	if door_material == null or door_material.albedo_texture == null or door_material.albedo_color.r < 0.85 or door_material.metallic > 0.001 or door_material.metallic_texture != null or door_material.normal_enabled or not door_material.emission_enabled or door_material.specular_mode != BaseMaterial3D.SPECULAR_DISABLED:
 		push_error("The prison door must retain its rust albedo but use readable matte lighting values.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -674,6 +705,11 @@ func _run_scene_collision_tests() -> void:
 	var live_stalker := game_instance.get("stalker") as CharacterBody3D
 	if live_player == null or live_stalker == null:
 		push_error("Player or Stalker did not spawn in the prison room.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	if live_player.safe_margin > 0.01:
+		push_error("Player wall sliding must use a low CharacterBody3D safe margin to prevent edge jitter.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -1324,7 +1360,81 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 
-	await _cleanup_collision_test(null, game_instance)
+	# Spectator mode can pick up items with E, but remains invisible to the Stalker.
+	live_player.global_position = Vector3(0.0, 0.03, 1.8)
+	live_player.rotation.y = 0.0
+	live_player.set("pitch", 0.0)
+	(live_player.get("camera") as Camera3D).rotation = Vector3.ZERO
+	var spectator_item := Area3D.new()
+	spectator_item.set_script(load("res://scripts/interactable.gd"))
+	spectator_item.name = "SpectatorPickupRegressionItem"
+	spectator_item.collision_layer = 2
+	spectator_item.collision_mask = 0
+	spectator_item.set("kind", "item")
+	spectator_item.set("item_id", "lockpick")
+	spectator_item.set("title", "Отмычка для теста")
+	spectator_item.set("game_manager", game_instance)
+	var spectator_item_shape := CollisionShape3D.new()
+	var spectator_item_box := BoxShape3D.new()
+	spectator_item_box.size = Vector3(0.28, 0.20, 0.16)
+	spectator_item_shape.shape = spectator_item_box
+	spectator_item.add_child(spectator_item_shape)
+	spectator_item.position = live_player.global_position + Vector3(0.0, 1.62, -0.85)
+	game_instance.add_child(spectator_item)
+	if live_player.call("get_aimed_interactable") != spectator_item:
+		push_error("Spectator interaction ray did not resolve the item under the crosshair.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	live_player.call("_try_interact_spectator")
+	if not live_player.has_item("lockpick"):
+		push_error("Spectator mode could not pick up an item with E.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+
+	# A hidden drop starts inside the wardrobe and lands on its real floor.
+	live_player.set("spectator_mode", false)
+	live_player.set("is_hidden", true)
+	live_player.set("hidden_from", wardrobe_interaction)
+	live_player.global_position = wardrobe_body.to_global(Vector3(0.0, 0.03, 0.04))
+	wardrobe_interaction.set_meta("entry_was_seen", false)
+	wardrobe_interaction.set("wardrobe_open", false)
+	var hidden_dropped := bool(live_player.call("_drop_held_item", false, false))
+	var hidden_drop_body := game_instance.get_node_or_null("DroppedItemPhysics") as RigidBody3D
+	if not hidden_dropped or hidden_drop_body == null or absf(hidden_drop_body.global_position.x - wardrobe_body.global_position.x) > 0.8 or absf(hidden_drop_body.global_position.z - wardrobe_body.global_position.z) > 0.8:
+		push_error("A hidden player must drop items inside the wardrobe instead of through a wall.")
+		await _cleanup_collision_test(hidden_drop_body, game_instance)
+		quit(1)
+		return
+	for hidden_drop_frame in range(120):
+		if not is_instance_valid(hidden_drop_body) or hidden_drop_body.freeze:
+			break
+		await physics_frame
+	if not is_instance_valid(hidden_drop_body) or not hidden_drop_body.freeze or hidden_drop_body.global_position.y < -0.03:
+		push_error("An item dropped inside the wardrobe fell through its floor or failed to settle.")
+		await _cleanup_collision_test(hidden_drop_body, game_instance)
+		quit(1)
+		return
+
+	# Noise inside a closed, previously unseen wardrobe must reveal it to the Stalker.
+	live_stalker.set_physics_process(false)
+	live_stalker.global_position = wardrobe_interaction.global_position + Vector3(0.0, 0.0, 1.5)
+	live_stalker.set("state", "patrol")
+	live_stalker.call("hear_noise", hidden_drop_body.global_position, 8.0)
+	if not bool(live_stalker.get("heard_hidden_wardrobe_noise")):
+		push_error("Stalker did not associate a sound emitted inside the wardrobe with its hiding place.")
+		await _cleanup_collision_test(hidden_drop_body, game_instance)
+		quit(1)
+		return
+	live_stalker.call("_physics_process", 0.016)
+	if not bool(wardrobe_interaction.get("wardrobe_open")):
+		push_error("Stalker did not open a wardrobe after hearing an item dropped inside it.")
+		await _cleanup_collision_test(hidden_drop_body, game_instance)
+		quit(1)
+		return
+
+	await _cleanup_collision_test(hidden_drop_body, game_instance)
 	print("Prison-cell validation passed: one cell, four independent drawers, exact interactions, water/audio, dark flashlight lighting, machete capture, user door and fitted collisions.")
 	quit(0)
 

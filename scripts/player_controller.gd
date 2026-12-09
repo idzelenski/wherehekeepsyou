@@ -46,7 +46,8 @@ func _ready() -> void:
 
 func _build_player_body() -> void:
 	# Extra clearance prevents grazing through thin wall seams at oblique angles.
-	safe_margin = 0.04
+	# A small margin avoids repeated depenetration while sliding along a wall.
+	safe_margin = 0.005
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.36
 	capsule.height = 1.85
@@ -145,6 +146,8 @@ func _physics_process(delta: float) -> void:
 		_toggle_spectator_mode()
 	if spectator_mode:
 		_process_spectator(delta)
+		if Input.is_action_just_pressed("interact"):
+			_try_interact_spectator()
 		return
 	if lockpick_target != null:
 		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or get_aimed_interactable() != lockpick_target or not has_item("lockpick"):
@@ -161,7 +164,7 @@ func _physics_process(delta: float) -> void:
 				lockpick_hold_time = 0.0
 				lockpick_progress = 0.0
 
-	if Input.is_action_just_pressed("drop_item") and not is_hidden:
+	if Input.is_action_just_pressed("drop_item"):
 		_drop_held_item()
 	# The flashlight remains available inside the wardrobe.
 	if Input.is_action_just_pressed("flashlight"):
@@ -279,6 +282,13 @@ func _try_interact() -> void:
 		return
 	var target := get_aimed_interactable()
 	if target != null and target.has_method("interact"):
+		target.interact(self)
+
+func _try_interact_spectator() -> void:
+	if capture_locked:
+		return
+	var target := get_aimed_interactable()
+	if target != null and target.has_method("interact") and str(target.get("kind")) == "item":
 		target.interact(self)
 
 func get_aimed_interactable() -> Object:
@@ -453,7 +463,11 @@ func _drop_held_item(show_message: bool = true, animate_exit: bool = true) -> bo
 
 	var drop_position := origin_position + forward * 0.9
 	var throw_origin := origin_position + Vector3(0.0, 1.35, 0.0) + forward * 0.42
-	if is_instance_valid(camera):
+	if is_hidden:
+		# Inside a hiding spot, release the item above the cabinet floor without a forward toss.
+		drop_position = origin_position + Vector3(0.0, 0.01, 0.0)
+		throw_origin = origin_position + Vector3(0.0, 0.30, 0.0)
+	elif is_instance_valid(camera):
 		throw_origin = camera.global_position + forward * 0.62
 
 	if game_manager != null and game_manager.has_method("spawn_dropped_item"):

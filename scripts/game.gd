@@ -1018,12 +1018,20 @@ func _apply_prison_door_materials(model: Node3D) -> void:
 				continue
 			var readable_material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
 			readable_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-			readable_material.metallic = 0.18
+			# Keep the rust map, but brighten it and add a restrained warm fill for the dark cell.
+			readable_material.albedo_color = Color(0.92, 0.84, 0.74, (source_material as StandardMaterial3D).albedo_color.a)
+			readable_material.metallic = 0.0
 			readable_material.metallic_texture = null
-			readable_material.roughness = 0.86
+			readable_material.roughness = 0.96
 			readable_material.roughness_texture = null
 			readable_material.normal_enabled = false
 			readable_material.normal_texture = null
+			readable_material.ao_enabled = false
+			readable_material.ao_texture = null
+			readable_material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+			readable_material.emission_enabled = true
+			readable_material.emission = Color(0.22, 0.14, 0.09)
+			readable_material.emission_energy_multiplier = 0.75
 			mesh_instance.set_surface_override_material(surface_index, readable_material)
 
 func _add_visual_model(parent: Node3D, model_path: String, position: Vector3, model_scale: float, model_center: Vector3, rotation_y: float = 0.0) -> Node3D:
@@ -1173,8 +1181,13 @@ func _create_door(position: Vector3, size: Vector3, kind: String, required_item:
 	area.set("game_manager", self)
 
 func spawn_dropped_item(item_id: String, item_title: String, world_position: Vector3, throw_origin: Vector3 = Vector3.ZERO) -> Vector3:
+	var hidden_drop := is_instance_valid(player) and bool(player.get("is_hidden"))
+	if hidden_drop:
+		# Drop straight down inside the wardrobe, not through its back wall.
+		world_position = player.global_position + Vector3(0.0, 0.01, 0.0)
+		throw_origin = player.global_position + Vector3(0.0, 0.30, 0.0)
 	var animate_throw := throw_origin != Vector3.ZERO
-	return _create_item(to_local(world_position), item_id, item_title, _item_glow_color(item_id), throw_origin, animate_throw)
+	return _create_item(to_local(world_position), item_id, item_title, _item_glow_color(item_id), throw_origin, animate_throw, hidden_drop)
 
 func _item_glow_color(item_id: String) -> Color:
 	match item_id:
@@ -1189,7 +1202,7 @@ func _item_glow_color(item_id: String) -> Color:
 		_:
 			return Color("#bd9b55")
 
-func _create_item(position: Vector3, item_id: String, item_title: String, glow_color: Color, throw_origin: Vector3 = Vector3.ZERO, animate_throw: bool = false) -> Vector3:
+func _create_item(position: Vector3, item_id: String, item_title: String, glow_color: Color, throw_origin: Vector3 = Vector3.ZERO, animate_throw: bool = false, gentle_drop: bool = false) -> Vector3:
 	var key_item: bool = item_id == "key"
 	var archive_pass_item: bool = item_id == "archive_pass"
 	var archive_file_item: bool = item_id == "archive_file"
@@ -1266,10 +1279,10 @@ func _create_item(position: Vector3, item_id: String, item_title: String, glow_c
 		visual_root.add_child(cap)
 	_disable_cast_shadows_recursive(visual_root)
 	if animate_throw:
-		_animate_thrown_item(area, visual_root, throw_origin, resolved_world_position)
+		_animate_thrown_item(area, visual_root, throw_origin, resolved_world_position, gentle_drop)
 	return resolved_world_position
 
-func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vector3, end_position: Vector3) -> void:
+func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vector3, end_position: Vector3, gentle_drop: bool = false) -> void:
 	# Dropped items become real rigid bodies. A wide, thin key collider makes
 	# balancing on the key's tiny tip physically unstable, so it settles flat.
 	var body := RigidBody3D.new()
@@ -1336,7 +1349,10 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 		direction = direction.normalized()
 	else:
 		direction = Vector3.FORWARD
-	body.linear_velocity = direction * 0.62 + Vector3.UP * 0.34
+	if gentle_drop:
+		body.linear_velocity = Vector3(0.0, -0.08, 0.0)
+	else:
+		body.linear_velocity = direction * 0.62 + Vector3.UP * 0.34
 	body.angular_velocity = Vector3.ZERO
 	area.monitoring = true
 	area.collision_layer = 2

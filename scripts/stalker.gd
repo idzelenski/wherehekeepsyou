@@ -31,6 +31,7 @@ var stationary_elapsed: float = 0.0
 var stationary_check_position: Vector3 = Vector3.ZERO
 var temporary_patrol_destination: Vector3 = Vector3.ZERO
 var temporary_patrol_active: bool = false
+var heard_hidden_wardrobe_noise: bool = false
 
 func set_visual_model(model: Node3D) -> void:
 	visual_model = model
@@ -178,6 +179,10 @@ func _ready() -> void:
 	call_deferred("_build_navigation_grid")
 
 func hear_noise(noise_position: Vector3, hearing_radius: float) -> void:
+	if target != null and bool(target.get("is_hidden")):
+		var hiding_spot := target.get("hidden_from") as Node3D
+		if is_instance_valid(hiding_spot) and noise_position.distance_to(hiding_spot.global_position) <= hearing_radius + 1.0:
+			heard_hidden_wardrobe_noise = true
 	if target == null or (target.has_method("is_spectator") and target.is_spectator()) or base_speed <= 0.0 or state == "chase":
 		return
 
@@ -409,9 +414,16 @@ func _physics_process(delta: float) -> void:
 	if capture_in_progress:
 		velocity = Vector3.ZERO
 		return
-	if target == null or (target.has_method("is_spectator") and target.is_spectator()):
+	if target == null:
 		velocity = Vector3.ZERO
+		_update_visual_animation("idle")
 		return
+	if target.has_method("is_spectator") and target.is_spectator():
+		velocity = Vector3.ZERO
+		_update_visual_animation("idle")
+		return
+	if not bool(target.get("is_hidden")):
+		heard_hidden_wardrobe_noise = false
 	if door_pause_timer > 0.0:
 		door_pause_timer = maxf(door_pause_timer - delta, 0.0)
 		velocity = Vector3.ZERO
@@ -423,7 +435,7 @@ func _physics_process(delta: float) -> void:
 	var game_state_node := _get_game_state()
 	var ghost_mode := game_state_node != null and str(game_state_node.get("difficulty")) == "ghost"
 	var sees_player: bool = not ghost_mode and not target.is_hidden and _can_see_target()
-	if not ghost_mode and target.is_hidden and target.hidden_from != null and bool(target.hidden_from.get_meta("entry_was_seen", false)):
+	if not ghost_mode and target.is_hidden and target.hidden_from != null and (bool(target.hidden_from.get_meta("entry_was_seen", false)) or heard_hidden_wardrobe_noise):
 		var hiding_spot: Node = target.hidden_from
 		var hiding_position: Vector3 = hiding_spot.global_position
 		var to_wardrobe := hiding_position - global_position
@@ -431,7 +443,7 @@ func _physics_process(delta: float) -> void:
 		if to_wardrobe.length() < 1.85:
 			# Open the real wardrobe leaf before capture, including when the player
 			# closes it on the same frame the Stalker reaches the cabinet.
-			if hiding_spot.has_method("open_wardrobe_for_stalker"):
+			if not bool(hiding_spot.get("wardrobe_open")) and hiding_spot.has_method("open_wardrobe_for_stalker"):
 				hiding_spot.open_wardrobe_for_stalker()
 			if to_wardrobe.length() < 1.25:
 				await get_tree().create_timer(0.28).timeout

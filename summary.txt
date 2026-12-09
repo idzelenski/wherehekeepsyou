@@ -208,3 +208,7 @@ Each archive contained one GLB. The temporary Dropbox import workflow deleted it
 - Godot 4.7.2 CI run #378 (48377551146), head commit `44f5c6e389da56fbeeff644443508a650eb1b075`, passed resource import, all regression checks, main-menu startup, game-scene startup, packaging and artifact upload.
 - CI artifact: `Where-He-Keeps-You-Godot-0.1.47.zip`, ID `16320643367`, size 261,914,036 bytes. SHA-256: `dac218482f407f68c9ddfaa1fb4e8ed21d50aff902ae15dd7b5db606b5141f82`. The downloaded artifact matched this digest and passed ZIP integrity validation.
 - Headless CI only. No manual visual playthrough or device-specific performance test is claimed.
+
+
+=== RELEASE 0.1.48 — BUGFIXES ===
+Settings page now uses a fixed-height scrollable panel; difficulty options are accessible. The imported steel door keeps its rust texture but uses a brighter matte/emissive material. Player CharacterBody3D safe_margin reduced to prevent wall-edge jitter. Stalker animation returns to idle in spectator mode. Spectator mode can pick up items with E. Hidden drops spawn vertically inside the wardrobe and settle on its floor; Stalker investigates noise from inside a previously unseen wardrobe and opens it. Added headless regression tests for all six reports. CI: Godot 4.7.2; visual/manual playtesting remains pending. Stable ZIP filename: Where-He-Keeps-You-Godot-0.1.47.zip.

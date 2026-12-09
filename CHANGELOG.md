@@ -1,3 +1,16 @@
+## [0.1.48] — 2026-12-09
+
+### Исправлено
+- Настройки: гарантирована видимая панель со списком сложности и прокруткой.
+- Дверь: усилена читаемость сохранённой ржавой текстуры при низком освещении.
+- Игрок: уменьшен safe margin для плавного контакта со стенами.
+- Спектатор: Смотритель переходит в idle; E подбирает предметы.
+- Шкаф: предметы падают внутрь укрытия; шум от падения заставляет Смотрителя открыть дверцу.
+
+### Проверки
+- Добавлены headless-регрессии соответствующих сценариев.
+- Godot 4.7.2 CI; ручной визуальный playtest не заявляется.
+
 # 0.1.47 — Supplied starter-room walls integrated (2026-12-09)
 - Integrated `starter_room_walls.glb` as the active four-wall shell. Preserved the supplied model material and texture; removed the overlapping generated plaster panels and separate window-wall visual.
 - Fitted the wall shell to the existing 10.0 × 3.25 × 9.0 m room. Aligned the off-centre doorway (world X -1.475964 m, width 1.628241 m) with the prison door.

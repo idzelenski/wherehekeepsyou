@@ -1,3 +1,5 @@
+# Where He Keeps You — актуальное состояние (v0.1.48)
+
 # PROJECT SUMMARY — Where He Keeps You
 
 ## Current verified release — v0.1.47 (2026-12-09)
@@ -220,3 +222,17 @@ Earlier workflow statuses in this document are historical; this section is the c
 - Artifact: `Where-He-Keeps-You-Godot-0.1.47.zip`; ID `16320643367`; size 261,914,036 bytes.
 - SHA-256: `dac218482f407f68c9ddfaa1fb4e8ed21d50aff902ae15dd7b5db606b5141f82`. Local download matched the digest and passed ZIP integrity validation.
 - ZIP includes all three GLBs and the active wall integration scripts. Verification remains headless CI; no manual playthrough is claimed.
+
+
+## Update 0.1.48
+
+- Исправлено отображение настроек и доступность выбора сложности.
+- Материал импортированной двери теперь сохраняет ржавую текстуру и дополнен матовым/тёплым заполнением для читаемости в тёмной камере.
+- Снижен safe_margin игрока для устранения подёргиваний при скольжении вдоль стен.
+- Анимация Смотрителя корректно переходит в idle в режиме спектатора.
+- В режиме спектатора работает E-подбор предметов.
+- Выбрасывание предмета из шкафа запускает контролируемое падение внутри укрытия, без горизонтального броска сквозь стенку.
+- Смотритель реагирует на шум из шкафа и открывает дверцу, даже если не видел вход игрока.
+- Добавлены headless-регрессии этих случаев. Проверка выполняется Actions на Godot 4.7.2; ручная визуальная проверка остаётся за локальным запуском.
+
+Постоянное имя ZIP: Where-He-Keeps-You-Godot-0.1.47.zip.
