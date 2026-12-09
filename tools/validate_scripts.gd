@@ -1083,7 +1083,7 @@ func _run_scene_collision_tests() -> void:
 		return
 	await create_timer(1.05).timeout
 	wardrobe_interaction.call("interact", live_player)
-	if not bool(wardrobe_interaction.get("wardrobe_open")):
+	if not wardrobe_interaction.get("wardrobe_open"):
 		push_error("Wardrobe door could not be reopened after an outside close.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -1400,7 +1400,7 @@ func _run_scene_collision_tests() -> void:
 	live_player.global_position = wardrobe_body.to_global(Vector3(0.0, 0.03, 0.04))
 	wardrobe_interaction.set_meta("entry_was_seen", false)
 	wardrobe_interaction.set("wardrobe_open", false)
-	var hidden_dropped := bool(live_player.call("_drop_held_item", false, false))
+	var hidden_dropped: bool = live_player.call("_drop_held_item", false, false)
 	var hidden_drop_body := game_instance.get_node_or_null("DroppedItemPhysics") as RigidBody3D
 	if not hidden_dropped or hidden_drop_body == null or absf(hidden_drop_body.global_position.x - wardrobe_body.global_position.x) > 0.8 or absf(hidden_drop_body.global_position.z - wardrobe_body.global_position.z) > 0.8:
 		push_error("A hidden player must drop items inside the wardrobe instead of through a wall.")
@@ -1422,7 +1422,7 @@ func _run_scene_collision_tests() -> void:
 	live_stalker.global_position = wardrobe_interaction.global_position + Vector3(0.0, 0.0, 1.5)
 	live_stalker.set("state", "patrol")
 	live_stalker.call("hear_noise", hidden_drop_body.global_position, 8.0)
-	if not bool(live_stalker.get("heard_hidden_wardrobe_noise")):
+	if not live_stalker.heard_hidden_wardrobe_noise:
 		push_error("Stalker did not associate a sound emitted inside the wardrobe with its hiding place.")
 		await _cleanup_collision_test(hidden_drop_body, game_instance)
 		quit(1)

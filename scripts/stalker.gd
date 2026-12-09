@@ -179,7 +179,7 @@ func _ready() -> void:
 	call_deferred("_build_navigation_grid")
 
 func hear_noise(noise_position: Vector3, hearing_radius: float) -> void:
-	if target != null and bool(target.get("is_hidden")):
+	if target != null and target.is_hidden:
 		var hiding_spot := target.get("hidden_from") as Node3D
 		if is_instance_valid(hiding_spot) and noise_position.distance_to(hiding_spot.global_position) <= hearing_radius + 1.0:
 			heard_hidden_wardrobe_noise = true
@@ -422,7 +422,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		_update_visual_animation("idle")
 		return
-	if not bool(target.get("is_hidden")):
+	if not target.is_hidden:
 		heard_hidden_wardrobe_noise = false
 	if door_pause_timer > 0.0:
 		door_pause_timer = maxf(door_pause_timer - delta, 0.0)
