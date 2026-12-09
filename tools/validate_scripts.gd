@@ -50,7 +50,7 @@ func _inspect_imported_model(path: String) -> void:
 		if node is MeshInstance3D:
 			var mesh_node := node as MeshInstance3D
 			var bounds := mesh_node.get_aabb() if mesh_node.mesh != null else AABB()
-			print("GLB_NODE mesh ", str(node.get_path()), " pos=", mesh_node.position, " rot=", mesh_node.rotation, " scale=", mesh_node.scale, " aabb=", bounds, " surfaces=", mesh_node.mesh.get_surface_count() if mesh_node.mesh != null else -1)
+			print("GLB_NODE mesh ", str(node.name), " pos=", mesh_node.position, " rot=", mesh_node.rotation, " scale=", mesh_node.scale, " aabb=", bounds, " surfaces=", mesh_node.mesh.get_surface_count() if mesh_node.mesh != null else -1)
 		else:
 			print("GLB_NODE ", str(node.get_path()), " ", node.get_class(), " pos=", node.position if node is Node3D else Vector3.ZERO, " scale=", node.scale if node is Node3D else Vector3.ONE)
 		for child in node.get_children():
@@ -511,17 +511,23 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var window_wall := windowed_walls[0] as Node3D
+	print("VALIDATOR_WINDOW_ROOT ", window_wall.get_class(), " child_count=", window_wall.get_child_count())
 	var window_meshes: Array[Node] = window_wall.find_children("*", "MeshInstance3D", true, false)
 	if window_wall is MeshInstance3D:
 		window_meshes.append(window_wall)
+	print("VALIDATOR_WINDOW_MESH_COUNT ", window_meshes.size(), " names=", window_meshes.map(func(n): return str(n.name)))
 	if window_meshes.is_empty():
+		print("VALIDATOR_FAIL window-mesh-empty")
 		push_error("Imported window wall has no mesh for material consistency validation.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
 	var window_mesh_instance := window_meshes[0] as MeshInstance3D
+	print("VALIDATOR_WINDOW_SURFACE_COUNT ", window_mesh_instance.mesh.get_surface_count() if window_mesh_instance.mesh != null else -1)
 	var window_surface_material := window_mesh_instance.get_surface_override_material(0) as StandardMaterial3D
+	print("VALIDATOR_WINDOW_MATERIAL null=", window_surface_material == null, " albedo=", window_surface_material.albedo_texture != null if window_surface_material != null else false, " triplanar=", window_surface_material.uv1_triplanar if window_surface_material != null else false, " normal_tex=", window_surface_material.normal_texture != null if window_surface_material != null else false, " normal_enabled=", window_surface_material.normal_enabled if window_surface_material != null else false, " roughness=", window_surface_material.roughness if window_surface_material != null else -1.0)
 	if window_surface_material == null or window_surface_material.albedo_texture == null or not window_surface_material.uv1_triplanar or window_surface_material.normal_texture != null or window_surface_material.normal_enabled or window_surface_material.roughness < 0.95:
+		print("VALIDATOR_FAIL window-material")
 		push_error("The window wall must restore the low-frequency plaster albedo while keeping its normal map disabled.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
