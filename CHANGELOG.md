@@ -345,3 +345,10 @@
 - Added stamina use/recovery, actual crouch camera/collider adjustment, and effects for several challenge modifiers.
 - Added graphics-quality-dependent light budgets for lower-end GPUs.
 - Added project summary and documented what is still not implemented.
+
+
+## 0.1.42 — 2026-12-09
+- Keep the small crosshair dot visible at all times.
+- Make wardrobe exit interaction reliable while inside the cabinet.
+- Stabilize dropped props by disabling rigid-body rotation and increasing damping.
+- Remove sink/toilet water visuals and water audio.
