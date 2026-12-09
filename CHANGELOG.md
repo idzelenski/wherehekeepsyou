@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.43 — Door readability, wardrobe exit and dropped-item stability
+- Preserved the supplied prison door's original rust albedo texture while removing its fully metallic/normal-map response, which made it render almost black in the dim GL Compatibility scene.
+- Widened the three wall-side hinge mounting plates so each reaches both the outside jamb and the imported door leaf; the right-hinge pivot and keyhole placement are unchanged.
+- The wardrobe can now always be opened from inside, even during the one-second cooldown created by the previous hide/close action; normal anti-spam cooldowns remain active outside.
+- Dropped rigid bodies no longer bounce or rotate; after eight stable contact frames on a surface, they freeze in place. Items inside drawers continue to use their separate tray-storage routine.
+- Added regression checks for the door's retained albedo/matte material, permanent crosshair dot, immediate wardrobe exit, and a real dropped item settling on the floor.
+- Sink/toilet water meshes and audio remain disabled; the existing regression checks confirm the controls do not spawn either.
+- Verification note: CI is pending for this revision; no visual playthrough is claimed.
+
 ## 0.1.42 — Drawer physics, interaction control and Stalker pursuit
 - Removed coplanar intersections at the cell's ceiling/wall seam and above the door by trimming plaster panel geometry and aligning the lintel.
 - Replaced each drawer's full solid collision block with an open tray made from a bottom and four thin walls. Added a tray storage sensor that waits for dropped items to settle, then freezes and attaches them to the drawer so opening/closing cannot jitter or eject them behind the cabinet.

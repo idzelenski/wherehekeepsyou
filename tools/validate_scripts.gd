@@ -237,6 +237,12 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	var door_material := door_mesh.get_surface_override_material(0) as StandardMaterial3D
+	if door_material == null or door_material.albedo_texture == null or door_material.metallic > 0.20 or door_material.metallic_texture != null or door_material.normal_enabled:
+		push_error("The prison door must retain its rust albedo but use readable matte lighting values.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 	var door_bounds: AABB = door_mesh.global_transform * door_mesh.get_aabb()
 	if door_bounds.position.y < -0.01 or door_bounds.end.y > 2.60:
 		push_error("Imported steel door extends beyond the 2.60 m wall opening.")
@@ -902,6 +908,25 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	impact_probe.queue_free()
+
+	# A real Q-style drop must stop moving and remain still after touching the floor.
+	game_instance.call("spawn_dropped_item", "fuse", "Проверка физики", Vector3(0.0, 0.0, 0.0), Vector3(0.0, 1.35, 0.42))
+	var settled_test_body := game_instance.get_node_or_null("DroppedItemPhysics") as RigidBody3D
+	if settled_test_body == null or not settled_test_body.lock_rotation:
+		push_error("Dropped props must use a stable, rotation-locked rigid body.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	for settle_frame in range(240):
+		if settled_test_body.freeze:
+			break
+		await physics_frame
+	if not settled_test_body.freeze or settled_test_body.linear_velocity.length() > 0.01:
+		push_error("A dropped item kept moving after it had settled on the floor.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	settled_test_body.queue_free()
 	live_player.set("spectator_mode", true)
 
 	# Open the wardrobe, then line the test character up directly with the actual door opening.
@@ -1074,7 +1099,8 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var position_before_exit: Vector3 = live_player.global_position
-	await create_timer(1.05).timeout
+	# Simulate a still-active cooldown: the player must be able to exit immediately.
+	wardrobe_interaction.set("action_cooldown_until_msec", Time.get_ticks_msec() + 5000)
 	wardrobe_interaction.call("interact", live_player)
 	if bool(live_player.get("is_hidden")):
 		push_error("Aimed E on wardrobe door did not release hiding mode.")
@@ -1128,6 +1154,12 @@ func _run_scene_collision_tests() -> void:
 	game_instance.call("_process", 0.0)
 	var progress_ring := game_instance.get("lockpick_ring") as Control
 	var ring_progress := float(progress_ring.get("progress")) if progress_ring != null else -1.0
+	var persistent_crosshair := game_instance.get("crosshair_dot") as Control
+	if persistent_crosshair == null or not persistent_crosshair.visible:
+		push_error("The small centre aiming dot must remain visible at all times.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 	if progress_ring == null or not progress_ring.visible or absf(ring_progress - 0.5) > 0.01:
 		push_error("Lockpick circular progress ring did not reflect the held-button progress.")
 		await _cleanup_collision_test(null, game_instance)

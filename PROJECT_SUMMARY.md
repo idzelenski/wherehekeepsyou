@@ -1,12 +1,19 @@
 # PROJECT SUMMARY — Where He Keeps You
 
-## Current release — v0.1.42 (2026-12-08)
+## Current release — v0.1.43 (2026-12-09)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
 The complete project source tree and assets are synchronized to GitHub main; the latest code and gameplay fixes are 0.1.42.
 Repository: https://github.com/idzelenski/wherehekeepsyou
 Branch main is the authoritative current project, not just a patch or ZIP pointer.
 ## GitHub source synchronization — COMPLETE
+
+### Release 0.1.43
+- The prison door keeps its original rust albedo texture but uses matte, non-metallic shading with the normal map disabled so it remains visible under the room's low ambient light.
+- The three wall-side hinge plates are widened to bridge the jamb and imported leaf without changing the right-side pivot.
+- Pressing E from inside the wardrobe bypasses any still-active prior cooldown; the ordinary one-second cooldown remains active for exterior open/close actions.
+- Thrown items have locked rotation and zero bounce; they freeze after eight stable contact frames on a surface. Drawer-tray items retain the separate storage/freeze flow.
+- Regression checks now cover the door material, permanent crosshair, immediate wardrobe exit and actual dropped-item settling.
 
 ### Release 0.1.41
 - Restored plaster albedo detail on broad walls using low-frequency triplanar projection and no normal map; flashlight shadow rendering is disabled to eliminate distant shadow shimmer while preserving direct 3D lighting.
@@ -125,9 +132,13 @@ The active level remains **one prison cell only**. All nine user source archives
 - At the end of each development update, update CHANGELOG.md and this file.
 
 
-## Update 0.1.42 — 2026-12-09
+## Update 0.1.43 — 2026-12-09
 - Persistent 5 px crosshair dot, including hidden/wardrobe state.
 - Hidden wardrobe interaction now resolves directly to the active wardrobe, avoiding unreliable close-range ray hits from inside.
 - Dropped-item rigid bodies have locked rotation, stronger damping, and gentler initial throw velocity to prevent spinning/jitter after landing.
 - Removed scripted sink/toilet water surfaces, faucet stream, and water audio. Interactable controls remain dry.
-- Black prison-door material and replacement dresser asset remain unresolved pending inspection/replacement of the source model. Flashlight mesh is not yet integrated; its prompt was supplied separately.
+- The prison door's dark PBR response is corrected while preserving its supplied rust texture; a visual in-game check is still required. The replacement dresser shell asset is pending generation from the supplied prompt. The flashlight mesh is not yet integrated; its prompt is supplied separately.
+
+- Immediate wardrobe exit is no longer blocked by the previous interaction cooldown.
+- Door material retains its rusty base-color texture but no longer uses full metallic/normal-map lighting that can render nearly black.
+- Dropped props freeze after coming to rest on the floor; regression tests now exercise a real dropped prop.

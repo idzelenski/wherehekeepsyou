@@ -83,11 +83,14 @@ func interact(player) -> void:
 		return
 	if kind == "door" or kind == "drawer" or kind == "wardrobe":
 		var now := Time.get_ticks_msec()
-		if now < action_cooldown_until_msec:
+		# The hidden player must always be able to open the wardrobe from inside,
+		# even when the previous close/hide action started its cooldown moments ago.
+		var is_wardrobe_exit := kind == "wardrobe" and player != null and bool(player.get("is_hidden"))
+		if now < action_cooldown_until_msec and not is_wardrobe_exit:
 			if player != null and player.has_method("show_hint"):
 				player.show_hint("Подожди секунду перед следующим движением.")
 			return
-		# Each door, drawer and wardrobe owns an independent one-second timer.
+		# Keep the cooldown for ordinary door/drawer/wardrobe movement, but never block an exit.
 		action_cooldown_until_msec = now + 1000
 	match kind:
 		"item":

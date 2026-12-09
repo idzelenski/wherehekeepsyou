@@ -249,7 +249,7 @@ func _create_cell_hinge_wall_mounts() -> void:
 		var plate := MeshInstance3D.new()
 		plate.name = "CellWallHingeMount%d" % (index + 1)
 		var plate_mesh := BoxMesh.new()
-		plate_mesh.size = Vector3(0.12, 0.245, 0.02)
+		plate_mesh.size = Vector3(0.24, 0.245, 0.02)
 		plate.mesh = plate_mesh
 		plate.position = Vector3(0.66, hinge_heights[index], -4.495)
 		plate.material_override = plate_material
@@ -316,6 +316,7 @@ func _create_cell_lockpick_door() -> void:
 		imported_door.scale = Vector3(-2.55, 2.40, 2.55)
 		imported_door.position = Vector3(-door_width * 0.5, 0.0, 0.0)
 		_apply_double_sided_surfaces(imported_door)
+		_apply_prison_door_materials(imported_door)
 		body.add_child(imported_door)
 	else:
 		push_error("The prison door model could not be loaded: " + MODEL_CELL_DOOR)
@@ -1003,6 +1004,30 @@ func _apply_double_sided_surfaces(model: Node3D) -> void:
 				two_sided.cull_mode = BaseMaterial3D.CULL_DISABLED
 				mesh_instance.set_surface_override_material(surface_index, two_sided)
 
+func _apply_prison_door_materials(model: Node3D) -> void:
+	# Keep the original rust albedo, but remove the fully metallic/normal-map response
+	# that turns the supplied door almost black in the dim GL Compatibility scene.
+	var meshes: Array[Node] = model.find_children("*", "MeshInstance3D", true, false)
+	if model is MeshInstance3D:
+		meshes.append(model)
+	for mesh_node in meshes:
+		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		for surface_index in range(mesh_instance.mesh.get_surface_count()):
+			var source_material := mesh_instance.get_active_material(surface_index)
+			if not (source_material is StandardMaterial3D):
+				continue
+			var readable_material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+			readable_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+			readable_material.metallic = 0.18
+			readable_material.metallic_texture = null
+			readable_material.roughness = 0.86
+			readable_material.roughness_texture = null
+			readable_material.normal_enabled = false
+			readable_material.normal_texture = null
+			mesh_instance.set_surface_override_material(surface_index, readable_material)
+
 func _add_visual_model(parent: Node3D, model_path: String, position: Vector3, model_scale: float, model_center: Vector3, rotation_y: float = 0.0) -> Node3D:
 	var packed_scene := load(model_path) as PackedScene
 	if packed_scene == null:
@@ -1278,8 +1303,8 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	if stalker != null and is_instance_valid(stalker):
 		body.add_collision_exception_with(stalker)
 	var physics_material := PhysicsMaterial.new()
-	physics_material.friction = 0.92
-	physics_material.bounce = 0.015
+	physics_material.friction = 1.0
+	physics_material.bounce = 0.0
 	body.physics_material_override = physics_material
 	add_child(body)
 
@@ -1317,12 +1342,36 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	body.angular_velocity = Vector3.ZERO
 	area.monitoring = true
 	area.collision_layer = 2
+	call_deferred("_settle_dropped_item_on_ground", body)
 
 func _on_dropped_item_impact(_surface: Node, dropped_body: RigidBody3D) -> void:
 	if not is_instance_valid(dropped_body) or bool(dropped_body.get_meta("impact_noise_emitted", false)):
 		return
 	dropped_body.set_meta("impact_noise_emitted", true)
 	emit_world_noise(dropped_body.global_position, 8.0)
+
+func _settle_dropped_item_on_ground(body: RigidBody3D) -> void:
+	# Once a thrown prop has truly come to rest on a surface, freeze it in place.
+	# Drawer storage has its own settle/reparent routine and always takes priority.
+	var stable_frames := 0
+	for frame_index in range(240):
+		if not is_instance_valid(body):
+			return
+		if bool(body.get_meta("stored_in_drawer", false)):
+			return
+		if body.get_contact_count() > 0 and body.linear_velocity.length() < 0.075:
+			stable_frames += 1
+		else:
+			stable_frames = 0
+		if stable_frames >= 8:
+			body.linear_velocity = Vector3.ZERO
+			body.angular_velocity = Vector3.ZERO
+			body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+			body.freeze = true
+			body.sleeping = true
+			body.set_meta("settled_on_surface", true)
+			return
+		await get_tree().physics_frame
 
 func _resolve_item_surface_position(requested_position: Vector3, item_height: float) -> Vector3:
 	var world := get_world_3d()
