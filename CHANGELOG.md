@@ -1,3 +1,11 @@
+# 0.1.46 — Regression fixes under verification (2026-12-09)
+- Changed dropped-item validation to measure real position drift after the rigid body freezes, avoiding false failures from cached velocity values. Run #367 reported 0.0 m drift across 12 physics frames.
+- Added a targeted wardrobe-door aim fallback for a player physically inside the open cabinet, where the camera ray can begin too close to the rotating door Area3D.
+- Current source commit: 0eba1aace2e5a37797a2e48bf6896c7be14d59ad.
+- Validation run #369 (48368111228) is in progress. This work version is not marked released until script/layout/collision validation, main-menu startup, game startup and project packaging all succeed.
+
+---
+
 # Changelog
 
 # Model integration update — 2026-12-09
