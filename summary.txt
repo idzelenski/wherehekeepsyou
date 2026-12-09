@@ -1,5 +1,5 @@
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
-Current release: 0.1.43
+Current release: 0.1.44
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
@@ -8,6 +8,10 @@ Authoritative source: GitHub main (complete project tree and assets).
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip
 Base archive for release 0.1.35: Where-He-Keeps-You-Godot-0.1.35 (1).zip
 Base archive SHA-256 (0.1.35 only): 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc
+
+Release 0.1.44 changes:
+- Fixed runtime editing of the imported Stalker Attack clip: the code now resolves the owning AnimationLibrary and replaces only the cleaned animation resource through AnimationLibrary.remove_animation/add_animation. Head and Chest tracks are removed while the remaining attack motion is retained.
+- CI run #350 revealed that remove_animation/add_animation belong to AnimationLibrary, not AnimationPlayer; corrected and committed as 674b0af6e6162cb09ec2b25285f462d8322e0cd0.
 
 Release 0.1.43 changes:
 - Drawer reach targets are now 12 cm tall and remain centred on the face; the broad target no longer masks items inside the tray while side interaction stays available.
@@ -127,3 +131,11 @@ Unreleased menu update (2026-12-09):
 - Validation run #349 passed resource import and all GDScript parsing, but then found the imported antagonist Attack animation still had Head/Chest tracks. Updated scripts/stalker.gd to duplicate the Attack clip and remove those tracks at runtime while retaining the remaining animation tracks.
 - Godot validation run #350 was queued for commit ebb9b0f6f1467087a519e3b3821037b6fa5094a2. Results pending.
 - The new Dropbox wall, door and flashlight archives remain listed and readable in Dropbox but are not yet imported into the repository or connected to the active scene. The importer currently requires the missing Actions secret DROPBOX_FOLDER_URL.
+
+
+2026-12-09 — Attack animation validation follow-up (0.1.44):
+- Latest source commit: 674b0af6e6162cb09ec2b25285f462d8322e0cd0.
+- Corrected Attack clip replacement to use AnimationLibrary methods; full stalker.gd was restored from the immediately preceding valid commit before applying the focused function fix.
+- Godot validation run #351 (run ID 48358897667) is testing this commit. Do not mark the validation as passed until its completed result and logs are checked.
+- The separate accidental test run #... used a temporary one-line file replacement, was superseded immediately by the full restored source in commit 674b0af6; its outcome is not evidence about the current main branch.
+- The Dropbox archives starter_room_walls.zip, player_prison_door.zip and flashlight.zip are present in Dropbox, but their binary contents have not been transferred to GitHub. The import workflow still requires a secure transfer mechanism; no imported-model claim is made.
