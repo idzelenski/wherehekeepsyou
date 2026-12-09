@@ -443,7 +443,7 @@ func _physics_process(delta: float) -> void:
 		if to_wardrobe.length() < 1.85:
 			# Open the real wardrobe leaf before capture, including when the player
 			# closes it on the same frame the Stalker reaches the cabinet.
-			if not bool(hiding_spot.get("wardrobe_open")) and hiding_spot.has_method("open_wardrobe_for_stalker"):
+			if not hiding_spot.get("wardrobe_open") and hiding_spot.has_method("open_wardrobe_for_stalker"):
 				hiding_spot.open_wardrobe_for_stalker()
 			if to_wardrobe.length() < 1.25:
 				await get_tree().create_timer(0.28).timeout
