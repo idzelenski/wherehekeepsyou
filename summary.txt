@@ -173,3 +173,9 @@ Each archive contained one GLB. The temporary Dropbox import workflow deleted it
 - scripts/player_controller.gd now resolves the real wardrobe door target when the player is physically inside the open wardrobe and aims toward that door, covering the case where the camera ray starts too close to the moving door Area3D.
 - Current workflow run #369 (48368111228) validates commit 0eba1aace2e5a37797a2e48bf6896c7be14d59ad. Its import step was still running at the last poll. Do not claim full validation, menu/game startup, or a fresh ZIP artifact until all workflow steps complete successfully.
 - No visual playthrough has been completed. Keep all earlier regression results and unverified visual assumptions clearly distinguished.
+
+
+2026-12-09 — wardrobe interaction regression update:
+- Latest source commit: 4380c589d47f0ed166042dcf4f1e80a123b6c957.
+- If the player has physically entered the bounds of the open wardrobe and is not yet hidden, get_aimed_interactable() now returns only that same wardrobe's actual door interaction. This prevents a ray starting too close to the moving door from losing the exit/close action; outside the cabinet, normal ray-based targeting is unchanged.
+- Workflow run #370 (48369083220) is checking this commit. Do not mark the change verified or package a release until the remaining regression, menu startup, game startup and artifact upload all pass.
