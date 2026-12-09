@@ -113,3 +113,11 @@ Unreleased menu update (2026-12-09):
 - Added a subtle animated dark background shader (grain, vignette and very restrained light pulse), restrained gray-green typography, small accent rule and minimal flat buttons. No antagonist imagery or story reveal.
 - Retained single-player launch, difficulty selection, all eight modifiers, quality, resolution, fullscreen and VSync controls. Settings remain in the existing GameState flow; no save-system redesign was made.
 - GitHub Actions Godot validation run #348 is in progress. Do not claim menu test or visual playthrough success until confirmed.
+
+
+2026-12-09 — menu and validation follow-up:
+- Main menu redesign committed in scripts/main_menu.gd: two-page landing/settings UI, restrained animated dark shader background, gray-green palette, no antagonist reveal. Existing GameState options and single-player launch path are retained.
+- Godot validation run #348 imported all project resources and loaded all GDScript files successfully, but failed a regression assertion: plaster wall and door-lintel visuals ended below the required ceiling seam height. The menu-start and game-start steps were skipped as a result.
+- Corrected wall panel height/position and door lintel height in scripts/game.gd (commit 957847fbe6a7e7bf7636951a0d55a90baaa20358). Validation run #349 is in progress; no pass is claimed yet.
+- Dropbox contains starter_room_walls.zip (14,099,116 bytes), player_prison_door.zip (13,952,684 bytes), and flashlight.zip (10,277,921 bytes). They have NOT been imported into GitHub or integrated into scenes.
+- Dropbox import workflow run #4 failed because repository Actions secret DROPBOX_FOLDER_URL is missing. Available GitHub tools do not expose repository-secret mutation or workflow-dispatch APIs; Dropbox connector exposes temporary download URLs, not binary file bytes. Do not claim model import until binaries are transferred and committed.
