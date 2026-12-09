@@ -99,3 +99,9 @@ Safety: no credentials, passwords, private user data, or secrets belong in this 
 - Выброшенные предметы: отключено вращение физического тела, увеличено демпфирование и снижена начальная скорость броска, чтобы убрать длительное дрожание и вращение на полу.
 - Туалет и раковина: убраны созданные игрой поверхности/струи воды и соответствующие звуки; интерактивные точки оставлены.
 - Дверь с чёрной текстурой и новая модель комода требуют отдельной проверки/замены импортированных моделей; фонарик пока задаётся светом Godot, отдельная 3D-модель ещё не подключена.
+
+
+Dropbox model import workflow (2026-12-09):
+- Added `.github/workflows/import-dropbox-models.yml`. Run manually from GitHub Actions and provide the Dropbox shared-folder URL; it downloads the three model ZIPs, validates/extracts them into `assets/imported_models/{starter_room_walls,player_prison_door,flashlight}/`, then commits the extracted assets to `main`.
+- Import workflow is committed but has not yet been run. No new wall, door, or flashlight model assets have been imported; existing game scripts/scenes remain unchanged.
+- Security note: the existing shared-folder link currently reports public audience with edit access. Do not copy it into repository files or logs; it is supplied only as a manual workflow input.
