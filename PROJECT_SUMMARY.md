@@ -3,7 +3,7 @@
 ## Current verified release — v0.1.46 (2026-12-09)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
-The complete project source tree and assets are synchronized to GitHub main. The imported prison door and flashlight are connected to the active scene; the combined walls model remains imported but unattached because its door aperture does not align with the active room. Godot 4.7.2 CI run #372 passed resource import, regression validation, main-menu startup, game-scene startup and complete project packaging/upload.
+The complete project source tree and assets are synchronized to GitHub main. The imported prison door and flashlight are connected to the active scene; the combined walls model remains imported but unattached because its door aperture does not align with the active room. Godot 4.7.2 CI run #373 passed resource import, regression validation, main-menu startup, game-scene startup and complete project packaging/upload. The final ZIP checksum and archive integrity were independently verified.
 Repository: https://github.com/idzelenski/wherehekeepsyou
 Branch main is the authoritative current project, not just a patch or ZIP pointer.
 ## GitHub source synchronization — COMPLETE
@@ -13,7 +13,7 @@ The following three Dropbox ZIPs were successfully downloaded, verified, extract
 - `assets/imported_models/starter_room_walls/starter_room_walls.glb` — 14,835,336 bytes.
 - `assets/imported_models/player_prison_door/player_prison_door.glb` — 14,528,732 bytes.
 - `assets/imported_models/flashlight/flashlight.glb` — 10,836,880 bytes.
-Each source ZIP yielded exactly one GLB. The temporary import workflow deleted itself after the asset commit. These assets are present in the repository but are not yet integrated into active scene geometry or the first-person camera.
+Each source ZIP yielded exactly one GLB. The temporary import workflow deleted itself after the asset commit. The prison-door model is integrated into the active scene and the flashlight model is attached to the first-person camera; starter_room_walls.glb remains imported but unattached because its aperture does not align with the existing entrance.
 
 ## Release 0.1.44
 - Fixed the imported Stalker's Attack clip cleanup. The runtime now resolves the clip's owning AnimationLibrary and replaces the copied animation through the library's remove/add API, removing only Head/Chest tracks while keeping the rest of the attack.
@@ -203,3 +203,13 @@ Earlier workflow statuses in this document are historical; this section is the c
 - The imported player prison-door GLB and first-person flashlight GLB are connected to the active game. The combined starter-room walls GLB is included but intentionally not attached because its doorway aperture does not align with the current room entrance.
 - Artifact from run #372: ID 16316842109, size 261,911,614 bytes. Its Actions name was still 0.1.43; the workflow was corrected to name the next verified package 0.1.46.
 - CI verified headless startup only. No visual playthrough or performance test on the user's PC is claimed.
+
+
+## Final package verification — 0.1.46 — 2026-12-09
+- Gameplay source commit validated: de8c467ebedbdcc0e03c30894741bf0a1845a6f8.
+- Final package-metadata commit: e5a4bd43061a4cbf406512b0ba478f15e722f79a.
+- GitHub Actions run #373 (48371984668) completed successfully: resource import, GDScript/layout/collision regression suite, main menu startup, game scene startup, packaging and artifact upload passed.
+- Final artifact: `Where-He-Keeps-You-Godot-0.1.46.zip`; artifact ID 16316683674; size 261,913,510 bytes.
+- SHA-256: `316b271c708d5d4745a835cbe99a2acd63efef85ba9825b348316d5aaad5bbee`. The downloaded ZIP matched this digest and passed the archive integrity test.
+- The archive contains the three imported GLBs. The prison door and flashlight are in the active scene; the starter-room walls remain unattached pending a geometric fit to the existing entrance.
+- Headless CI only; no manual visual playthrough or device-specific performance test is claimed.
