@@ -1,9 +1,9 @@
 # PROJECT SUMMARY — Where He Keeps You
 
-## Current release — v0.1.44 (2026-12-09)
+## Latest recorded release — v0.1.45; current work — v0.1.46 verification (2026-12-09)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
-The complete project source tree and assets are synchronized to GitHub main; the latest code and gameplay fixes are 0.1.44. Three additional GLB assets have been imported from Dropbox; active-scene integration is pending geometry and node-hierarchy inspection.
+The complete project source tree and assets are synchronized to GitHub main. The imported prison door and flashlight are connected to the active scene; the combined walls model remains unattached because its door aperture does not align with the active room. Work version 0.1.46 is undergoing regression verification.
 Repository: https://github.com/idzelenski/wherehekeepsyou
 Branch main is the authoritative current project, not just a patch or ZIP pointer.
 ## GitHub source synchronization — COMPLETE
@@ -184,3 +184,13 @@ The active level remains **one prison cell only**. All nine user source archives
 ## Dropped-item freeze follow-up — 2026-12-09
 - Validation showed that RigidBody3D could retain its cached non-zero linear velocity when velocity was reset before setting freeze=true. Both settling paths now set kinematic freeze first, then clear linear and angular velocity, then set sleeping=true.
 - Source commit: 6e5708111a2b1f4b6aad737cc684b1d83f831672. Validation run 48366096311 is currently testing this exact source commit.
+
+
+## Current regression verification — 0.1.46 (2026-12-09)
+- Latest source commit: 0eba1aace2e5a37797a2e48bf6896c7be14d59ad.
+- The dropped-item regression now measures real frozen-position drift. Run #367 confirmed a 0.0 m drift over 12 physics frames; resource import and GDScript parsing also passed.
+- Added a targeted fallback for aiming at the active wardrobe door while physically inside the open cabinet. It only returns the same cabinet's target when the player is within its interior bounds and the view direction points toward the actual door.
+- Workflow run #369 (48368111228) is checking this exact commit. Full validation, main-menu startup, game startup and artifact upload are not yet confirmed.
+- No visual playthrough has been completed. The walls GLB remains imported but is not attached until its doorway opening is fitted to the active room.
+
+Earlier workflow statuses in this document are historical; this section is the current source of truth.
