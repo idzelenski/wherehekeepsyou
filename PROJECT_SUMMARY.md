@@ -3,12 +3,19 @@
 ## Current release — v0.1.44 (2026-12-09)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
-The complete project source tree and assets are synchronized to GitHub main; the latest code and gameplay fixes are 0.1.44. The three new model ZIPs listed in Dropbox are still pending binary transfer; they are not yet integrated in the active scene.
+The complete project source tree and assets are synchronized to GitHub main; the latest code and gameplay fixes are 0.1.44. Three additional GLB assets have been imported from Dropbox; active-scene integration is pending geometry and node-hierarchy inspection.
 Repository: https://github.com/idzelenski/wherehekeepsyou
 Branch main is the authoritative current project, not just a patch or ZIP pointer.
 ## GitHub source synchronization — COMPLETE
 
-### Release 0.1.44
+### Imported model assets — 2026-12-09
+The following three Dropbox ZIPs were successfully downloaded, verified, extracted and committed to main in `ac8cd58323f000029fe8f4b62c4b144766529e6c`:
+- `assets/imported_models/starter_room_walls/starter_room_walls.glb` — 14,835,336 bytes.
+- `assets/imported_models/player_prison_door/player_prison_door.glb` — 14,528,732 bytes.
+- `assets/imported_models/flashlight/flashlight.glb` — 10,836,880 bytes.
+Each source ZIP yielded exactly one GLB. The temporary import workflow deleted itself after the asset commit. These assets are present in the repository but are not yet integrated into active scene geometry or the first-person camera.
+
+## Release 0.1.44
 - Fixed the imported Stalker's Attack clip cleanup. The runtime now resolves the clip's owning AnimationLibrary and replaces the copied animation through the library's remove/add API, removing only Head/Chest tracks while keeping the rest of the attack.
 - Restored the complete stalker.gd file from the previous valid commit after an invalid test write, then committed the focused correction as 674b0af6e6162cb09ec2b25285f462d8322e0cd0.
 - Godot validation run #351 (48358897667) is testing this exact commit. No pass is claimed until the completed job result is inspected.
