@@ -282,8 +282,17 @@ func _try_interact() -> void:
 		target.interact(self)
 
 func get_aimed_interactable() -> Object:
-	# While hidden, always retain the exact wardrobe interaction. The door Area3D can
-	# temporarily miss the ray from inside because the player camera is very close to it.
+	# Inside an open wardrobe, keep its real interaction target available even before
+	# the player has completed the hide action. The camera can sit behind the door
+	# plane, so the narrow doorway Area3D may not be intersected by the forward ray.
+	if is_instance_valid(wardrobe_entry_clearance_spot) and str(wardrobe_entry_clearance_spot.get("kind")) == "wardrobe":
+		var entry_wardrobe_body := wardrobe_entry_clearance_spot.get("wardrobe_body") as Node3D
+		if is_instance_valid(entry_wardrobe_body) and bool(wardrobe_entry_clearance_spot.get("wardrobe_open")):
+			var entry_local_position: Vector3 = entry_wardrobe_body.to_local(global_position)
+			var physically_inside_wardrobe := entry_local_position.z >= -0.18 and entry_local_position.z <= 0.29 and absf(entry_local_position.x) <= 0.39
+			if physically_inside_wardrobe:
+				return wardrobe_entry_clearance_spot
+	# While hidden, always retain the exact wardrobe interaction for the exit action.
 	if is_hidden and is_instance_valid(hidden_from) and str(hidden_from.get("kind")) == "wardrobe":
 		return hidden_from
 	var ray_from: Vector3 = interaction_ray.global_position
