@@ -1,5 +1,5 @@
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
-Latest recorded release: 0.1.45; current work: 0.1.46 (verification in progress)
+Current verified release: 0.1.46
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
@@ -179,3 +179,13 @@ Each archive contained one GLB. The temporary Dropbox import workflow deleted it
 - Latest source commit: 4380c589d47f0ed166042dcf4f1e80a123b6c957.
 - If the player has physically entered the bounds of the open wardrobe and is not yet hidden, get_aimed_interactable() now returns only that same wardrobe's actual door interaction. This prevents a ray starting too close to the moving door from losing the exit/close action; outside the cabinet, normal ray-based targeting is unchanged.
 - Workflow run #370 (48369083220) is checking this commit. Do not mark the change verified or package a release until the remaining regression, menu startup, game startup and artifact upload all pass.
+
+
+2026-12-09 — verified release 0.1.46:
+- Source/gameplay commit validated: de8c467ebedbdcc0e03c30894741bf0a1845a6f8.
+- GitHub Actions run #372 (48370407629) completed successfully on main. Resource import, GDScript/layout/collision regression suite, main menu startup, game scene startup, project packaging and artifact upload all passed.
+- Regression evidence: thrown item frozen-position drift was 0.0 m across 12 physics frames; wardrobe target resolved to the exact active WardrobeDoorInteraction while player was physically inside and wardrobe_open=true.
+- Imported player prison-door GLB and flashlight GLB are integrated into the active scene. The starter-room walls GLB remains in the project assets but is not placed in the live room because its door aperture does not align with the existing entrance.
+- CI artifact from run #372: ID 16316842109, 261,911,614 bytes, SHA-256 0a043764dacd939aa6e8745dec58513f63e6c91ac5597e0db622bbb98038e3d4. Artifact was available for seven days from 2026-12-09 18:13 UTC.
+- CI artifact naming was corrected from stale 0.1.43 to 0.1.46 in the workflow; the cleanup commit triggers a fresh validation/package run so the final download artifact is labelled consistently.
+- Headless CI verified scene startup; no manual visual playthrough or device-specific performance test is claimed.

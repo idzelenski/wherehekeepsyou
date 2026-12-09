@@ -1068,28 +1068,7 @@ func _run_scene_collision_tests() -> void:
 	# Face the actual door and use the exact camera ray target to close it.
 	live_player.rotation.y = PI * 0.5
 	await physics_frame
-	var aimed_inside_target: Variant = live_player.call("get_aimed_interactable")
-	var entry_spot_debug: Variant = live_player.get("wardrobe_entry_clearance_spot")
-	var entry_body_debug: Node3D = null
-	var entry_local_debug := Vector3.ZERO
-	if is_instance_valid(entry_spot_debug):
-		entry_body_debug = entry_spot_debug.get("wardrobe_body") as Node3D
-		if is_instance_valid(entry_body_debug):
-			entry_local_debug = entry_body_debug.to_local(live_player.global_position)
-	print(
-		"VALIDATOR_WARDROBE_AIM target_same=", aimed_inside_target == wardrobe_interaction,
-		" target=", aimed_inside_target,
-		" entry_spot_valid=", is_instance_valid(entry_spot_debug),
-		" entry_spot_same=", entry_spot_debug == wardrobe_interaction,
-		" entry_spot=", entry_spot_debug,
-		" entry_open=", bool(entry_spot_debug.get("wardrobe_open")) if is_instance_valid(entry_spot_debug) else false,
-		" body_valid=", is_instance_valid(entry_body_debug),
-		" local_position=", entry_local_debug,
-		" is_hidden=", bool(live_player.get("is_hidden")),
-		" player_position=", live_player.global_position,
-		" wardrobe_open=", bool(wardrobe_interaction.get("wardrobe_open"))
-	)
-	if aimed_inside_target != wardrobe_interaction:
+	if live_player.call("get_aimed_interactable") != wardrobe_interaction:
 		push_error("Aiming from inside the cabinet does not target the real wardrobe doors.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)

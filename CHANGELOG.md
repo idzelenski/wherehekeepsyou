@@ -1,8 +1,12 @@
-# 0.1.46 — Regression fixes under verification (2026-12-09)
-- Changed dropped-item validation to measure real position drift after the rigid body freezes, avoiding false failures from cached velocity values. Run #367 reported 0.0 m drift across 12 physics frames.
-- Added a targeted wardrobe-door aim fallback for a player physically inside the open cabinet, where the camera ray can begin too close to the rotating door Area3D.
-- Current source commit: 0eba1aace2e5a37797a2e48bf6896c7be14d59ad.
-- Validation run #369 (48368111228) is in progress. This work version is not marked released until script/layout/collision validation, main-menu startup, game startup and project packaging all succeed.
+# 0.1.46 — Verified release (2026-12-09)
+- Corrected dropped-item settle ordering and verified the body remains motionless after freezing (0.0 m drift over 12 physics frames).
+- Fixed wardrobe interaction from inside an open cabinet. The player now resolves the real door interaction from the active wardrobe group and physical cabinet bounds, rather than relying on a temporary reference that can be cleared during movement.
+- Integrated the user-supplied prison-door GLB and first-person flashlight GLB. The supplied room-walls GLB remains imported but unattached because its doorway aperture is offset from the current entrance.
+- GitHub Actions run #372 (48370407629) passed resource import, GDScript/layout/collision validation, main-menu startup, game-scene startup, packaging and artifact upload.
+- Run #372 artifact ID: 16316842109 (261,911,614 bytes). The workflow's artifact label was corrected from 0.1.43 to 0.1.46 for the next build.
+- Headless scene startup is verified; a visual playthrough and PC performance test are not claimed.
+
+---
 
 ---
 

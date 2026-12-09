@@ -1,9 +1,9 @@
 # PROJECT SUMMARY — Where He Keeps You
 
-## Latest recorded release — v0.1.45; current work — v0.1.46 verification (2026-12-09)
+## Current verified release — v0.1.46 (2026-12-09)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
-The complete project source tree and assets are synchronized to GitHub main. The imported prison door and flashlight are connected to the active scene; the combined walls model remains unattached because its door aperture does not align with the active room. Work version 0.1.46 is undergoing regression verification.
+The complete project source tree and assets are synchronized to GitHub main. The imported prison door and flashlight are connected to the active scene; the combined walls model remains imported but unattached because its door aperture does not align with the active room. Godot 4.7.2 CI run #372 passed resource import, regression validation, main-menu startup, game-scene startup and complete project packaging/upload.
 Repository: https://github.com/idzelenski/wherehekeepsyou
 Branch main is the authoritative current project, not just a patch or ZIP pointer.
 ## GitHub source synchronization — COMPLETE
@@ -194,3 +194,12 @@ The active level remains **one prison cell only**. All nine user source archives
 - No visual playthrough has been completed. The walls GLB remains imported but is not attached until its doorway opening is fitted to the active room.
 
 Earlier workflow statuses in this document are historical; this section is the current source of truth.
+
+## Verified release 0.1.46 — 2026-12-09
+- Validated source commit: de8c467ebedbdcc0e03c30894741bf0a1845a6f8.
+- GitHub Actions run #372 (48370407629) completed with success. Resource import, script/layout/collision regressions, main menu startup, game scene startup, packaging and artifact upload passed.
+- Dropped-item regression: after settling, the rigid body remained frozen with 0.0 m position drift during the 12-frame observation window.
+- Wardrobe regression: while physically inside an open cabinet, interaction resolves to that exact cabinet's WardrobeDoorInteraction, even when the temporary wardrobe_entry_clearance_spot reference is null.
+- The imported player prison-door GLB and first-person flashlight GLB are connected to the active game. The combined starter-room walls GLB is included but intentionally not attached because its doorway aperture does not align with the current room entrance.
+- Artifact from run #372: ID 16316842109, size 261,911,614 bytes. Its Actions name was still 0.1.43; the workflow was corrected to name the next verified package 0.1.46.
+- CI verified headless startup only. No visual playthrough or performance test on the user's PC is claimed.
