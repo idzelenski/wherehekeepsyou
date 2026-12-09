@@ -8,12 +8,14 @@ const WALK_SPEED := 3.7
 const SPRINT_SPEED := 5.1
 const CROUCH_SPEED := 2.1
 const MOUSE_SENSITIVITY := 0.0022
+const MODEL_FIRST_PERSON_FLASHLIGHT := "res://assets/imported_models/flashlight/flashlight.glb"
 
 var camera: Camera3D
 var head: Node3D
 var body_collision: CollisionShape3D
 var interaction_ray: RayCast3D
 var flashlight: SpotLight3D
+var flashlight_model: Node3D
 var held_item_anchor: Node3D
 var held_item_visual: Node3D
 var held_item_bob_time := 0.0
@@ -82,6 +84,24 @@ func _build_player_body() -> void:
 	# surfaces, while eliminating crawling shadow noise on distant plaster walls.
 	flashlight.shadow_enabled = false
 	camera.add_child(flashlight)
+
+	var flashlight_scene := load(MODEL_FIRST_PERSON_FLASHLIGHT) as PackedScene
+	if flashlight_scene == null:
+		push_error("Could not load the supplied first-person flashlight model: " + MODEL_FIRST_PERSON_FLASHLIGHT)
+	else:
+		flashlight_model = flashlight_scene.instantiate() as Node3D
+		if flashlight_model == null:
+			push_error("The supplied flashlight scene has no Node3D root.")
+		else:
+			flashlight_model.name = "FlashlightVisual"
+			flashlight_model.scale = Vector3.ONE * 0.28
+			flashlight_model.position = Vector3(0.25, -0.24, -0.46)
+			flashlight_model.rotation.y = 0.0
+			camera.add_child(flashlight_model)
+			for mesh_node in flashlight_model.find_children("*", "MeshInstance3D", true, false):
+				(mesh_node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# Put the beam origin at the forward tip of the visible flashlight model.
+			flashlight.position = Vector3(0.25, -0.197, -0.624)
 
 	interaction_ray = RayCast3D.new()
 	interaction_ray.target_position = Vector3(0, 0, -2.2)
