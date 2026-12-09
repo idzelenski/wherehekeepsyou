@@ -1,5 +1,17 @@
 # Changelog
 
+# Model integration update — 2026-12-09
+
+## 0.1.45 — Imported door and flashlight integration
+- Connected the imported prison-door GLB to the existing door pivot. Its measured bounds match the previous asset, so the current transform, interaction areas and collision dimensions remain unchanged.
+- Added the imported flashlight mesh to the first-person camera as FlashlightVisual. The original 3D spotlight remains the beam source with energy 3.2, range 13.5, angle 42 degrees and shadows disabled.
+- Added regression assertions for all three imported GLBs and the camera-attached flashlight visual.
+- Kept the combined four-wall GLB in the asset library but did not overlay it on the live room: its door aperture does not align with the existing entrance. Integration requires a matching opening/room layout rather than hiding or distorting the mismatch.
+- Removed an unconditional validator exit after the machete mesh-shadow check.
+- Isolated the drawer close-animation regression from the gameplay cooldown without changing gameplay behavior.
+- Godot validation run 48364373571 is testing commit b17c93720fdde0e4c83b9c01f6dc8b88fec50b60; final CI status must be checked before declaring this release verified.
+
+
 ## 0.1.44 — Dropbox model asset transfer
 - Imported and committed three user-supplied GLB model assets to `assets/imported_models/`: starter room walls (14,835,336 bytes), player prison door (14,528,732 bytes) and flashlight (10,836,880 bytes).
 - Verified each archive extracted exactly one GLB and the import workflow committed all three files. The temporary import workflow removed itself after success.
