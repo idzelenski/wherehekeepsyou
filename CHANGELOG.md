@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.44 — Dropbox model asset transfer
+- Imported and committed three user-supplied GLB model assets to `assets/imported_models/`: starter room walls (14,835,336 bytes), player prison door (14,528,732 bytes) and flashlight (10,836,880 bytes).
+- Verified each archive extracted exactly one GLB and the import workflow committed all three files. The temporary import workflow removed itself after success.
+- Asset transfer is complete; active-scene integration is not yet complete and must follow inspection of each GLB's imported hierarchy, transforms, bounds and material setup.
+
+
 ## 0.1.44 — Stalker Attack animation library fix
 - Corrected the runtime Attack clip cleanup to edit the owning AnimationLibrary, using its `remove_animation` and `add_animation` methods instead of nonexistent AnimationPlayer methods.
 - The imported clip is duplicated and only Head/Chest tracks are removed; the rest of the attack animation remains intact.
