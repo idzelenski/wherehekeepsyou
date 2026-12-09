@@ -109,7 +109,7 @@ Dropbox model import workflow (2026-12-09):
 - Added and repaired `.github/workflows/import-dropbox-models.yml`. It downloads the shared folder, safely extracts the three model ZIPs and commits them under `assets/imported_models/{starter_room_walls,player_prison_door,flashlight}/`.
 - First run (48351077342) downloaded the 516.2 MB Dropbox archive successfully, then failed because its ZIP contained a standalone root directory entry `/`. The extractor was corrected to ignore empty/root directory entries and reject path traversal/symlinks.
 - Workflow now reads the folder URL only from the repository Actions secret `DROPBOX_FOLDER_URL`, not a manual input, to avoid printing it into public workflow logs. Add a new read-only Dropbox folder link as this secret before dispatching the import.
-- No imported model files have been committed yet; wall, door, flashlight and menu integration are not complete. Existing gameplay source remains unchanged.
+- The three model GLBs are committed to main (import commit ac8cd58323f000029fe8f4b62c4b144766529e6c); active-scene integration is still pending. The import was performed through an existing public view-only Dropbox folder link with downloads enabled, and the temporary importer removed itself. Existing gameplay source remains unchanged.
 
 
 Unreleased menu update (2026-12-09):
@@ -138,4 +138,15 @@ Unreleased menu update (2026-12-09):
 - Corrected Attack clip replacement to use AnimationLibrary methods; full stalker.gd was restored from the immediately preceding valid commit before applying the focused function fix.
 - Godot validation run #351 (run ID 48358897667) is testing this commit. Do not mark the validation as passed until its completed result and logs are checked.
 - The separate accidental test run #... used a temporary one-line file replacement, was superseded immediately by the full restored source in commit 674b0af6; its outcome is not evidence about the current main branch.
-- The Dropbox archives starter_room_walls.zip, player_prison_door.zip and flashlight.zip are present in Dropbox, but their binary contents have not been transferred to GitHub. The import workflow still requires a secure transfer mechanism; no imported-model claim is made.
+- The three Dropbox model archives were successfully downloaded, safely extracted and committed to GitHub main in commit ac8cd58323f000029fe8f4b62c4b144766529e6c:
+- assets/imported_models/starter_room_walls/starter_room_walls.glb (14,835,336 bytes)
+- assets/imported_models/player_prison_door/player_prison_door.glb (14,528,732 bytes)
+- assets/imported_models/flashlight/flashlight.glb (10,836,880 bytes)
+Each archive contained one GLB. The temporary Dropbox import workflow deleted itself after committing the three assets. These files are present in the repository but have NOT yet been connected to the active scene; integration awaits inspection of node hierarchies, geometry bounds and transforms.
+
+
+2026-12-09 — Dropbox model binary transfer confirmed:
+- Import workflow run 48360008165 completed successfully.
+- GitHub main commit ac8cd58323f000029fe8f4b62c4b144766529e6c contains three GLB files: walls 14,835,336 bytes; door 14,528,732 bytes; flashlight 10,836,880 bytes.
+- The imported folders each contain one GLB. No geometry, placement, material or scene hookup is claimed yet.
+- The importer workflow file was removed by its own successful commit. Godot validation run 48360008190 on the import workflow commit was unsuccessful; later diagnostic run 48360540493 is inspecting imported GLB hierarchies and identifying the failing assertion.
