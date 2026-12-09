@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.44 — Stalker Attack animation library fix
+- Corrected the runtime Attack clip cleanup to edit the owning AnimationLibrary, using its `remove_animation` and `add_animation` methods instead of nonexistent AnimationPlayer methods.
+- The imported clip is duplicated and only Head/Chest tracks are removed; the rest of the attack animation remains intact.
+- Restored the complete Stalker script from the previous valid commit, then committed the targeted fix.
+- Godot validation run #351 is testing commit `674b0af6e6162cb09ec2b25285f462d8322e0cd0`; verification remains pending until CI completes.
+
+
 ## 0.1.43 — Door readability, wardrobe exit and dropped-item stability
 - Narrowed the drawer interaction height to 12 cm while keeping the target centred on the drawer face; side aiming remains available and the open tray contents are no longer covered.
 - Preserved the supplied prison door's original rust albedo texture while removing its fully metallic/normal-map response, which made it render almost black in the dim GL Compatibility scene.
