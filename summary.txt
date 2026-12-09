@@ -159,3 +159,8 @@ Each archive contained one GLB. The temporary Dropbox import workflow deleted it
 - tools/validate_scripts.gd now checks the three GLBs and the camera-attached flashlight. Removed an unconditional quit(1) from the machete mesh-shadow loop, which caused every validation run to fail despite passing prior checks.
 - The drawer close test resets only that test instance's interaction cooldown before the close action and waits 0.60 seconds for the 0.32-second tween. Gameplay cooldown logic is unchanged.
 - Godot validation run 48364373571 on commit b17c93720fdde0e4c83b9c01f6dc8b88fec50b60 was still running at the last poll. Do not claim a pass until validation, menu startup, game startup and artifact upload are confirmed.
+
+2026-12-09 — dropped-item freeze velocity correction:
+- Latest source commit: 6e5708111a2b1f4b6aad737cc684b1d83f831672.
+- Godot validation exposed a RigidBody3D state-order issue: setting linear/angular velocity to zero before freeze did not clear the physics server's cached velocity after freezing. Both settle paths now enable kinematic freeze first, then clear both velocities, then set sleeping=true.
+- Run 48366096311 is validating this exact commit; do not mark as successful until the validation, main-menu/game startup and artifact upload steps finish.
