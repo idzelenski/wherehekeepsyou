@@ -27,7 +27,12 @@ const MODEL_BED := "res://assets/models/user_prison_bed.glb"
 const MODEL_TOILET := "res://assets/models/user_toilet.glb"
 const MODEL_SINK := "res://assets/models/user_sink.glb"
 const MODEL_CELL_WALL := "res://assets/models/prison_cell_wall.glb"
+const MODEL_STARTER_ROOM_WALLS := "res://assets/imported_models/starter_room_walls/starter_room_walls.glb"
 const MODEL_CELL_DOOR := "res://assets/imported_models/player_prison_door/player_prison_door.glb"
+const CELL_DOOR_CENTER_X := -1.475964
+const CELL_DOOR_APERTURE_WIDTH := 1.628241
+const STARTER_WALLS_SCALE := Vector3(10.854938, 8.110111, 13.542193)
+const STARTER_WALLS_POSITION := Vector3(0.423650, 0.0, -0.092215)
 const MODEL_TOILET_SINK := "res://assets/models/prison_toilet_sink.glb"
 const MODEL_WARDROBE := "res://assets/models/prison_wardrobe.glb"
 const MODEL_USER_WARDROBE_BODY := "res://assets/models/user_wardrobe_body.glb"
@@ -154,11 +159,15 @@ func _build_prison_cell() -> void:
 	_add_collision_only("CellWestWall", Vector3(-5.0, 1.625, 0.0), Vector3(0.25, 3.25, 9.0))
 	_add_collision_only("CellEastWall", Vector3(5.0, 1.625, 0.0), Vector3(0.25, 3.25, 9.0))
 	_add_collision_only("CellSouthWall", Vector3(0.0, 1.625, 4.5), Vector3(10.0, 3.25, 0.25))
-	_add_collision_only("CellNorthWallLeft", Vector3(-3.0, 1.625, -4.5), Vector3(4.0, 3.25, 0.25))
-	_add_collision_only("CellNorthWallRight", Vector3(3.0, 1.625, -4.5), Vector3(4.0, 3.25, 0.25))
-	_add_collision_only("CellDoorLintel", Vector3(0.0, 2.90, -4.5), Vector3(2.0, 0.70, 0.25))
-	_add_collision_only("CellDoorJambLeft", Vector3(-0.88, 1.4, -4.5), Vector3(0.24, 2.8, 0.25))
-	_add_collision_only("CellDoorJambRight", Vector3(0.88, 1.4, -4.5), Vector3(0.24, 2.8, 0.25))
+	var north_door_left := CELL_DOOR_CENTER_X - CELL_DOOR_APERTURE_WIDTH * 0.5
+	var north_door_right := CELL_DOOR_CENTER_X + CELL_DOOR_APERTURE_WIDTH * 0.5
+	var north_left_width := north_door_left + 5.0
+	var north_right_width := 5.0 - north_door_right
+	_add_collision_only("CellNorthWallLeft", Vector3(-5.0 + north_left_width * 0.5, 1.625, -4.5), Vector3(north_left_width, 3.25, 0.25))
+	_add_collision_only("CellNorthWallRight", Vector3(north_door_right + north_right_width * 0.5, 1.625, -4.5), Vector3(north_right_width, 3.25, 0.25))
+	_add_collision_only("CellDoorLintel", Vector3(CELL_DOOR_CENTER_X, 2.90, -4.5), Vector3(CELL_DOOR_APERTURE_WIDTH, 0.70, 0.25))
+	_add_collision_only("CellDoorJambLeft", Vector3(CELL_DOOR_CENTER_X - 0.88, 1.4, -4.5), Vector3(0.24, 2.8, 0.25))
+	_add_collision_only("CellDoorJambRight", Vector3(CELL_DOOR_CENTER_X + 0.88, 1.4, -4.5), Vector3(0.24, 2.8, 0.25))
 	_create_imported_cell_walls()
 	_create_cell_lockpick_door()
 
@@ -199,40 +208,26 @@ func _build_prison_cell() -> void:
 	# No wall/ceiling fixtures or decorative lamps; only the subtle ambient fill and player flashlight remain.
 	_create_cell_patrol_markers()
 func _create_imported_cell_walls() -> void:
-	# Exactly one barred window: the imported prison wall segment is used only opposite the entrance.
-	var barred_window_wall := _add_visual_model(self, MODEL_CELL_WALL, Vector3(0.0, 0.0, 4.36), 1.0, Vector3.ZERO, PI)
-	if barred_window_wall != null:
-		barred_window_wall.name = "CellWindowWallOppositeDoor"
-		barred_window_wall.add_to_group("single_barred_window_wall")
-		# Match the neighbouring plaster panels exactly; only the bars, metal trim and glass
-		# keep their imported materials. A flat tint made this whole wall look different.
-		var plaster_material := _make_plaster_material("plaster_color.jpg")
-		var window_meshes: Array[Node] = barred_window_wall.find_children("*", "MeshInstance3D", true, false)
-		if barred_window_wall is MeshInstance3D:
-			window_meshes.append(barred_window_wall)
-		for window_mesh in window_meshes:
-			var mesh_instance := window_mesh as MeshInstance3D
-			if mesh_instance.mesh == null:
-				continue
-			for surface_index in range(mini(3, mesh_instance.mesh.get_surface_count())):
-				mesh_instance.set_surface_override_material(surface_index, plaster_material)
-
-	# Broad wall sections use a stable matte plaster tint to avoid high-frequency shimmer.
-	for wall_name in ["CellWestPlaster", "CellEastPlaster"]:
-		var x := -4.84 if wall_name == "CellWestPlaster" else 4.84
-		_add_textured_wall_panel(wall_name, Vector3(x, 1.65, 0.0), Vector3(0.22, 3.30, 8.46), "plaster_color.jpg")
-
-	_add_textured_wall_panel("CellSouthPlasterLeft", Vector3(-3.25, 1.65, 4.36), Vector3(3.5, 3.30, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellSouthPlasterRight", Vector3(3.25, 1.65, 4.36), Vector3(3.5, 3.30, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellWindowWallTopFiller", Vector3(0.0, 3.18, 4.36), Vector3(10.0, 0.12, 0.25), "plaster_color.jpg")
-
-	# Slightly overlap the imported door edges with plaster to close the visible
-	# side gaps; the lintel also overlaps the top edge by a few centimetres.
-	_add_textured_wall_panel("CellNorthPlasterLeft", Vector3(-2.83, 1.65, -4.36), Vector3(4.28, 3.30, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellNorthPlasterRight", Vector3(2.83, 1.65, -4.36), Vector3(4.30, 3.30, 0.25), "plaster_color.jpg")
-	_add_textured_wall_panel("CellNorthDoorLintelVisual", Vector3(0.0, 2.90, -4.36), Vector3(1.34, 0.70, 0.25), "plaster_color.jpg")
-	# Three metal mounting leaves bridge the wall edge to the original hinge plates.
-	# They sit flush on the outside wall face; no plaster block occupies the hinge gap.
+	# The supplied wall set is a complete four-sided shell with a door opening and
+	# a barred window on the opposite face. Its doorway is offset in the source mesh,
+	# so this transform fits the room bounds and aligns that opening with the door.
+	var packed_walls := load(MODEL_STARTER_ROOM_WALLS) as PackedScene
+	if packed_walls == null:
+		push_error("The supplied starter-room walls model could not be loaded: " + MODEL_STARTER_ROOM_WALLS)
+		return
+	var walls := packed_walls.instantiate() as Node3D
+	if walls == null:
+		push_error("The supplied starter-room walls model has no Node3D root.")
+		return
+	walls.name = "StarterRoomWallsVisual"
+	walls.scale = STARTER_WALLS_SCALE
+	walls.rotation.y = PI
+	walls.position = STARTER_WALLS_POSITION
+	walls.add_to_group("starter_room_walls")
+	walls.set_meta("door_aperture_center_x", CELL_DOOR_CENTER_X)
+	walls.set_meta("door_aperture_width", CELL_DOOR_APERTURE_WIDTH)
+	_apply_double_sided_surfaces(walls)
+	add_child(walls)
 	_create_cell_hinge_wall_mounts()
 
 func _create_cell_hinge_wall_mounts() -> void:
@@ -251,7 +246,7 @@ func _create_cell_hinge_wall_mounts() -> void:
 		var plate_mesh := BoxMesh.new()
 		plate_mesh.size = Vector3(0.24, 0.245, 0.02)
 		plate.mesh = plate_mesh
-		plate.position = Vector3(0.66, hinge_heights[index], -4.495)
+		plate.position = Vector3(CELL_DOOR_CENTER_X + 0.66, hinge_heights[index], -4.495)
 		plate.material_override = plate_material
 		add_child(plate)
 		for screw_y_offset in [-0.078, 0.078]:
@@ -263,7 +258,7 @@ func _create_cell_hinge_wall_mounts() -> void:
 			screw_mesh.height = 0.008
 			screw.mesh = screw_mesh
 			screw.rotation.x = PI * 0.5
-			screw.position = Vector3(0.66, hinge_heights[index] + screw_y_offset, -4.51)
+			screw.position = Vector3(CELL_DOOR_CENTER_X + 0.66, hinge_heights[index] + screw_y_offset, -4.51)
 			screw.material_override = screw_material
 			add_child(screw)
 
@@ -300,7 +295,7 @@ func _create_cell_lockpick_door() -> void:
 	var door_height := 2.55
 	var body := AnimatableBody3D.new()
 	body.name = "PrisonCellDoor"
-	body.position = Vector3(door_width * 0.5 - 0.05, 0.0, -4.5)
+	body.position = Vector3(CELL_DOOR_CENTER_X + door_width * 0.5 - 0.05, 0.0, -4.5)
 	body.collision_layer = 1
 	body.collision_mask = 1
 	body.sync_to_physics = true
@@ -375,6 +370,7 @@ func _create_cell_lockpick_door() -> void:
 	keyhole_target.shape = keyhole_box
 	keyhole_area.add_child(keyhole_target)
 
+	set_meta("cell_door_center_x", CELL_DOOR_CENTER_X)
 	set_meta("cell_door_area", keyhole_area)
 	set_meta("cell_door_interaction", door_area)
 
