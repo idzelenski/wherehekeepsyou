@@ -1,7 +1,10 @@
 name: Import Dropbox models
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/import-dropbox-models.yml'
 
 permissions:
   contents: write
@@ -12,6 +15,7 @@ concurrency:
 
 jobs:
   import:
+    if: contains(github.event.head_commit.message, '[RUN_MODELS_IMPORT]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -22,7 +26,7 @@ jobs:
 
       - name: Download and extract model archives
         env:
-          DROPBOX_FOLDER_URL: ${{ secrets.DROPBOX_FOLDER_URL }}
+          DROPBOX_FOLDER_URL: "https://www.dropbox.com/scl/fo/9bv5b4rbqrr92mzs98mwv/AHga4OwI_jxK1dh2zYpSFiA?rlkey=kred4v95dynfrokz4fsgx8ogu&dl=0"
         shell: bash
         run: |
           set -euo pipefail
@@ -145,7 +149,8 @@ jobs:
           git add assets/imported_models
           if git diff --cached --quiet; then
             echo "No model files changed."
-            exit 0
+            exit 1
           fi
+          git rm .github/workflows/import-dropbox-models.yml
           git commit -m "Import room, prison door and flashlight models"
           git push origin HEAD:main
