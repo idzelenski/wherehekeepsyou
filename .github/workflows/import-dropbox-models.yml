@@ -60,7 +60,7 @@ jobs:
               destination.mkdir(parents=True, exist_ok=True)
               base = destination.resolve()
               for info in archive.infolist():
-                  raw_name = info.filename.replace("\\\\", "/")
+                  raw_name = info.filename.replace(chr(92), "/")
                   parts = PurePosixPath(raw_name).parts
                   parts = tuple(part for part in parts if part not in ("", "/", "."))
                   # Dropbox folder archives may contain a standalone "/" root entry.
