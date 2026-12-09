@@ -282,19 +282,26 @@ func _try_interact() -> void:
 		target.interact(self)
 
 func get_aimed_interactable() -> Object:
-	# Inside an open wardrobe, always keep that wardrobe's real door interaction
-	# available. The camera may start beyond the moving door Area3D while inside.
-	if not is_hidden and is_instance_valid(wardrobe_entry_clearance_spot):
-		var entry_wardrobe_body := wardrobe_entry_clearance_spot.get("wardrobe_body") as Node3D
-		if is_instance_valid(entry_wardrobe_body) and bool(wardrobe_entry_clearance_spot.get("wardrobe_open")):
-			var entry_local_position: Vector3 = entry_wardrobe_body.to_local(global_position)
+	# Inside an open wardrobe, resolve its own door interaction from the scene group.
+	# Do not rely on wardrobe_entry_clearance_spot here: movement/clearance updates can
+	# clear that temporary reference while the player is still physically inside.
+	if not is_hidden:
+		for wardrobe_candidate in get_tree().get_nodes_in_group("hiding_wardrobe"):
+			if not is_instance_valid(wardrobe_candidate) or not wardrobe_candidate.has_method("get_prompt"):
+				continue
+			if str(wardrobe_candidate.get("kind")) != "wardrobe" or not bool(wardrobe_candidate.get("wardrobe_open")):
+				continue
+			var candidate_body := wardrobe_candidate.get("wardrobe_body") as Node3D
+			if not is_instance_valid(candidate_body):
+				continue
+			var candidate_local_position: Vector3 = candidate_body.to_local(global_position)
 			var physically_inside_wardrobe := (
-				entry_local_position.z >= -0.18
-				and entry_local_position.z <= 0.29
-				and absf(entry_local_position.x) <= 0.39
+				candidate_local_position.z >= -0.18
+				and candidate_local_position.z <= 0.29
+				and absf(candidate_local_position.x) <= 0.39
 			)
 			if physically_inside_wardrobe:
-				return wardrobe_entry_clearance_spot
+				return wardrobe_candidate
 	# While hidden, retain the exact wardrobe interaction for the exit action.
 	if is_hidden and is_instance_valid(hidden_from) and str(hidden_from.get("kind")) == "wardrobe":
 		return hidden_from
