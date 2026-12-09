@@ -3,7 +3,8 @@
 - Fixed wardrobe interaction from inside an open cabinet. The player now resolves the real door interaction from the active wardrobe group and physical cabinet bounds, rather than relying on a temporary reference that can be cleared during movement.
 - Integrated the user-supplied prison-door GLB and first-person flashlight GLB. The supplied room-walls GLB remains imported but unattached because its doorway aperture is offset from the current entrance.
 - GitHub Actions run #372 (48370407629) passed resource import, GDScript/layout/collision validation, main-menu startup, game-scene startup, packaging and artifact upload.
-- Run #372 artifact ID: 16316842109 (261,911,614 bytes). The workflow's artifact label was corrected from 0.1.43 to 0.1.46 for the next build.
+- Final package-label run #373 (48371984668) also passed every step. Artifact ID: 16316683674 (261,913,510 bytes), SHA-256 `316b271c708d5d4745a835cbe99a2acd63efef85ba9825b348316d5aaad5bbee`. The downloaded ZIP matched the digest and passed its integrity test.
+- The earlier #372 artifact ID 16316842109 was superseded by the correctly labelled #373 artifact.
 - Headless scene startup is verified; a visual playthrough and PC performance test are not claimed.
 
 ---
