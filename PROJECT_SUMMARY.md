@@ -1,9 +1,9 @@
 # PROJECT SUMMARY — Where He Keeps You
 
-## Current verified release — v0.1.46 (2026-12-09)
+## Current verified release — v0.1.47 (2026-12-09)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
-The complete project source tree and assets are synchronized to GitHub main. The imported prison door and flashlight are connected to the active scene; the combined walls model remains imported but unattached because its door aperture does not align with the active room. Godot 4.7.2 CI run #373 passed resource import, regression validation, main-menu startup, game-scene startup and complete project packaging/upload. The final ZIP checksum and archive integrity were independently verified.
+The complete project source tree and assets are synchronized to GitHub main. All three supplied models are active: the four-wall starter-room shell, prison door and first-person flashlight. Godot 4.7.2 CI run #378 passed resource import, the full regression suite, main-menu startup, game-scene startup and complete project packaging/upload. The downloaded ZIP checksum matched GitHub's digest and the archive passed its integrity check.
 Repository: https://github.com/idzelenski/wherehekeepsyou
 Branch main is the authoritative current project, not just a patch or ZIP pointer.
 ## GitHub source synchronization — COMPLETE
@@ -13,7 +13,7 @@ The following three Dropbox ZIPs were successfully downloaded, verified, extract
 - `assets/imported_models/starter_room_walls/starter_room_walls.glb` — 14,835,336 bytes.
 - `assets/imported_models/player_prison_door/player_prison_door.glb` — 14,528,732 bytes.
 - `assets/imported_models/flashlight/flashlight.glb` — 10,836,880 bytes.
-Each source ZIP yielded exactly one GLB. The temporary import workflow deleted itself after the asset commit. The prison-door model is integrated into the active scene and the flashlight model is attached to the first-person camera; starter_room_walls.glb remains imported but unattached because its aperture does not align with the existing entrance.
+Each source ZIP yielded exactly one GLB. The temporary import workflow deleted itself after the asset commit. All three models are now active: starter_room_walls.glb forms the four room walls, the prison-door GLB replaces the door leaf, and the flashlight GLB is attached to the first-person camera.
 
 ## Release 0.1.44
 - Fixed the imported Stalker's Attack clip cleanup. The runtime now resolves the clip's owning AnimationLibrary and replaces the copied animation through the library's remove/add API, removing only Head/Chest tracks while keeping the rest of the attack.
@@ -175,7 +175,7 @@ The active level remains **one prison cell only**. All nine user source archives
 - Successfully imported three user-supplied GLBs: starter room walls, player prison door and first-person flashlight. The importer workflow completed successfully and removed itself.
 - The replacement prison-door GLB is active in scripts/game.gd. Its measured mesh bounds match the previous door asset, preserving the existing scale, interaction areas and collision.
 - The flashlight GLB is active as FlashlightVisual under the first-person camera in scripts/player_controller.gd. The existing SpotLight3D remains the beam source; its established beam settings are unchanged.
-- The combined four-wall GLB is imported and loads in Godot but is deliberately not yet overlaid on the active room. Its measured door aperture is offset relative to the existing prison door; attaching it without fitting the aperture would visibly misalign the entrance. The floor and ceiling remain separate geometry.
+- At this earlier point the four-wall GLB had not yet been attached because its doorway was offset. This was resolved in v0.1.47 below; the floor and ceiling remain separate geometry.
 - Added imported-asset and camera flashlight assertions to the validator. Removed an unconditional failure exit from the machete mesh-shadow validation loop.
 - The drawer closing regression now clears the instance cooldown immediately before its close action and waits for the tween; gameplay cooldown is unchanged.
 - Latest validation run 48364373571 tests commit b17c93720fdde0e4c83b9c01f6dc8b88fec50b60. Its status must be checked before claiming a complete pass. No visual playthrough is claimed.
@@ -186,12 +186,11 @@ The active level remains **one prison cell only**. All nine user source archives
 - Source commit: 6e5708111a2b1f4b6aad737cc684b1d83f831672. Validation run 48366096311 is currently testing this exact source commit.
 
 
-## Current regression verification — 0.1.46 (2026-12-09)
-- Latest source commit: 0eba1aace2e5a37797a2e48bf6896c7be14d59ad.
-- The dropped-item regression now measures real frozen-position drift. Run #367 confirmed a 0.0 m drift over 12 physics frames; resource import and GDScript parsing also passed.
-- Added a targeted fallback for aiming at the active wardrobe door while physically inside the open cabinet. It only returns the same cabinet's target when the player is within its interior bounds and the view direction points toward the actual door.
-- Workflow run #369 (48368111228) is checking this exact commit. Full validation, main-menu startup, game startup and artifact upload are not yet confirmed.
-- No visual playthrough has been completed. The walls GLB remains imported but is not attached until its doorway opening is fitted to the active room.
+## Current regression verification — 0.1.47 (2026-12-09)
+- Wall integration source commits: game scene `7467b54f570a491e2b3d95b35deb2c3b9508bc98`; wall/door regression tests `395ec862d1b7e0b9b54c3bc2140c27677531eaec`; final door centring `fa8a59cdf1c0816bce8a5956e7fe408718126a41`; matching validator `d2bcf93b3d20efb498cda3fcb886527576de7597`.
+- The active wall model fits the room bounds at 10.0 × 3.25 × 9.0 m. Door aperture centre X = -1.475964 m, width = 1.628241 m. The door leaf is centred within the opening; split wall collision, jambs and lintel align with the model.
+- Godot 4.7.2 CI run #378 (48377551146) passed resource import, all script/layout/collision regression checks, main-menu startup, game-scene startup, project packaging and artifact upload.
+- No manual visual playthrough or performance test on the user's PC is claimed.
 
 Earlier workflow statuses in this document are historical; this section is the current source of truth.
 
@@ -213,3 +212,11 @@ Earlier workflow statuses in this document are historical; this section is the c
 - SHA-256: `316b271c708d5d4745a835cbe99a2acd63efef85ba9825b348316d5aaad5bbee`. The downloaded ZIP matched this digest and passed the archive integrity test.
 - The archive contains the three imported GLBs. The prison door and flashlight are in the active scene; the starter-room walls remain unattached pending a geometric fit to the existing entrance.
 - Headless CI only; no manual visual playthrough or device-specific performance test is claimed.
+
+
+## Final package verification — 0.1.47 — 2026-12-09
+- Final package/workflow commit: `44f5c6e389da56fbeeff644443508a650eb1b075`.
+- GitHub Actions run #378 completed successfully; all test, startup and package steps passed.
+- Artifact: `Where-He-Keeps-You-Godot-0.1.47.zip`; ID `16320643367`; size 261,914,036 bytes.
+- SHA-256: `dac218482f407f68c9ddfaa1fb4e8ed21d50aff902ae15dd7b5db606b5141f82`. Local download matched the digest and passed ZIP integrity validation.
+- ZIP includes all three GLBs and the active wall integration scripts. Verification remains headless CI; no manual playthrough is claimed.
