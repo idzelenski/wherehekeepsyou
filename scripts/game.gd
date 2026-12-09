@@ -1366,20 +1366,22 @@ func _settle_dropped_item_on_ground(body: RigidBody3D) -> void:
 		else:
 			stable_frames = 0
 		if stable_frames >= 8:
-			body.linear_velocity = Vector3.ZERO
-			body.angular_velocity = Vector3.ZERO
 			body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 			body.freeze = true
+			# Clear cached motion after enabling freeze; Godot may restore the last active velocity.
+			body.linear_velocity = Vector3.ZERO
+			body.angular_velocity = Vector3.ZERO
 			body.sleeping = true
 			body.set_meta("settled_on_surface", true)
 			return
 		await get_tree().physics_frame
 	print("DROPPED_ITEM_SETTLE_TIMEOUT pos=", body.global_position, " linear=", body.linear_velocity, " contacts=", body.get_contact_count(), " sleeping=", body.sleeping)
 	if is_instance_valid(body) and body.get_contact_count() > 0 and body.linear_velocity.length() < 0.25:
-		body.linear_velocity = Vector3.ZERO
-		body.angular_velocity = Vector3.ZERO
 		body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 		body.freeze = true
+		# Clear cached motion after enabling freeze; Godot may restore the last active velocity.
+		body.linear_velocity = Vector3.ZERO
+		body.angular_velocity = Vector3.ZERO
 		body.sleeping = true
 		body.set_meta("settled_on_surface", true)
 
