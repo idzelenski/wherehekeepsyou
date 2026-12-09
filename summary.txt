@@ -130,19 +130,19 @@ Unreleased menu update (2026-12-09):
 2026-12-09 — additional validation fix:
 - Validation run #349 passed resource import and all GDScript parsing, but then found the imported antagonist Attack animation still had Head/Chest tracks. Updated scripts/stalker.gd to duplicate the Attack clip and remove those tracks at runtime while retaining the remaining animation tracks.
 - Godot validation run #350 was queued for commit ebb9b0f6f1467087a519e3b3821037b6fa5094a2. Results pending.
-- The new Dropbox wall, door and flashlight archives remain listed and readable in Dropbox but are not yet imported into the repository or connected to the active scene. The importer currently requires the missing Actions secret DROPBOX_FOLDER_URL.
+- Superseded: all three GLBs were imported successfully in run 48360008165. The new door and flashlight are connected to the active scene; the combined walls asset remains imported but not attached because its doorway aperture does not align with the current entrance.
 
 
 2026-12-09 — Attack animation validation follow-up (0.1.44):
 - Latest source commit: 674b0af6e6162cb09ec2b25285f462d8322e0cd0.
 - Corrected Attack clip replacement to use AnimationLibrary methods; full stalker.gd was restored from the immediately preceding valid commit before applying the focused function fix.
-- Godot validation run #351 (run ID 48358897667) is testing this commit. Do not mark the validation as passed until its completed result and logs are checked.
+- Superseded by later runs; current validation run is 48364373571 on commit b17c93720fdde0e4c83b9c01f6dc8b88fec50b60.
 - The separate accidental test run #... used a temporary one-line file replacement, was superseded immediately by the full restored source in commit 674b0af6; its outcome is not evidence about the current main branch.
 - The three Dropbox model archives were successfully downloaded, safely extracted and committed to GitHub main in commit ac8cd58323f000029fe8f4b62c4b144766529e6c:
 - assets/imported_models/starter_room_walls/starter_room_walls.glb (14,835,336 bytes)
 - assets/imported_models/player_prison_door/player_prison_door.glb (14,528,732 bytes)
 - assets/imported_models/flashlight/flashlight.glb (10,836,880 bytes)
-Each archive contained one GLB. The temporary Dropbox import workflow deleted itself after committing the three assets. These files are present in the repository but have NOT yet been connected to the active scene; integration awaits inspection of node hierarchies, geometry bounds and transforms.
+Each archive contained one GLB. The temporary Dropbox import workflow deleted itself after committing the three assets. The replacement door and flashlight are now connected to the active scene. The walls GLB is imported and validated but not yet attached because its door aperture is offset from the current entrance.
 
 
 2026-12-09 — Dropbox model binary transfer confirmed:
@@ -150,3 +150,12 @@ Each archive contained one GLB. The temporary Dropbox import workflow deleted it
 - GitHub main commit ac8cd58323f000029fe8f4b62c4b144766529e6c contains three GLB files: walls 14,835,336 bytes; door 14,528,732 bytes; flashlight 10,836,880 bytes.
 - The imported folders each contain one GLB. No geometry, placement, material or scene hookup is claimed yet.
 - The importer workflow file was removed by its own successful commit. Godot validation run 48360008190 on the import workflow commit was unsuccessful; later diagnostic run 48360540493 is inspecting imported GLB hierarchies and identifying the failing assertion.
+
+
+2026-12-09 — model integration and validation follow-up (latest source commit b17c93720fdde0e4c83b9c01f6dc8b88fec50b60):
+- scripts/game.gd now loads the replacement prison-door GLB. Its measured mesh bounds match the previous door asset, preserving existing door scale, interaction areas and collision.
+- scripts/player_controller.gd attaches the imported flashlight model as FlashlightVisual under the first-person camera. The existing SpotLight3D beam settings remain energy 3.2, range 13.5, angle 42 degrees, shadows disabled; the light origin is moved to the model tip.
+- starter_room_walls.glb is imported and loads in Godot but is not attached to the live room: its door aperture does not align with the current entrance. Overlaying it without fitting the aperture would visibly misalign the doorway. Floor and ceiling remain separate generated geometry.
+- tools/validate_scripts.gd now checks the three GLBs and the camera-attached flashlight. Removed an unconditional quit(1) from the machete mesh-shadow loop, which caused every validation run to fail despite passing prior checks.
+- The drawer close test resets only that test instance's interaction cooldown before the close action and waits 0.60 seconds for the 0.32-second tween. Gameplay cooldown logic is unchanged.
+- Godot validation run 48364373571 on commit b17c93720fdde0e4c83b9c01f6dc8b88fec50b60 was still running at the last poll. Do not claim a pass until validation, menu startup, game startup and artifact upload are confirmed.
