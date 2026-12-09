@@ -1422,7 +1422,7 @@ func _run_scene_collision_tests() -> void:
 	live_stalker.global_position = wardrobe_interaction.global_position + Vector3(0.0, 0.0, 1.5)
 	live_stalker.set("state", "patrol")
 	live_stalker.call("hear_noise", hidden_drop_body.global_position, 8.0)
-	if not live_stalker.heard_hidden_wardrobe_noise:
+	if not live_stalker.get("heard_hidden_wardrobe_noise"):
 		push_error("Stalker did not associate a sound emitted inside the wardrobe with its hiding place.")
 		await _cleanup_collision_test(hidden_drop_body, game_instance)
 		quit(1)
