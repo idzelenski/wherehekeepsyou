@@ -1,14 +1,20 @@
 # PROJECT SUMMARY — Where He Keeps You
 
-## Current release — v0.1.43 (2026-12-09)
+## Current release — v0.1.44 (2026-12-09)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
-The complete project source tree and assets are synchronized to GitHub main; the latest code and gameplay fixes are 0.1.42.
+The complete project source tree and assets are synchronized to GitHub main; the latest code and gameplay fixes are 0.1.44. The three new model ZIPs listed in Dropbox are still pending binary transfer; they are not yet integrated in the active scene.
 Repository: https://github.com/idzelenski/wherehekeepsyou
 Branch main is the authoritative current project, not just a patch or ZIP pointer.
 ## GitHub source synchronization — COMPLETE
 
-### Release 0.1.43
+### Release 0.1.44
+- Fixed the imported Stalker's Attack clip cleanup. The runtime now resolves the clip's owning AnimationLibrary and replaces the copied animation through the library's remove/add API, removing only Head/Chest tracks while keeping the rest of the attack.
+- Restored the complete stalker.gd file from the previous valid commit after an invalid test write, then committed the focused correction as 674b0af6e6162cb09ec2b25285f462d8322e0cd0.
+- Godot validation run #351 (48358897667) is testing this exact commit. No pass is claimed until the completed job result is inspected.
+- No visual playthrough has been completed.
+
+## Release 0.1.43
 - Reduced each drawer's broad interaction box to 12 cm high, centred at the drawer face. The target still spans the full width/depth for side aiming but no longer covers the tray and its contents.
 - The prison door keeps its original rust albedo texture but uses matte, non-metallic shading with the normal map disabled so it remains visible under the room's low ambient light.
 - The three wall-side hinge plates are widened to bridge the jamb and imported leaf without changing the right-side pivot.
