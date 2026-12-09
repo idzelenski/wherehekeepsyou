@@ -1,3 +1,14 @@
+# 0.1.47 — Supplied starter-room walls integrated (2026-12-09)
+- Integrated `starter_room_walls.glb` as the active four-wall shell. Preserved the supplied model material and texture; removed the overlapping generated plaster panels and separate window-wall visual.
+- Fitted the wall shell to the existing 10.0 × 3.25 × 9.0 m room. Aligned the off-centre doorway (world X -1.475964 m, width 1.628241 m) with the prison door.
+- Shifted the door leaf and hinge plates 5 cm to centre the leaf in the opening. Reworked the north-wall collision split and aligned the jamb/lintel colliders to the model aperture.
+- Added regression checks for wall model presence, texture, room bounds, door clearance and collision alignment.
+- Godot 4.7.2 CI run #378 (48377551146) passed import, all regressions, main-menu startup, game-scene startup, packaging and artifact upload.
+- Artifact ID 16320643367; 261,914,036 bytes; SHA-256 `dac218482f407f68c9ddfaa1fb4e8ed21d50aff902ae15dd7b5db606b5141f82`. Downloaded ZIP matched the digest and passed integrity validation.
+- Headless verification only; no manual visual playthrough or PC performance test is claimed.
+
+---
+
 # 0.1.46 — Verified release (2026-12-09)
 - Corrected dropped-item settle ordering and verified the body remains motionless after freezing (0.0 m drift over 12 physics frames).
 - Fixed wardrobe interaction from inside an open cabinet. The player now resolves the real door interaction from the active wardrobe group and physical cabinet bounds, rather than relying on a temporary reference that can be cleared during movement.
