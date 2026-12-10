@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 0.1.1.3 — Flashlight, Stalker navigation and ceiling
+- Shifted the first-person flashlight to the left and moved the beam origin with it.
+- Reduced Stalker path-grid work by 57% (672 → 288 sampled cells), yielded between grid batches and throttled wall-contact route refreshes.
+- Restored triplanar plaster mapping on the ceiling.
+- Dropbox source archive `player_prison_door.zip` located; binary/materials could not be inspected through the available Dropbox file-content interface, so black-door cause remains pending.
+- Added a note for future install-time asset caching; no new cache implementation yet.
+
+# CHANGELOG
+
 ## 0.1.1.3 — Flashlight, supplied prison door, performance
 - Moved flashlight model to the left hand and rotated the visual to face forward; kept spotlight aligned with the view.
 - Switched prison door to the existing imported `player_prison_door.glb` asset.
