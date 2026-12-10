@@ -300,7 +300,8 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var keyhole_shapes := keyhole.find_children("*", "CollisionShape3D", true, false)
-	var keyhole_sphere := keyhole_shapes[0].shape as SphereShape3D if not keyhole_shapes.is_empty() else null
+	var keyhole_collision := keyhole_shapes[0] as CollisionShape3D if not keyhole_shapes.is_empty() else null
+	var keyhole_sphere := keyhole_collision.shape as SphereShape3D if keyhole_collision != null else null
 	if keyhole_sphere == null or keyhole_sphere.radius < 0.18 or absf(keyhole.global_position.z + 4.5) > 0.02:
 		push_error("The keyhole target must be a generous sphere centred through the door thickness.")
 		await _cleanup_collision_test(null, game_instance)
