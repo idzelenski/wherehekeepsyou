@@ -244,3 +244,12 @@ Earlier workflow statuses in this document are historical; this section is the c
 - CI artifact #16332974165; 261,921,434 bytes. Downloaded archive name is permanently `Where-He-Keeps-You-Godot-0.1.47.zip`.
 - Local archive SHA-256: `b2903e2cae5e95bdd900692151165ff5d4b7412cbe1df746241da3eb060bb2fc`; ZIP integrity check passed.
 - Validation is headless. No manual visual playthrough is claimed.
+
+
+## 2026-12-10 — стены, предметы, дверь, спектатор, главное меню
+- Удалены отдельные периметральные коробчатые коллайдеры стен. Для единой импортированной оболочки `starter_room_walls` создаётся статическая concave collision из тех же треугольников и transform, что у видимой сетки.
+- Дверь заменена на пользовательскую `assets/models/user_prison_door.glb`; размер подгоняется по AABB, материалы не перекрашиваются.
+- Предметы после броска получают меньший импульс; шкафной бросок направлен вниз; добавлен surface-recovery fallback после ожидания контакта.
+- Спектатор использует общий обработчик E и получает обычные действия взаимодействия, включая открытие интерактивных объектов.
+- Главное меню: процедурная 3D-камера, мерцающая лампа, лёгкое движение камеры, редкие события без скримеров, сгенерированный звуковой дрон, canvas shader, hover-реакция и плавный переход в игру.
+- Сложности, модификаторы, настройки графики и `user://where_he_keeps_you.cfg` оставлены через существующий GameState API. Новые внешние ресурсы не требуются.

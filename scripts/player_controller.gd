@@ -116,7 +116,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if capture_locked:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
-		if event.pressed and not spectator_mode and not is_hidden:
+		if event.pressed and not is_hidden:
 			var target := get_aimed_interactable()
 			if target != null and str(target.get("kind")) == "lockpick":
 				if has_item("lockpick"):
@@ -146,8 +146,12 @@ func _physics_process(delta: float) -> void:
 		_toggle_spectator_mode()
 	if spectator_mode:
 		_process_spectator(delta)
+		if Input.is_action_just_pressed("drop_item"):
+			_drop_held_item()
+		if Input.is_action_just_pressed("flashlight"):
+			_toggle_flashlight()
 		if Input.is_action_just_pressed("interact"):
-			_try_interact_spectator()
+			_try_interact()
 		return
 	if lockpick_target != null:
 		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or get_aimed_interactable() != lockpick_target or not has_item("lockpick"):
@@ -287,9 +291,8 @@ func _try_interact() -> void:
 func _try_interact_spectator() -> void:
 	if capture_locked:
 		return
-	var target := get_aimed_interactable()
-	if target != null and target.has_method("interact") and str(target.get("kind")) == "item":
-		target.interact(self)
+	# Spectator dispatches the same interaction method as normal gameplay.
+	_try_interact()
 
 func get_aimed_interactable() -> Object:
 	# Inside an open wardrobe, resolve its own door interaction from the scene group.

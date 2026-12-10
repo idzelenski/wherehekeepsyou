@@ -62,6 +62,7 @@ func _inspect_new_imported_models() -> void:
 	for path in [
 		"res://assets/imported_models/starter_room_walls/starter_room_walls.glb",
 		"res://assets/imported_models/player_prison_door/player_prison_door.glb",
+		"res://assets/models/user_prison_door.glb",
 		"res://assets/imported_models/flashlight/flashlight.glb"
 	]:
 		_inspect_imported_model(path)
@@ -112,9 +113,12 @@ func _test_settings_page_layout() -> bool:
 	await process_frame
 	var settings_panel := panels[0] as PanelContainer
 	var settings_scroll := scrolls[0] as ScrollContainer
-	var passed := settings_panel.custom_minimum_size.y >= 560.0 and settings_scroll.size.y >= 160.0
+	var atmosphere_viewport := menu.find_child("CellAtmosphereViewport", true, false) as SubViewport
+	var post_process := menu.find_child("FilmPostProcess", true, false) as ColorRect
+	var ambience := menu.find_child("ProceduralCellAmbience", true, false) as AudioStreamPlayer
+	var passed := settings_panel.custom_minimum_size.y >= 560.0 and settings_scroll.size.y >= 160.0 and atmosphere_viewport != null and post_process != null and ambience != null and ambience.stream is AudioStreamGenerator
 	if not passed:
-		push_error("Settings panel or its scrollable content has no usable on-screen height.")
+		push_error("Menu must retain usable settings and build its 3D cell, post-process and procedural ambience.")
 	menu.queue_free()
 	await process_frame
 	return passed

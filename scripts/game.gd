@@ -28,7 +28,7 @@ const MODEL_TOILET := "res://assets/models/user_toilet.glb"
 const MODEL_SINK := "res://assets/models/user_sink.glb"
 const MODEL_CELL_WALL := "res://assets/models/prison_cell_wall.glb"
 const MODEL_STARTER_ROOM_WALLS := "res://assets/imported_models/starter_room_walls/starter_room_walls.glb"
-const MODEL_CELL_DOOR := "res://assets/imported_models/player_prison_door/player_prison_door.glb"
+const MODEL_CELL_DOOR := "res://assets/models/user_prison_door.glb"
 const CELL_DOOR_CENTER_X := -1.475964
 const CELL_DOOR_APERTURE_WIDTH := 1.628241
 const STARTER_WALLS_SCALE := Vector3(10.854938, 8.110111, 13.542193)
@@ -156,18 +156,7 @@ func _build_prison_cell() -> void:
 	_add_static_box("CellFloor", Vector3(0.0, -0.2, 0.0), Vector3(10.0, 0.4, 9.0), mat_floor)
 	_add_static_box("CellCeiling", Vector3(0.0, 3.25, 0.0), Vector3(10.0, 0.25, 9.0), mat_ceiling)
 	# Walls overlap the ceiling slab by 12.5 cm; no light slit remains at the seams.
-	_add_collision_only("CellWestWall", Vector3(-5.0, 1.625, 0.0), Vector3(0.25, 3.25, 9.0))
-	_add_collision_only("CellEastWall", Vector3(5.0, 1.625, 0.0), Vector3(0.25, 3.25, 9.0))
-	_add_collision_only("CellSouthWall", Vector3(0.0, 1.625, 4.5), Vector3(10.0, 3.25, 0.25))
-	var north_door_left := CELL_DOOR_CENTER_X - CELL_DOOR_APERTURE_WIDTH * 0.5
-	var north_door_right := CELL_DOOR_CENTER_X + CELL_DOOR_APERTURE_WIDTH * 0.5
-	var north_left_width := north_door_left + 5.0
-	var north_right_width := 5.0 - north_door_right
-	_add_collision_only("CellNorthWallLeft", Vector3(-5.0 + north_left_width * 0.5, 1.625, -4.5), Vector3(north_left_width, 3.25, 0.25))
-	_add_collision_only("CellNorthWallRight", Vector3(north_door_right + north_right_width * 0.5, 1.625, -4.5), Vector3(north_right_width, 3.25, 0.25))
-	_add_collision_only("CellDoorLintel", Vector3(CELL_DOOR_CENTER_X, 2.90, -4.5), Vector3(CELL_DOOR_APERTURE_WIDTH, 0.70, 0.25))
-	_add_collision_only("CellDoorJambLeft", Vector3(CELL_DOOR_CENTER_X - 0.88, 1.4, -4.5), Vector3(0.24, 2.8, 0.25))
-	_add_collision_only("CellDoorJambRight", Vector3(CELL_DOOR_CENTER_X + 0.88, 1.4, -4.5), Vector3(0.24, 2.8, 0.25))
+	# One collider is generated from the imported wall shell; no offset box layer.
 	_create_imported_cell_walls()
 	_create_cell_lockpick_door()
 
@@ -228,6 +217,24 @@ func _create_imported_cell_walls() -> void:
 	walls.set_meta("door_aperture_width", CELL_DOOR_APERTURE_WIDTH)
 	_apply_double_sided_surfaces(walls)
 	add_child(walls)
+	# The visual shell and collision use the exact same source triangles and transform.
+	var wall_meshes: Array[Node] = walls.find_children("*", "MeshInstance3D", true, false)
+	if walls is MeshInstance3D:
+		wall_meshes.append(walls)
+	for mesh_node in wall_meshes:
+		var mesh_instance := mesh_node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		var wall_body := StaticBody3D.new()
+		wall_body.name = "ImportedWallCollision"
+		wall_body.collision_layer = 1
+		wall_body.collision_mask = 1
+		wall_body.add_to_group("world_solid")
+		walls.add_child(wall_body)
+		var wall_shape := CollisionShape3D.new()
+		wall_shape.shape = mesh_instance.mesh.create_trimesh_shape()
+		wall_shape.transform = mesh_instance.transform
+		wall_body.add_child(wall_shape)
 	_create_cell_hinge_wall_mounts()
 
 func _create_cell_hinge_wall_mounts() -> void:
@@ -306,12 +313,16 @@ func _create_cell_lockpick_door() -> void:
 	var imported_door := packed_door.instantiate() as Node3D if packed_door != null else null
 	if imported_door != null:
 		imported_door.name = "UserPrisonDoorLeaf"
-		# The imported leaf uses a mirrored X scale so its right edge stays at
-		# the physical right-hand hinge while its original material orientation is kept.
-		imported_door.scale = Vector3(-2.55, 2.40, 2.55)
-		imported_door.position = Vector3(-door_width * 0.5, 0.0, 0.0)
+		# Fit the supplied asset to the opening using its actual mesh bounds.
+		# Keep original textures/materials instead of applying the old brown override.
+		var door_bounds := _combined_mesh_bounds(imported_door, imported_door)
+		if door_bounds.size.x <= 0.001 or door_bounds.size.y <= 0.001 or door_bounds.size.z <= 0.001:
+			push_error("The supplied prison door model has invalid mesh bounds.")
+		else:
+			var fitted_scale := Vector3(-door_width / door_bounds.size.x, door_height / door_bounds.size.y, 0.22 / door_bounds.size.z)
+			imported_door.scale = fitted_scale
+			imported_door.position = Vector3(-door_width * 0.5 - door_bounds.get_center().x * fitted_scale.x, -door_bounds.position.y * fitted_scale.y, 0.0)
 		_apply_double_sided_surfaces(imported_door)
-		_apply_prison_door_materials(imported_door)
 		body.add_child(imported_door)
 	else:
 		push_error("The prison door model could not be loaded: " + MODEL_CELL_DOOR)
@@ -1350,9 +1361,10 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	else:
 		direction = Vector3.FORWARD
 	if gentle_drop:
-		body.linear_velocity = Vector3(0.0, -0.08, 0.0)
+		body.linear_velocity = Vector3(0.0, -0.75, 0.0)
 	else:
-		body.linear_velocity = direction * 0.62 + Vector3.UP * 0.34
+		body.linear_velocity = direction * 0.38 + Vector3.UP * 0.28
+	body.set_meta("item_half_height", box.size.y * 0.5)
 	body.angular_velocity = Vector3.ZERO
 	area.monitoring = true
 	area.collision_layer = 2
@@ -1385,13 +1397,21 @@ func _settle_dropped_item_on_ground(body: RigidBody3D) -> void:
 			body.set_meta("settled_on_surface", true)
 			return
 		await get_tree().physics_frame
-	print("DROPPED_ITEM_SETTLE_TIMEOUT pos=", body.global_position, " linear=", body.linear_velocity, " contacts=", body.get_contact_count(), " sleeping=", body.sleeping)
-	if is_instance_valid(body) and body.get_contact_count() > 0 and body.linear_velocity.length() < 0.25:
+	if not is_instance_valid(body):
+		return
+	# Recovery for tiny items that miss a floor contact at seams: resolve the real
+	# surface below the item and freeze there rather than allowing it to fall away.
+	var half_height := float(body.get_meta("item_half_height", 0.04))
+	var resolved_position := _resolve_item_surface_position(body.global_position, half_height * 2.0)
+	if body.global_position.y < resolved_position.y + 0.18 or body.get_contact_count() > 0:
+		body.global_position = resolved_position
 		body.linear_velocity = Vector3.ZERO
 		body.angular_velocity = Vector3.ZERO
 		body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 		body.freeze = true
 		body.set_meta("settled_on_surface", true)
+	else:
+		push_warning("Dropped item did not reach a surface; keeping it active at " + str(body.global_position))
 
 func _resolve_item_surface_position(requested_position: Vector3, item_height: float) -> Vector3:
 	var world := get_world_3d()

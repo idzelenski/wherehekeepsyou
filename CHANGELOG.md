@@ -434,3 +434,16 @@
 - Corrected settle-state ordering for thrown items: set the RigidBody3D kinematic freeze first, then clear cached linear and angular velocity and mark the body sleeping. This addresses the velocity retained by Godot when the previous code zeroed velocities before freezing.
 - Added post-settle physics diagnostics while validating this change. Gameplay throw impulse, collision shapes and normal item interactions remain unchanged.
 - Validation run 48366096311 is checking source commit 6e5708111a2b1f4b6aad737cc684b1d83f831672; final status still pending.
+
+
+## [0.1.49] - 2026-12-10
+### Fixed
+- Removed the offset second wall-collision layer; collision is generated from the imported starter-room shell.
+- Improved dropped-item throw stability and added a surface recovery fallback, including wardrobe drops.
+- Spectator mode now uses the regular interaction dispatcher.
+- Switched the prison door to the supplied `user_prison_door.glb` and retained its original materials.
+### Changed
+- Rebuilt the main menu with procedural 3D cell visuals, flickering light, subtle camera motion, rare ambient events, generated drone audio, lightweight film post-processing and slow fade transition.
+- No antagonist image, silhouette, name, external sound or plugin is used in the menu.
+### Validation
+- Updated CI regression checks; results pending.

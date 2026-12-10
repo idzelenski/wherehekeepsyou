@@ -216,3 +216,13 @@ Settings page now uses a fixed-height scrollable panel; difficulty options are a
 
 === 0.1.48 FINAL VALIDATION ===
 Latest main commit: 21c0339a9fdd26abdde1bf591dcbe18ec8cf8048. GitHub Actions run #385 (48399279117) PASSED: resource import, complete regression suite (settings, door material, player wall safe margin, Stalker spectator idle, spectator item pickup, wardrobe item drop and Stalker wardrobe response), main-menu startup, gameplay scene startup, packaging and artifact upload. Artifact ID 16332974165; size 261,921,434 bytes; downloaded stable filename Where-He-Keeps-You-Godot-0.1.47.zip; SHA-256 b2903e2cae5e95bdd900692151165ff5d4b7412cbe1df746241da3eb060bb2fc. ZIP integrity verified locally. Verification is headless CI; manual visual verification is still pending.
+
+
+## Изменения 2026-12-10 (работа над 0.1.49)
+- Стеновая коллизия переведена на одну треугольную сетку, построенную непосредственно из импортированной оболочки `starter_room_walls`; отдельные коробчатые коллайдеры периметра удалены, чтобы не создавать второй физический слой.
+- Дверь использует `assets/models/user_prison_door.glb`, размер подгоняется по реальному AABB, исходные материалы сохраняются без принудительной коричневой перекраски.
+- Бросок предметов стал компактнее; предмет в шкафу падает вниз быстрее. После таймаута физики предмет восстанавливается на ближайшей поверхности, если мелкий коллайдер пропустил контакт.
+- Спектатор использует тот же `_try_interact()` что и обычная игра; E работает со всеми обычными интерактивными объектами, Q и фонарик также доступны.
+- Главное меню переработано в процедурную 3D-камеру: мерцающая лампа, дыхание камеры, редкие световые события, процедурный низкочастотный эмбиент, зерно/виньетка/десатурация/лёгкое RGB-смещение и плавный fade-to-black. Антагонист не показывается и не упоминается.
+- Новые внешние ассеты и плагины не добавлены: геометрия и фоновый звук меню генерируются кодом.
+- CI-проверки обновлены. До успешного CI и ручного визуального теста нельзя считать исправления подтверждёнными.
