@@ -1,5 +1,6 @@
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
-Current verified release: 0.1.47
+Latest verified legacy build: 0.1.47
+Current development version: 0.1.1.1 (Godot validation pending; see latest entry below)
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
@@ -211,7 +212,7 @@ Each archive contained one GLB. The temporary Dropbox import workflow deleted it
 
 
 === RELEASE 0.1.48 — BUGFIXES ===
-Settings page now uses a fixed-height scrollable panel; difficulty options are accessible. The imported steel door keeps its rust texture but uses a brighter matte/emissive material. Player CharacterBody3D safe_margin reduced to prevent wall-edge jitter. Stalker animation returns to idle in spectator mode. Spectator mode can pick up items with E. Hidden drops spawn vertically inside the wardrobe and settle on its floor; Stalker investigates noise from inside a previously unseen wardrobe and opens it. Added headless regression tests for all six reports. CI: Godot 4.7.2; visual/manual playtesting remains pending. Stable ZIP filename: Where-He-Keeps-You-Godot-0.1.47.zip.
+Settings page now uses a fixed-height scrollable panel; difficulty options are accessible. The imported steel door keeps its rust texture but uses a brighter matte/emissive material. Player CharacterBody3D safe_margin reduced to prevent wall-edge jitter. Stalker animation returns to idle in spectator mode. Spectator mode can pick up items with E. Hidden drops spawn vertically inside the wardrobe and settle on its floor; Stalker investigates noise from inside a previously unseen wardrobe and opens it. Added headless regression tests for all six reports. CI: Godot 4.7.2; visual/manual playtesting remains pending. Historical legacy archive name: Where-He-Keeps-You-Godot-0.1.47.zip (superseded by the four-part version scheme).
 
 
 === 0.1.48 FINAL VALIDATION ===
@@ -238,7 +239,7 @@ Latest main commit: 21c0339a9fdd26abdde1bf591dcbe18ec8cf8048. GitHub Actions run
 - CI run #391 подтвердил проверку меню, включая загрузку шрифта и наличие текстовой лицензии.
 
 
-## Последнее обновление — 0.1.1.1
+## Current development — 0.1.1.1
 - Добавлен экран загрузки игровой сцены с процентом и названием этапа.
 - GLB-модели и текстуры запрашиваются через фоновый загрузчик Godot; создание комнаты разбито паузами между основными этапами.
 - Цель полной версии: загрузка катки не более 5 секунд. Это целевой показатель, фактическое время ещё нужно измерить на целевом ПК.
