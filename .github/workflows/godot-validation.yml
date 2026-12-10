@@ -50,7 +50,7 @@ jobs:
         run: godot --headless --path . --quit-after 3
 
       - name: Start game scene
-        run: godot --headless --path . --quit-after 5 res://scenes/game.tscn
+        run: godot --headless --path . --quit-after 1200 res://scenes/game.tscn
 
       - name: Package complete project
         shell: bash
@@ -63,7 +63,7 @@ jobs:
       - name: Upload complete project
         uses: actions/upload-artifact@v4
         with:
-          name: Where-He-Keeps-You-v0.1.1.1
+          name: Where He Keeps You v0.1.1.2
           path: /tmp/package/
           if-no-files-found: error
           retention-days: 7
