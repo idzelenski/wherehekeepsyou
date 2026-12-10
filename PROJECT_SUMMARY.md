@@ -276,3 +276,11 @@ Earlier workflow statuses in this document are historical; this section is the c
 
 
 Godot 4.7.2 GitHub Actions run #396 (`48491297092`) PASSED on commit `8ee5ed0abe29eee6e2a683ed4e1c4c1fa3e12333`: resource import, regression validation, main-menu startup, gameplay-scene startup, packaging and upload. Artifact `16374238738` (262,026,701 bytes), SHA-256 `3262cd3adcafa170d882d048e206168fdfaec47edcfb1318846e087826cf5fd2`. Headless CI does not prove manual visual/gameplay behaviour or the 5-second target.
+
+
+## 0.1.1.3 — Flashlight, supplied prison door, low-end optimization
+- Flashlight visual moved to the left hand and rotated so its lens faces forward; spotlight remains view-aligned.
+- Prison door switched to existing imported Dropbox asset `assets/imported_models/player_prison_door/player_prison_door.glb`.
+- Ceiling receives plaster texture with triplanar mapping.
+- Stalker navigation sampling reduced from 5,200 to 672 cells, path refresh slowed, movement acceleration and max slide iterations reduced.
+- Persistent local resource/save caching is planned, not included in this patch.
