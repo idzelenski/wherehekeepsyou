@@ -507,7 +507,7 @@ func _create_cell_lockpick_door() -> void:
 	var keyhole_area := Area3D.new()
 	keyhole_area.set_script(INTERACTABLE_SCRIPT)
 	keyhole_area.name = "ExactKeyholeInteraction"
-	keyhole_area.position = Vector3(door_width * 0.72, 1.12, 0.0)
+	keyhole_area.position = Vector3(door_width * 0.84, 1.30, 0.0)
 	keyhole_area.collision_layer = 2
 	keyhole_area.collision_mask = 0
 	keyhole_area.set("kind", "lockpick")
