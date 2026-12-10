@@ -1,6 +1,6 @@
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
 Latest verified legacy build: 0.1.47
-Current development version: 0.1.1.10 (Godot 4.7.2 validation pending; see latest entry below)
+Current development version: 0.1.1.11 (Godot 4.7.2 validation pending; see latest entry below)
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
@@ -358,3 +358,13 @@ PATCH 0.1.1.8 — WALL CONTACT, DOOR ALBEDO AND ITEM PHYSICS
 - Final Q-drop stabilization fix: the item is no longer frozen merely because `get_contact_count()` is non-zero. A short ray now checks that an upward-facing solid surface is actually within 8 cm of the item's bottom at its current X/Z. This prevents stale contact data from freezing a prop in mid-air. Linear/angular velocity is zeroed before enabling sleep/freeze for normal, recovered and drawer-stored items.
 - Replaced the ordinary dropped-item manual ray/freeze loop with native `RigidBody3D` gravity and sleeping. The old short ray could report a nearby surface even when the body's visible bottom was not actually on the intended landing surface; items now remain simulated and only settle when Godot naturally puts the body to sleep. Drawer-contained items retain their separate stabilization/reparent behavior. Strengthened the floor-drop regression to spawn inside the room and compare the final world position to the actual floor target; platform and wardrobe tests now require native sleeping instead of `freeze`.
 - Final landing refinement: ordinary drops now require both a near-bottom ray hit and an active physics contact with the same `StaticBody3D`/`AnimatableBody3D`. Other dropped rigid bodies and stale contacts are rejected. After five slow contact frames the item is put to sleep at its existing transform; it is not frozen or moved. If no valid support is detected, it remains simulated.
+
+## Current development — 0.1.1.11
+- Stalker physical collision and all navigation capsules widened to 37 cm radius and 2.1 m height; safe margin increased to 25 mm. Added regression assertion for the physical CapsuleShape.
+- Flashlight aligned to camera forward rather than aimed off-axis. Reach increased to 20 m, cone to 65 degrees, energy to 4.2 and spot attenuation to 0.55. Added soft no-shadow close-range OmniLight fill, with stronger fill inside the wardrobe.
+- Items under the reticle receive a green emissive material overlay; overlay is removed when aim moves away.
+- Open drawer selection now lets the lockpick's own area win from any approach angle; the previous steep-downward-angle requirement was removed.
+- Cooldown is no longer applied to every door/drawer/wardrobe toggle. Only the third successful consecutive toggle of the same mechanism starts a one-second cooldown; another mechanism or a five-second pause breaks the streak. Rattling a locked door does not count.
+- CI regressions added for Stalker capsule dimensions, flashlight/camera alignment and close fill, shallow-angle lockpick selection and highlight, and three-toggle cooldown.
+- The replacement door archive first_room_door.zip is identified in Dropbox, but its 54 MB ZIP bytes have not yet been imported; the new door model is not included in this patch.
+- No manual in-game visual playthrough or device-specific performance test is claimed.
