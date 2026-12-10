@@ -321,7 +321,7 @@ func _run_scene_collision_tests() -> void:
 		keyhole_ray.collide_with_areas = true
 		keyhole_ray.collide_with_bodies = false
 		keyhole_ray.exclude = [door_interaction.get_rid()]
-		var keyhole_hit := game_instance.get_world_3d().direct_space_state.intersect_ray(keyhole_ray)
+		var keyhole_hit: Dictionary = game_instance.get_world_3d().direct_space_state.intersect_ray(keyhole_ray)
 		if keyhole_hit.is_empty() or keyhole_hit.get("collider") != keyhole:
 			push_error("Lockpick target cannot be reached from one of the ten front/back/side/diagonal approaches.")
 			await _cleanup_collision_test(null, game_instance)
