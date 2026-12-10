@@ -246,3 +246,6 @@ Latest main commit: 21c0339a9fdd26abdde1bf591dcbe18ec8cf8048. GitHub Actions run
 - Формат версии: 0.1.1.2 = разработка / глава 1 / комната 1 / патч 1. Имя ZIP: Where He Keeps You v0.1.1.2.zip; папка проекта: Where_He_Keeps_You.
 
 - Patch 0.1.1.2: the automated gameplay validation now waits for the asynchronous scene build to finish before inspecting room nodes.
+
+
+Godot 4.7.2 GitHub Actions run #396 (48491297092) PASSED on commit 8ee5ed0abe29eee6e2a683ed4e1c4c1fa3e12333: resource import, script/layout/collision validation (including waiting for async gameplay loading), main-menu startup, gameplay-scene startup, packaging and artifact upload. Artifact 16374238738, 262,026,701 bytes, SHA-256 3262cd3adcafa170d882d048e206168fdfaec47edcfb1318846e087826cf5fd2. Headless CI does not replace manual gameplay testing on the target PC.
