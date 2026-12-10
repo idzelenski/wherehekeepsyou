@@ -82,8 +82,8 @@ func _build_player_body() -> void:
 	# Restored flashlight behaviour from the earlier build.
 	flashlight.light_color = Color("#d9e8d9")
 	flashlight.light_energy = 3.2
-	flashlight.spot_range = 15.0
-	flashlight.spot_angle = 42.0
+	flashlight.spot_range = 18.5
+	flashlight.spot_angle = 110.0
 	# Disable the noisy real-time shadow map. The 3D spotlight still illuminates
 	# surfaces, while eliminating crawling shadow noise on distant plaster walls.
 	flashlight.shadow_enabled = false
@@ -106,7 +106,7 @@ func _build_player_body() -> void:
 			for mesh_node in flashlight_model.find_children("*", "MeshInstance3D", true, false):
 				(mesh_node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			# Put the beam origin at the forward tip of the visible flashlight model.
-			flashlight.position = Vector3(-0.38, -0.205, -0.70)
+			flashlight.position = Vector3(-0.22, -0.205, -0.70)
 			flashlight.rotation = Vector3.ZERO
 
 	interaction_ray = RayCast3D.new()
@@ -465,24 +465,20 @@ func _drop_held_item(show_message: bool = true, animate_exit: bool = true) -> bo
 
 	var dropped_id := held_item_id
 	var dropped_title := held_item_title
-	var forward: Vector3 = -transform.basis.z
-	var origin_position := position
-	if is_inside_tree():
-		forward = -global_transform.basis.z
-		origin_position = global_position
-
-	# Normal drops leave the hand in front of the player and fall vertically.
-	# There is no forward/upward impulse, so the item cannot arc through a wall
-	# and then be snapped onto an unrelated surface.
-	var drop_position := origin_position + forward * 0.55
-	var throw_origin := origin_position + Vector3(0.0, 1.35, 0.0) + forward * 0.55
+	var forward: Vector3 = -global_transform.basis.z
+	var origin_position := global_position
+	var hand_position := camera.global_position + forward * 0.30 if is_instance_valid(camera) else origin_position + Vector3(0.0, 1.25, 0.0)
 	if is_hidden:
-		# Inside a hiding spot, release the item above the cabinet floor without a forward toss.
-		drop_position = origin_position + Vector3(0.0, 0.01, 0.0)
-		throw_origin = origin_position + Vector3(0.0, 0.30, 0.0)
-	elif is_instance_valid(camera):
-		throw_origin = camera.global_position + forward * 0.55 + Vector3.DOWN * 0.18
+		# The hand model is hidden inside the cabinet; release from the player's
+		# actual position so the item remains inside the wardrobe shell.
+		hand_position = origin_position + Vector3(0.0, 0.30, 0.0)
+	elif is_instance_valid(held_item_anchor):
+		# Spawn at the same transform as the visible right-hand model, not at the
+		# camera origin. The rigid body then falls vertically under gravity.
+		hand_position = held_item_anchor.global_position
 
+	var drop_position := hand_position
+	var throw_origin := hand_position
 	if game_manager != null and game_manager.has_method("spawn_dropped_item"):
 		var resolved_position: Variant = game_manager.spawn_dropped_item(dropped_id, dropped_title, drop_position, throw_origin)
 		if typeof(resolved_position) == TYPE_VECTOR3:
