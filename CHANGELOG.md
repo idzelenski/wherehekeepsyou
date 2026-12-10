@@ -1,4 +1,5 @@
 ## 0.1.1.10 — Door hinge, lockpick targeting, flashlight and item-drop corrections
+- Dropped-item stabilization now confirms a real upward-facing surface immediately below the item before freezing; stale contact counts cannot freeze an item in mid-air.
 - When replacing a held item, the previous item is released 0.32 m behind the hand to prevent two rigid bodies spawning in the same point; ordinary Q-drops still originate from the visible right hand.
 - Corrected the HUD script typo so the round crosshair Panel parses and remains on the always-processing CanvasLayer.
 - Moved the prison-door rotation pivot onto the visible left hinge edge; mirrored its swing angle to +92 degrees so the leaf opens around the actual hinge side. The fitted leaf remains centred in the measured opening.
