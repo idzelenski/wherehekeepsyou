@@ -31,8 +31,8 @@ const MODEL_STARTER_ROOM_WALLS := "res://assets/imported_models/starter_room_wal
 const MODEL_CELL_DOOR := "res://assets/imported_models/first_room_door/first_room_door.glb"
 const CELL_DOOR_CENTER_X := -1.475964
 const CELL_DOOR_APERTURE_WIDTH := 1.74
-const CELL_DOOR_LEAF_WIDTH := 1.728 # 6 mm clearance on each side.
-const CELL_DOOR_HEIGHT := 2.58 # 20 mm clearance inside the 2.60 m visual opening.
+const CELL_DOOR_LEAF_WIDTH := 1.736 # 2 mm clearance on each side.
+const CELL_DOOR_HEIGHT := 2.596 # 4 mm total clearance inside the 2.60 m visual opening.
 const CELL_DOOR_THICKNESS := 0.22
 const CELL_WALL_COLLISION_THICKNESS := 0.40
 const STARTER_WALLS_SCALE := Vector3(10.854938, 8.110111, 13.542193)
@@ -1343,8 +1343,10 @@ func spawn_dropped_item(item_id: String, item_title: String, world_position: Vec
 	var hidden_drop: bool = is_instance_valid(player) and player.get("is_hidden") == true
 	if hidden_drop:
 		# Drop straight down inside the wardrobe, not through its back wall.
-		world_position = player.global_position + Vector3(0.0, 0.01, 0.0)
-		throw_origin = player.global_position + Vector3(0.0, 0.30, 0.0)
+		world_position = player.global_position + Vector3(0.0, 0.20, 0.0)
+		# Start well clear of the cabinet base; zero horizontal impulse lets it settle
+		# visibly on the cell floor inside the wardrobe.
+		throw_origin = player.global_position + Vector3(0.0, 0.52, 0.0)
 	var animate_throw := throw_origin != Vector3.ZERO
 	return _create_item(to_local(world_position), item_id, item_title, _item_glow_color(item_id), throw_origin, animate_throw, hidden_drop)
 
@@ -1464,8 +1466,8 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 			body.mass = 0.34
 		_:
 			body.mass = 0.18
-	body.linear_damp = 2.8
-	body.angular_damp = 14.0
+	body.linear_damp = 8.0 if gentle_drop else 2.8
+	body.angular_damp = 20.0 if gentle_drop else 14.0
 	body.lock_rotation = true
 	body.collision_priority = 2.0
 	body.continuous_cd = true
@@ -1771,7 +1773,7 @@ func _spawn_stalker() -> void:
 
 	var capsule := CapsuleShape3D.new()
 	# Match the navigation capsule and keep the whole visible Stalker outside wall planes.
-	capsule.radius = 0.42
+	capsule.radius = 0.44
 	capsule.height = 2.1
 	var collision := CollisionShape3D.new()
 	collision.shape = capsule
