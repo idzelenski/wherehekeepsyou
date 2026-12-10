@@ -25,7 +25,7 @@ const NAV_CELLS_Z: int = 16
 const NAV_CELL_SIZE: float = 0.62
 const NAV_OFFSET_X: float = -5.6
 const NAV_OFFSET_Z: float = -4.8
-const STALKER_COLLISION_RADIUS: float = 0.42
+const STALKER_COLLISION_RADIUS: float = 0.44
 const STALKER_COLLISION_HEIGHT: float = 2.1
 var door_pause_timer: float = 0.0
 var capture_in_progress: bool = false
@@ -496,12 +496,12 @@ func _physics_process(delta: float) -> void:
 		var to_wardrobe := hiding_position - global_position
 		to_wardrobe.y = 0.0
 		if to_wardrobe.length() < 1.85:
-			# Open the real wardrobe leaf before capture, including when the player
-			# closes it on the same frame the Stalker reaches the cabinet.
+			# Open the real wardrobe leaf and visibly inspect the noise source before capture,
+			# including when the player closes it as the Stalker reaches the cabinet.
 			if not hiding_spot.get("wardrobe_open") and hiding_spot.has_method("open_wardrobe_for_stalker"):
 				hiding_spot.open_wardrobe_for_stalker()
 			if to_wardrobe.length() < 1.25:
-				await get_tree().create_timer(0.28).timeout
+				await get_tree().create_timer(0.70).timeout
 				if is_instance_valid(target) and target.is_hidden:
 					_begin_attack_and_capture()
 				return
