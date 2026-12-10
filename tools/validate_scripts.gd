@@ -383,6 +383,7 @@ func _run_scene_collision_tests() -> void:
 	var expected_lintel_height := 3.25 - door_height
 	var expected_lintel_y := (3.25 + door_height) * 0.5
 	var wall_collision_thickness := float(game_instance.get_meta("cell_wall_collision_thickness", 0.0))
+	print("WALL_COLLISION_DEBUG left=", actual_left_edge, " expected_left=", aperture_left_edge, " right=", actual_right_edge, " expected_right=", aperture_right_edge, " lintel_size=", lintel_box.size, " lintel_position=", lintel_body.position, " expected_lintel_y=", expected_lintel_y, " thickness_meta=", wall_collision_thickness, " left_z=", left_jamb_box.size.z, " right_z=", right_jamb_box.size.z, " south_z=", south_wall_box.size.z, " west_x=", west_wall_box.size.x, " east_x=", east_wall_box.size.x)
 	if absf(actual_left_edge - aperture_left_edge) > 0.005 or absf(actual_right_edge - aperture_right_edge) > 0.005 or absf(lintel_box.size.x - aperture_width) > 0.005 or absf(lintel_box.size.y - expected_lintel_height) > 0.01 or absf(lintel_body.position.y - expected_lintel_y) > 0.01 or wall_collision_thickness < 0.38 or left_jamb_box.size.z < wall_collision_thickness or right_jamb_box.size.z < wall_collision_thickness or south_wall_box.size.z < wall_collision_thickness or west_wall_box.size.x < wall_collision_thickness or east_wall_box.size.x < wall_collision_thickness:
 		push_error("Wall collision planes must seal the room shell and match the actual full doorway aperture.")
 		await _cleanup_collision_test(null, game_instance)
