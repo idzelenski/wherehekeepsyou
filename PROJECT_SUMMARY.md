@@ -1,9 +1,9 @@
-# Where He Keeps You — актуальное состояние (v0.1.1.1)
+# Where He Keeps You — актуальное состояние (v0.1.1.2)
 
 # PROJECT SUMMARY — Where He Keeps You
 
 ## Latest verified legacy build — v0.1.47 (2026-12-09)
-## Current development version — v0.1.1.1 (2026-12-10; validation pending)
+## Current development version — v0.1.1.2 (2026-12-10; validation pending)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
 The complete project source tree and assets are synchronized to GitHub main. All three supplied models are active: the four-wall starter-room shell, prison door and first-person flashlight. Godot 4.7.2 CI run #378 passed resource import, the full regression suite, main-menu startup, game-scene startup and complete project packaging/upload. The downloaded ZIP checksum matched GitHub's digest and the archive passed its integrity check.
@@ -236,7 +236,7 @@ Earlier workflow statuses in this document are historical; this section is the c
 - Смотритель реагирует на шум из шкафа и открывает дверцу, даже если не видел вход игрока.
 - Добавлены headless-регрессии этих случаев. Проверка выполняется Actions на Godot 4.7.2; ручная визуальная проверка остаётся за локальным запуском.
 
-Старое имя архива v0.1.47 было заменено новой схемой: `Where He Keeps You v0.1.1.1.zip`.
+Старое имя архива v0.1.47 было заменено новой схемой: `Where He Keeps You v0.1.1.2.zip`.
 
 
 ## Final verification — 0.1.48
@@ -266,8 +266,10 @@ Earlier workflow statuses in this document are historical; this section is the c
 - Final GitHub Actions run #391 (`48475913867`) passed: import, script/layout/collision validation, main menu startup, game scene startup, packaging and artifact upload. Manual visual gameplay testing was not performed.
 
 
-## Loading and performance — v0.1.1.1
+## Loading and performance — v0.1.1.2
 - Added a visible loading overlay with stage text and percentage.
 - Heavy imported GLB and texture resources are requested through Godot's threaded resource loader; scene construction yields between major room-building stages.
 - Full-release loading target: 5 seconds maximum. This is a target, not yet a measured result.
-- Version format: game.chapter.room.patch. Current version: 0.1.1.1. Archive filename: Where He Keeps You v0.1.1.1.zip; project folder name remains Where_He_Keeps_You.
+- Version format: game.chapter.room.patch. Current version: 0.1.1.2. Archive filename: Where He Keeps You v0.1.1.2.zip; project folder name remains Where_He_Keeps_You.
+
+- Patch 0.1.1.2: updated the headless regression test to wait for the async gameplay loader, preventing false failures caused by inspecting the room before construction completed.
