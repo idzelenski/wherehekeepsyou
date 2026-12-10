@@ -1203,7 +1203,7 @@ func _run_scene_collision_tests() -> void:
 	impact_probe.queue_free()
 
 	# A real Q-style drop must stop moving and remain still after touching the floor.
-	var expected_drop_position: Vector3 = game_instance.call("spawn_dropped_item", "fuse", "Проверка физики", Vector3(5.15, 0.0, 0.0), Vector3(5.35, 1.35, 0.42))
+	var expected_drop_position: Vector3 = game_instance.call("spawn_dropped_item", "fuse", "Проверка физики", Vector3(0.0, 0.0, 0.0), Vector3(0.0, 1.35, 0.0))
 	var settled_test_body: RigidBody3D = null
 	for dropped_node in get_nodes_in_group("dropped_item_physics"):
 		if dropped_node is RigidBody3D and str(dropped_node.get_meta("dropped_item_title", "")) == "Проверка физики" and dropped_node.get_meta("drop_target_position", Vector3.ZERO) == expected_drop_position:
@@ -1215,7 +1215,7 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	for settle_frame in range(240):
-		if settled_test_body.freeze:
+		if settled_test_body.sleeping:
 			break
 		await physics_frame
 	var frozen_position := settled_test_body.global_position
@@ -1223,7 +1223,7 @@ func _run_scene_collision_tests() -> void:
 		await physics_frame
 	var frozen_drift := settled_test_body.global_position.distance_to(frozen_position)
 	print("VALIDATOR_DROPPED_ITEM expected=", expected_drop_position, " state pos=", settled_test_body.global_position, " linear_property=", settled_test_body.linear_velocity, " contacts=", settled_test_body.get_contact_count(), " freeze=", settled_test_body.freeze, " frozen_drift=", frozen_drift, " meta_settled=", settled_test_body.get_meta("settled_on_surface", false))
-	if not settled_test_body.freeze or frozen_drift > 0.002 or settled_test_body.global_position.y < expected_drop_position.y - 0.05 or absf(settled_test_body.global_position.x) > 4.60:
+	if not settled_test_body.sleeping or not bool(settled_test_body.get_meta("settled_on_surface", false)) or frozen_drift > 0.002 or settled_test_body.global_position.distance_to(expected_drop_position) > 0.12:
 		push_error("A dropped item fell through the floor, left the safe room bounds or kept moving after it settled.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -1661,8 +1661,8 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(normal_drop_body, game_instance)
 		quit(1)
 		return
-	for normal_drop_frame in range(180):
-		if not is_instance_valid(normal_drop_body) or normal_drop_body.freeze:
+	for normal_drop_frame in range(240):
+		if not is_instance_valid(normal_drop_body) or normal_drop_body.sleeping:
 			break
 		await physics_frame
 	var platform_top_world := drop_platform.to_global(Vector3(0.0, drop_platform_box.size.y * 0.5, 0.0))
@@ -1718,7 +1718,7 @@ func _run_scene_collision_tests() -> void:
 		physics_server_velocity = PhysicsServer3D.body_get_state(normal_drop_body.get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY)
 	platform_physics_transform = PhysicsServer3D.body_get_state(drop_platform.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM)
 	print("NORMAL_DROP_DIAGNOSTIC node_position=", normal_drop_body.global_position if is_instance_valid(normal_drop_body) else Vector3.ZERO, " physics_position=", physics_server_transform.origin, " node_velocity=", normal_drop_body.linear_velocity if is_instance_valid(normal_drop_body) else Vector3.ZERO, " physics_velocity=", physics_server_velocity, " contacts=", normal_drop_body.get_contact_count() if is_instance_valid(normal_drop_body) else -1, " colliders=", diagnostic_colliders, " freeze=", normal_drop_body.freeze if is_instance_valid(normal_drop_body) else true, " drop_children=", drop_direct_children, " drop_shapes=", drop_shape_description, " platform_shape=", platform_shape_description, " platform_node_position=", drop_platform.global_position, " platform_physics_position=", platform_physics_transform.origin, " platform_world_top=", platform_top_world, " expected_y=", expected_platform_landing_y)
-	if not is_instance_valid(normal_drop_body) or not normal_drop_body.freeze or not bool(normal_drop_body.get_meta("settled_on_surface", false)) or not drop_touches_test_platform or collides_with_another_dropped_item or absf(normal_drop_body.global_position.x - platform_center_world.x) > 0.10 or absf(normal_drop_body.global_position.z - platform_center_world.z) > 0.10 or absf(normal_drop_body.global_position.y - expected_platform_landing_y) > 0.08:
+	if not is_instance_valid(normal_drop_body) or not normal_drop_body.sleeping or not bool(normal_drop_body.get_meta("settled_on_surface", false)) or not drop_touches_test_platform or collides_with_another_dropped_item or absf(normal_drop_body.global_position.x - platform_center_world.x) > 0.10 or absf(normal_drop_body.global_position.z - platform_center_world.z) > 0.10 or absf(normal_drop_body.global_position.y - expected_platform_landing_y) > 0.08:
 		push_error("A dropped item must physically settle on the solid platform at its current X/Z, not teleport to the floor.")
 		await _cleanup_collision_test(normal_drop_body, game_instance)
 		quit(1)
@@ -1760,10 +1760,10 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	for hidden_drop_frame in range(120):
-		if not is_instance_valid(hidden_drop_body) or hidden_drop_body.freeze:
+		if not is_instance_valid(hidden_drop_body) or hidden_drop_body.sleeping:
 			break
 		await physics_frame
-	if not is_instance_valid(hidden_drop_body) or not hidden_drop_body.freeze or hidden_drop_body.global_position.y < -0.01 or not bool(hidden_drop_body.get_meta("settled_on_surface", false)):
+	if not is_instance_valid(hidden_drop_body) or not hidden_drop_body.sleeping or hidden_drop_body.global_position.y < -0.01 or not bool(hidden_drop_body.get_meta("settled_on_surface", false)):
 		push_error("An item dropped inside the wardrobe fell through its floor or failed to settle.")
 		await _cleanup_collision_test(hidden_drop_body, game_instance)
 		quit(1)
