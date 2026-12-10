@@ -557,9 +557,16 @@ func _drop_held_item(show_message: bool = true, animate_exit: bool = true, offse
 
 	var dropped_id := held_item_id
 	var dropped_title := held_item_title
-	var forward: Vector3 = -global_transform.basis.z
-	var origin_position := global_position
-	var hand_position := camera.global_position + forward * 0.30 if is_instance_valid(camera) else origin_position + Vector3(0.0, 1.25, 0.0)
+	# The validator also exercises item replacement before the player is added to
+	# the SceneTree. Use composed local transforms in that case; global_transform
+	# getters log errors for nodes outside the tree.
+	var player_world_transform: Transform3D = global_transform if is_inside_tree() else transform
+	var origin_position: Vector3 = player_world_transform.origin
+	var forward: Vector3 = -player_world_transform.basis.z
+	var hand_position: Vector3 = origin_position + player_world_transform.basis * Vector3(0.0, 1.25, -0.30)
+	if is_instance_valid(camera):
+		var camera_world_transform: Transform3D = camera.global_transform if camera.is_inside_tree() else player_world_transform * head.transform * camera.transform
+		hand_position = camera_world_transform.origin + forward * 0.30
 	if is_hidden:
 		# The hand model is hidden inside the cabinet; release from the player's
 		# actual position so the item remains inside the wardrobe shell.
@@ -567,12 +574,11 @@ func _drop_held_item(show_message: bool = true, animate_exit: bool = true, offse
 	elif is_instance_valid(held_item_anchor):
 		# Spawn at the same transform as the visible right-hand model, not at the
 		# camera origin. The rigid body then falls vertically under gravity.
-		hand_position = held_item_anchor.global_position
+		var hand_anchor_transform: Transform3D = held_item_anchor.global_transform if held_item_anchor.is_inside_tree() else player_world_transform * head.transform * camera.transform * held_item_anchor.transform
+		hand_position = hand_anchor_transform.origin
 	if offset_replacement:
 		# The old item must not overlap the new item when inventory is replaced.
-		# A short step behind the hand leaves clear physics space while preserving
-		# its hand-height drop and normal gravity-driven fall.
-		hand_position += global_transform.basis.z * 0.32
+		hand_position += player_world_transform.basis.z * 0.32
 
 	var drop_position := hand_position
 	var throw_origin := hand_position
