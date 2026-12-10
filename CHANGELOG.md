@@ -1,3 +1,10 @@
+## 0.1.1.12 — First-room door model replacement
+- Imported the user's `first_room_door.glb` source from Dropbox. The inspected leaf is flat, with no folded side lips; the visible thickness projection belongs to the localized handle/lock on the right.
+- The model contains 2,000,000 triangles and embeds 4K base-colour, normal and metallic-roughness textures. The Godot material override retains the embedded base-colour and normal maps while forcing matte, non-metallic, double-sided shading to avoid a black door in GL Compatibility.
+- Updated the first-room door model path. Preserved the existing measured opening, leaf dimensions, left-side hinge pivot, lockpick/keyhole interaction, E interaction, blocker collision and wall-side hinge mounts.
+- Added embedded-texture regression checks and a diagnostic for the pre-existing Stalker capsule CI failure. Full Godot 4.7.2 validation is pending; no manual visual playthrough or device-specific performance test is claimed.
+- Version 0.1.1.12 = development / chapter 1 / room 1 / patch 12.
+
 ## 0.1.1.11 — Stalker wall clearance, flashlight, item hover and interaction pacing
 - Increased the Stalker's physical collision capsule radius from 32 cm to 37 cm, matched the navigation/detour capsules to the physical 2.1 m body, and raised CharacterBody safe margin to 25 mm. Updated the wall regression to validate the actual capsule and world collision.
 - Re-aimed the flashlight spotlight exactly along the camera's forward axis; it no longer points off to the side. Increased reach to 20 m, cone angle to 65 degrees, energy to 4.2 and softened edge attenuation to 0.55.
