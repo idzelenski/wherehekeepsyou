@@ -1710,7 +1710,12 @@ func _run_scene_collision_tests() -> void:
 			str(drop_platform_shape.global_position),
 			str(drop_platform_shape.global_basis.get_scale())
 		]
-	print("NORMAL_DROP_DIAGNOSTIC position=", normal_drop_body.global_position if is_instance_valid(normal_drop_body) else Vector3.ZERO, " velocity=", normal_drop_body.linear_velocity if is_instance_valid(normal_drop_body) else Vector3.ZERO, " contacts=", normal_drop_body.get_contact_count() if is_instance_valid(normal_drop_body) else -1, " colliders=", diagnostic_colliders, " freeze=", normal_drop_body.freeze if is_instance_valid(normal_drop_body) else true, " drop_children=", drop_direct_children, " drop_shapes=", drop_shape_description, " platform_shape=", platform_shape_description, " platform_world_top=", platform_top_world, " expected_y=", expected_platform_landing_y)
+	var physics_server_transform := Transform3D.IDENTITY
+	var physics_server_velocity := Vector3.ZERO
+	if is_instance_valid(normal_drop_body):
+		physics_server_transform = PhysicsServer3D.body_get_state(normal_drop_body.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM)
+		physics_server_velocity = PhysicsServer3D.body_get_state(normal_drop_body.get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY)
+	print("NORMAL_DROP_DIAGNOSTIC node_position=", normal_drop_body.global_position if is_instance_valid(normal_drop_body) else Vector3.ZERO, " physics_position=", physics_server_transform.origin, " node_velocity=", normal_drop_body.linear_velocity if is_instance_valid(normal_drop_body) else Vector3.ZERO, " physics_velocity=", physics_server_velocity, " contacts=", normal_drop_body.get_contact_count() if is_instance_valid(normal_drop_body) else -1, " colliders=", diagnostic_colliders, " freeze=", normal_drop_body.freeze if is_instance_valid(normal_drop_body) else true, " drop_children=", drop_direct_children, " drop_shapes=", drop_shape_description, " platform_shape=", platform_shape_description, " platform_world_top=", platform_top_world, " expected_y=", expected_platform_landing_y)
 	if not is_instance_valid(normal_drop_body) or not normal_drop_body.freeze or not bool(normal_drop_body.get_meta("settled_on_surface", false)) or not drop_touches_test_platform or collides_with_another_dropped_item or absf(normal_drop_body.global_position.x - platform_center_world.x) > 0.10 or absf(normal_drop_body.global_position.z - platform_center_world.z) > 0.10 or absf(normal_drop_body.global_position.y - expected_platform_landing_y) > 0.08:
 		push_error("A dropped item must physically settle on the solid platform at its current X/Z, not teleport to the floor.")
 		await _cleanup_collision_test(normal_drop_body, game_instance)
