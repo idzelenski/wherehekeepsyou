@@ -69,7 +69,7 @@ func _build_player_body() -> void:
 	held_item_anchor = Node3D.new()
 	held_item_anchor.name = "HeldItemAnchor"
 	# Keep held objects comfortably inside the view and away from the near clip plane.
-	held_item_anchor.position = Vector3(0.28, -0.34, -0.82)
+	held_item_anchor.position = Vector3(-0.28, -0.34, -0.82)
 	held_item_anchor.rotation = Vector3(deg_to_rad(-5.0), deg_to_rad(-10.0), deg_to_rad(12.0))
 	held_item_anchor.visible = false
 	camera.add_child(held_item_anchor)
@@ -96,13 +96,15 @@ func _build_player_body() -> void:
 		else:
 			flashlight_model.name = "FlashlightVisual"
 			flashlight_model.scale = Vector3.ONE * 0.28
-			flashlight_model.position = Vector3(0.25, -0.24, -0.46)
-			flashlight_model.rotation.y = 0.0
+			flashlight_model.position = Vector3(-0.25, -0.24, -0.46)
+			# The imported lens faces +Z; rotate the model so it points forward (-Z).
+			flashlight_model.rotation.y = PI
 			camera.add_child(flashlight_model)
 			for mesh_node in flashlight_model.find_children("*", "MeshInstance3D", true, false):
 				(mesh_node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			# Put the beam origin at the forward tip of the visible flashlight model.
-			flashlight.position = Vector3(0.25, -0.197, -0.624)
+			flashlight.position = Vector3(-0.25, -0.197, -0.624)
+			flashlight.rotation = Vector3.ZERO
 
 	interaction_ray = RayCast3D.new()
 	interaction_ray.target_position = Vector3(0, 0, -2.2)
