@@ -921,7 +921,7 @@ func _build_materials_from_textures() -> void:
 	mat_ceiling.uv1_scale = Vector3(0.18, 0.18, 0.18)
 	mat_ceiling.normal_texture = null
 	mat_ceiling.normal_enabled = false
-	mat_ceiling.uv1_triplanar = false
+	mat_ceiling.uv1_triplanar = true
 	mat_ceiling.roughness = 0.98
 	var cell_floor_tex := load("res://assets/textures/cell_floor_color.jpg") as Texture2D
 	var cell_floor_normal := load("res://assets/textures/cell_floor_normal.jpg") as Texture2D
