@@ -342,6 +342,7 @@ PATCH 0.1.1.8 — WALL CONTACT, DOOR ALBEDO AND ITEM PHYSICS
 - Increased flashlight reach to 18.5 m, widened its beam to 55 degrees and aligned the visible flashlight model with its inward-aimed spotlight so it reaches the right-hand item.
 - Ordinary Q-drops now originate at the visible right-hand anchor and have zero initial velocity, falling under gravity. Emergency recovery raycasts only below the current item bottom and cannot lift an item onto an overhead surface.
 - Stalker uses world collision layer/mask 1, 10 mm safe margin and eight slide iterations; an automated movement regression checks it stops at the north wall.
+- Godot run #440 imported assets and compiled scripts; the wall-slide regression exposed an invalid test spawn placed 5 cm inside the wall capsule clearance. The test now starts at x=4.47 m, tangent to the 4.48 m player-centre limit, and still checks uninterrupted parallel movement.
 - GitHub Actions Godot 4.7.2 validation and complete ZIP packaging are running. No manual visual playthrough or device-specific performance test is claimed.
 - Version 0.1.1.10 = development / chapter 1 / room 1 / patch 10.
 - Source base: `6023e197d9`; this patch contains the seven reported gameplay corrections. Validation and ZIP must be checked against the final commit; no manual visual playthrough or device-specific performance test is claimed.
