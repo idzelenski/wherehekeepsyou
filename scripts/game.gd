@@ -1553,7 +1553,7 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	add_child(body)
 
 	body.set_meta("item_half_height", box.size.y * 0.5)
-	body.linear_velocity = Vector3(0.0, -0.18 if gentle_drop else -0.25, 0.0)
+	body.linear_velocity = Vector3.ZERO
 	body.angular_velocity = Vector3.ZERO
 	area.monitoring = true
 	area.collision_layer = 2
