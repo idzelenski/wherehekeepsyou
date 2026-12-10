@@ -256,8 +256,7 @@ func _run_scene_collision_tests() -> void:
 	var keyhole := game_instance.get_meta("cell_door_area", null) as Area3D
 	var prison_door_body := game_instance.get_node("PrisonCellDoor") as AnimatableBody3D
 	var leaf_width := float(game_instance.get_meta("cell_door_leaf_width", 0.0))
-	var door_center_x := float(game_instance.get_meta("cell_door_center_x", 0.0))
-	var expected_door_pivot_x := door_center_x - leaf_width * 0.5
+	var expected_door_pivot_x := float(game_instance.get_meta("cell_door_center_x", 0.0)) - leaf_width * 0.5
 	if leaf_width < 1.60 or absf(prison_door_body.position.x - expected_door_pivot_x) > 0.005 or keyhole == null or keyhole.position.x < leaf_width * 0.60:
 		push_error("Prison door must pivot at its visible left hinges and keep the keyhole on the opposite handle side.")
 		await _cleanup_collision_test(null, game_instance)
