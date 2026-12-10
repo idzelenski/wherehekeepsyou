@@ -818,8 +818,11 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	# The Stalker itself must use world collision and stop at the same north wall.
-	if live_stalker.collision_layer != 1 or live_stalker.collision_mask != 1 or absf(live_stalker.safe_margin - 0.01) > 0.001 or live_stalker.max_slides < 8:
-		push_error("Stalker must have explicit world collision, a small safe margin and enough slide iterations.")
+	var stalker_collision_nodes := live_stalker.find_children("*", "CollisionShape3D", false, false)
+	var stalker_collision := stalker_collision_nodes[0] as CollisionShape3D if not stalker_collision_nodes.is_empty() else null
+	var stalker_capsule := stalker_collision.shape as CapsuleShape3D if stalker_collision != null else null
+	if live_stalker.collision_layer != 1 or live_stalker.collision_mask != 1 or absf(live_stalker.safe_margin - 0.025) > 0.001 or live_stalker.max_slides < 8 or stalker_capsule == null or stalker_capsule.radius < 0.37 or stalker_capsule.height < 2.1:
+		push_error("Stalker must use a full-width 37 cm world-collision capsule, 25 mm safe margin and robust wall sliding.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -1107,6 +1110,36 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	var camera_for_drawer_item := live_player.get("camera") as Camera3D
+	var saved_drawer_camera_transform := camera_for_drawer_item.global_transform
+	camera_for_drawer_item.global_position = opened_item_global_position + Vector3(0.0, 0.055, 0.85)
+	camera_for_drawer_item.look_at(opened_item_global_position, Vector3.UP)
+	await physics_frame
+	var aimed_drawer_item: Object = live_player.call("get_aimed_interactable")
+	if aimed_drawer_item != lockpick_in_drawer:
+		push_error("Aiming directly at the lockpick from a shallow angle still selects the drawer instead of the item.")
+		camera_for_drawer_item.global_transform = saved_drawer_camera_transform
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	live_player.call("_update_aim_highlight")
+	var lockpick_meshes := lockpick_in_drawer.find_children("*", "MeshInstance3D", true, false)
+	if lockpick_meshes.is_empty():
+		push_error("The lockpick model contains no meshes to highlight.")
+		camera_for_drawer_item.global_transform = saved_drawer_camera_transform
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	for lockpick_mesh_node in lockpick_meshes:
+		if (lockpick_mesh_node as GeometryInstance3D).material_overlay == null:
+			push_error("The aimed lockpick did not receive its green hover highlight.")
+			camera_for_drawer_item.global_transform = saved_drawer_camera_transform
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+	live_player.call("_set_hovered_item_target", null)
+	camera_for_drawer_item.global_transform = saved_drawer_camera_transform
+
 	# The item sphere must be selectable from every horizontal side and from above/below.
 	var item_ray_directions: Array[Vector3] = [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK, Vector3.UP, Vector3.DOWN]
 	for ray_direction in item_ray_directions:
@@ -1145,6 +1178,55 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	# The first two toggles are immediate; the third starts a one-second cooldown.
+	var cooldown_probe := Area3D.new()
+	cooldown_probe.set_script(load("res://scripts/interactable.gd"))
+	cooldown_probe.name = "ThreeToggleCooldownRegression"
+	cooldown_probe.set("kind", "drawer")
+	cooldown_probe.set("title", "Проверка механизма")
+	game_instance.add_child(cooldown_probe)
+	live_player.set("last_toggled_interactable", null)
+	live_player.set("consecutive_toggle_count", 0)
+	live_player.set("last_toggle_action_msec", 0)
+	cooldown_probe.call("interact", live_player)
+	if int(cooldown_probe.get("action_cooldown_until_msec")) > Time.get_ticks_msec():
+		push_error("The first drawer toggle must not start a cooldown.")
+		cooldown_probe.queue_free()
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	cooldown_probe.call("interact", live_player)
+	if int(cooldown_probe.get("action_cooldown_until_msec")) > Time.get_ticks_msec():
+		push_error("The second drawer toggle must not start a cooldown.")
+		cooldown_probe.queue_free()
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	cooldown_probe.call("interact", live_player)
+	var cooldown_after_third := int(cooldown_probe.get("action_cooldown_until_msec"))
+	var opened_after_third := bool(cooldown_probe.get("opened"))
+	if cooldown_after_third <= Time.get_ticks_msec():
+		push_error("The third consecutive toggle must start the cooldown.")
+		cooldown_probe.queue_free()
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	cooldown_probe.call("interact", live_player)
+	if bool(cooldown_probe.get("opened")) != opened_after_third:
+		push_error("A fourth toggle must be blocked while the three-toggle cooldown is active.")
+		cooldown_probe.queue_free()
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	await create_timer(1.05).timeout
+	cooldown_probe.call("interact", live_player)
+	if bool(cooldown_probe.get("opened")) == opened_after_third:
+		push_error("The drawer did not become usable again after the three-toggle cooldown expired.")
+		cooldown_probe.queue_free()
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	cooldown_probe.queue_free()
 	reward_drawer.call("interact", live_player)
 	await create_timer(1.05).timeout
 
@@ -1507,8 +1589,12 @@ func _run_scene_collision_tests() -> void:
 	var held_item_anchor := live_player.get("held_item_anchor") as Node3D
 	var held_flashlight_model := live_player.get("flashlight_model") as Node3D
 	var held_flashlight_beam := live_player.get("flashlight") as SpotLight3D
-	if held_item_anchor == null or held_item_anchor.position.x < 0.55 or held_flashlight_model == null or held_flashlight_model.position.x > -0.35 or held_flashlight_beam == null or held_flashlight_beam.position.x > -0.35 or absf(held_flashlight_beam.spot_range - 18.5) > 0.01 or absf(held_flashlight_beam.spot_angle - 55.0) > 0.01:
-		push_error("Ordinary held items must be on the right, with the flashlight alone on the left.")
+	var flashlight_fill := live_player.get("flashlight_fill") as OmniLight3D
+	var camera_for_flashlight := live_player.get("camera") as Camera3D
+	var beam_forward := -held_flashlight_beam.global_basis.z.normalized() if held_flashlight_beam != null else Vector3.ZERO
+	var camera_forward := -camera_for_flashlight.global_basis.z.normalized() if camera_for_flashlight != null else Vector3.ZERO
+	if held_item_anchor == null or held_item_anchor.position.x < 0.55 or held_flashlight_model == null or held_flashlight_model.position.x > -0.35 or held_flashlight_beam == null or held_flashlight_beam.position.x > -0.35 or absf(held_flashlight_beam.spot_range - 20.0) > 0.01 or absf(held_flashlight_beam.spot_angle - 65.0) > 0.01 or absf(held_flashlight_beam.light_energy - 4.2) > 0.01 or absf(held_flashlight_beam.spot_attenuation - 0.55) > 0.01 or beam_forward.dot(camera_forward) < 0.98 or flashlight_fill == null or absf(flashlight_fill.omni_range - 2.8) > 0.01:
+		push_error("The flashlight must point straight ahead, keep its wider reach and provide soft close-range fill.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
