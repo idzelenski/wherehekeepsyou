@@ -1492,7 +1492,6 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	physics_material.friction = 1.0
 	physics_material.bounce = 0.0
 	body.physics_material_override = physics_material
-	add_child(body)
 
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -1512,16 +1511,22 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	shape.shape = box
 	body.add_child(shape)
 
+	# Move the pickup Area under the not-yet-active rigid body. The body must
+	# enter the physics world at its final spawn transform, not at the default origin.
 	var original_basis := area.global_basis
-	area.reparent(body)
+	var area_parent := area.get_parent()
+	if area_parent != null:
+		area_parent.remove_child(area)
+	body.add_child(area)
 	area.transform = Transform3D.IDENTITY
-	area.global_basis = original_basis
+	area.basis = global_transform.basis.inverse() * original_basis
 	var safe_start := Vector3(
 		clampf(start_position.x, -4.45, 4.45),
 		maxf(start_position.y, end_position.y + box.size.y * 0.5 + 0.08),
 		clampf(start_position.z, -3.95, 3.95)
 	)
-	body.global_position = safe_start
+	body.position = to_local(safe_start)
+	add_child(body)
 
 	var direction := end_position - start_position
 	direction.y = 0.0
@@ -1546,8 +1551,12 @@ func _on_dropped_item_impact(_surface: Node, dropped_body: RigidBody3D) -> void:
 	emit_world_noise(dropped_body.global_position, 8.0)
 
 func _settle_dropped_item_on_ground(body: RigidBody3D, expected_surface_position: Vector3) -> void:
-	# Keep a known, precomputed landing point as a hard safety net. This catches
-	# tunnelling immediately instead of waiting for the item to disappear below the floor.
+	# Let the physics server register the rigid body at its configured spawn transform
+	# before querying contacts. Checking contacts in the creation frame could read the
+	# body's old origin contacts and freeze a newly thrown object at (0, 0, 0).
+	await get_tree().physics_frame
+	if not is_instance_valid(body):
+		return
 	var stable_frames := 0
 	for frame_index in range(150):
 		if not is_instance_valid(body):
