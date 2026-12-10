@@ -178,11 +178,14 @@ func _ready() -> void:
 			vision_distance = 14.0
 	if game_state_node != null and (game_state_node.get("modifiers") as Dictionary).get("fast_stalker", false):
 		base_speed += 0.8
-	safe_margin = 0.025
+	# Explicit world collision: Stalker must collide with the same solid wall boxes as the player.
+	collision_layer = 1
+	collision_mask = 1
+	safe_margin = 0.01
 	floor_snap_length = 0.20
 	floor_max_angle = deg_to_rad(48.0)
 	floor_constant_speed = false
-	max_slides = 4
+	max_slides = 8
 	stationary_check_position = global_position
 	call_deferred("_build_navigation_grid")
 
