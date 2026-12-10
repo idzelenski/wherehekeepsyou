@@ -8,7 +8,7 @@ on:
       - .github/workflows/door-asset-transfer-temp.yml
 
 permissions:
-  contents: read
+  contents: write
   actions: write
 
 jobs:
@@ -16,7 +16,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Download shared Dropbox folder
+      - name: Checkout transfer branch
+        uses: actions/checkout@v4
+        with:
+          ref: assistant/import-first-room-door-20261210
+
+      - name: Download shared Dropbox folder and extract the exact model
         shell: bash
         run: |
           set -euo pipefail
@@ -29,11 +34,17 @@ jobs:
           unzip -p /tmp/dropbox_models.zip "$door_path" > /tmp/first_room_door.zip
           test -s /tmp/first_room_door.zip
           unzip -tq /tmp/first_room_door.zip
+          mkdir -p assets/imported_models/first_room_door
+          unzip -p /tmp/first_room_door.zip first_room_door.glb > assets/imported_models/first_room_door/first_room_door.glb
+          test "$(stat -c%s assets/imported_models/first_room_door/first_room_door.glb)" -gt 70000000
+          file assets/imported_models/first_room_door/first_room_door.glb
 
-      - name: Upload door source archive
-        uses: actions/upload-artifact@v4
-        with:
-          name: first-room-door-source
-          path: /tmp/first_room_door.zip
-          if-no-files-found: error
-          retention-days: 1
+      - name: Commit imported model to transfer branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/imported_models/first_room_door/first_room_door.glb
+          git commit -m "Import first room door GLB"
+          git push origin HEAD:assistant/import-first-room-door-20261210
