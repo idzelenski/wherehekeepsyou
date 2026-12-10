@@ -81,8 +81,9 @@ func _build_player_body() -> void:
 	held_item_anchor = Node3D.new()
 	held_item_anchor.name = "HeldItemAnchor"
 	# Keep held objects comfortably inside the view and away from the near clip plane.
-	held_item_anchor.position = Vector3(0.58, -0.34, -0.88)
-	held_item_anchor.rotation = Vector3(deg_to_rad(-5.0), deg_to_rad(-10.0), deg_to_rad(12.0))
+	held_item_anchor.position = Vector3(0.62, -0.37, -0.78)
+	# Granny-style viewmodel: held objects enter from the lower-right at a clear diagonal.
+	held_item_anchor.rotation = Vector3(deg_to_rad(-8.0), deg_to_rad(-10.0), deg_to_rad(-25.0))
 	held_item_anchor.visible = false
 	camera.add_child(held_item_anchor)
 
@@ -90,10 +91,10 @@ func _build_player_body() -> void:
 	flashlight.name = "GrannyStyleFlashlight"
 	# Restored flashlight behaviour from the earlier build.
 	flashlight.light_color = Color("#d9e8d9")
-	flashlight.light_energy = 4.2
-	flashlight.spot_range = 20.0
-	flashlight.spot_angle = 65.0
-	flashlight.spot_attenuation = 0.55
+	flashlight.light_energy = 3.2
+	flashlight.spot_range = 9.0
+	flashlight.spot_angle = 40.0
+	flashlight.spot_attenuation = 0.85
 	flashlight.distance_fade_enabled = false
 	# Disable the noisy real-time shadow map. The 3D spotlight still illuminates
 	# surfaces, while eliminating crawling shadow noise on distant plaster walls.
@@ -109,25 +110,25 @@ func _build_player_body() -> void:
 			push_error("The supplied flashlight scene has no Node3D root.")
 		else:
 			flashlight_model.name = "FlashlightVisual"
-			flashlight_model.scale = Vector3.ONE * 0.28
-			flashlight_model.position = Vector3(-0.38, -0.25, -0.50)
-			# The imported flashlight lens faces +Z. Rotate it to point straight
-			# along the camera's -Z view axis, instead of angling off to the side.
+			flashlight_model.scale = Vector3.ONE * 0.17
+			# Keep only the front portion in view, cropped naturally by the lower-left screen edge.
+			flashlight_model.position = Vector3(-0.50, -0.40, -0.48)
+			# The imported lens faces +Z. Its slight inward yaw matches the narrowed beam.
 			camera.add_child(flashlight_model)
 			for mesh_node in flashlight_model.find_children("*", "MeshInstance3D", true, false):
 				(mesh_node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			flashlight_model.rotation = Vector3(0.0, PI, 0.0)
-			flashlight.position = Vector3(-0.38, -0.205, -0.70)
-			flashlight.rotation = Vector3.ZERO
+			flashlight_model.rotation = Vector3(0.0, PI - deg_to_rad(10.0), 0.0)
+			flashlight.position = Vector3(-0.50, -0.34, -0.67)
+			flashlight.rotation = Vector3(0.0, deg_to_rad(-10.0), 0.0)
 
 	# Soft close-range illumination prevents nearby walls/wardrobe from going black.
 	flashlight_fill = OmniLight3D.new()
 	flashlight_fill.name = "FlashlightCloseRangeFill"
 	flashlight_fill.light_color = Color("#d9e8d9")
-	flashlight_fill.light_energy = 0.75
-	flashlight_fill.omni_range = 2.8
+	flashlight_fill.light_energy = 0.32
+	flashlight_fill.omni_range = 1.35
 	flashlight_fill.shadow_enabled = false
-	flashlight_fill.position = Vector3(-0.22, -0.16, -0.42)
+	flashlight_fill.position = Vector3(-0.43, -0.31, -0.44)
 	camera.add_child(flashlight_fill)
 
 	interaction_ray = RayCast3D.new()
@@ -174,8 +175,8 @@ func _physics_process(delta: float) -> void:
 		aim_highlight_refresh_timer = 0.06
 	if is_instance_valid(flashlight_fill):
 		flashlight_fill.visible = is_instance_valid(flashlight) and flashlight.visible
-		flashlight_fill.light_energy = 1.15 if is_hidden else 0.75
-		flashlight_fill.omni_range = 3.5 if is_hidden else 2.8
+		flashlight_fill.light_energy = 0.42 if is_hidden else 0.32
+		flashlight_fill.omni_range = 1.60 if is_hidden else 1.35
 	# Lockpicking is a normal interaction, so its hold/update logic also runs in spectator mode.
 	if lockpick_target != null:
 		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or get_aimed_interactable() != lockpick_target or not has_item("lockpick"):
@@ -727,7 +728,7 @@ func _refresh_held_item_visual() -> void:
 	elif held_item_id == "archive_file":
 		_attach_held_model("res://assets/models/furniture_books.glb", 2.0, Vector3(0.075, 0.052, -0.04725))
 	elif held_item_id == "lockpick":
-		_attach_held_model("res://assets/models/user_lockpick.glb", 0.25, Vector3(-0.2045, 0.081, 0.0), Vector3(0.0, 0.0, deg_to_rad(-15.0)))
+		_attach_held_model("res://assets/models/user_lockpick.glb", 0.25, Vector3(-0.2045, 0.081, 0.0), Vector3(0.0, 0.0, deg_to_rad(-10.0)))
 	else:
 		var fallback := MeshInstance3D.new()
 		var fallback_mesh := BoxMesh.new()
@@ -767,7 +768,7 @@ func _update_held_item_bob(delta: float) -> void:
 	var is_moving := Vector2(velocity.x, velocity.z).length() > 0.25
 	held_item_bob_time += delta * (7.5 if is_moving else 1.8)
 	var amplitude := 0.012 if is_moving else 0.003
-	held_item_anchor.position.y = -0.34 + sin(held_item_bob_time) * amplitude
+	held_item_anchor.position.y = -0.37 + sin(held_item_bob_time) * amplitude
 
 func show_hint(message: String) -> void:
 	hint_requested.emit(message)
