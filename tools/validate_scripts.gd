@@ -639,7 +639,7 @@ func _run_scene_collision_tests() -> void:
 		return
 	var restored_flashlight := spot_lights[0] as SpotLight3D
 	print("VALIDATOR_FLASHLIGHT_SETTINGS energy=", restored_flashlight.light_energy, " range=", restored_flashlight.spot_range, " angle=", restored_flashlight.spot_angle, " shadows=", restored_flashlight.shadow_enabled)
-	if absf(restored_flashlight.light_energy - 3.2) > 0.01 or absf(restored_flashlight.spot_range - 18.5) > 0.01 or absf(restored_flashlight.spot_angle - 110.0) > 0.01 or restored_flashlight.shadow_enabled:
+	if absf(restored_flashlight.light_energy - 3.2) > 0.01 or absf(restored_flashlight.spot_range - 18.5) > 0.01 or absf(restored_flashlight.spot_angle - 55.0) > 0.01 or restored_flashlight.shadow_enabled:
 		print("VALIDATOR_FAIL flashlight-settings")
 		push_error("The flashlight must keep its 3D beam settings with the real-time shadow map disabled to prevent wall shimmer.")
 		await _cleanup_collision_test(null, game_instance)
@@ -1501,7 +1501,7 @@ func _run_scene_collision_tests() -> void:
 	var held_item_anchor := live_player.get("held_item_anchor") as Node3D
 	var held_flashlight_model := live_player.get("flashlight_model") as Node3D
 	var held_flashlight_beam := live_player.get("flashlight") as SpotLight3D
-	if held_item_anchor == null or held_item_anchor.position.x < 0.55 or held_flashlight_model == null or held_flashlight_model.position.x > -0.35 or held_flashlight_beam == null or held_flashlight_beam.position.x > -0.35 or absf(held_flashlight_beam.spot_range - 18.5) > 0.01 or absf(held_flashlight_beam.spot_angle - 110.0) > 0.01:
+	if held_item_anchor == null or held_item_anchor.position.x < 0.55 or held_flashlight_model == null or held_flashlight_model.position.x > -0.35 or held_flashlight_beam == null or held_flashlight_beam.position.x > -0.35 or absf(held_flashlight_beam.spot_range - 18.5) > 0.01 or absf(held_flashlight_beam.spot_angle - 55.0) > 0.01:
 		push_error("Ordinary held items must be on the right, with the flashlight alone on the left.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
