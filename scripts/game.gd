@@ -1507,7 +1507,9 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	body.continuous_cd = true
 	body.can_sleep = true
 	body.contact_monitor = true
-	body.max_contacts_reported = 4
+	body.max_contacts_reported = 8
+	body.can_sleep = false
+	body.gravity_scale = 1.0
 	body.body_entered.connect(_on_dropped_item_impact.bind(body))
 	if player != null and is_instance_valid(player):
 		body.add_collision_exception_with(player)
@@ -1556,6 +1558,8 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	body.set_meta("item_half_height", box.size.y * 0.5)
 	body.linear_velocity = Vector3.ZERO
 	body.angular_velocity = Vector3.ZERO
+	body.sleeping = false
+	body.wake_up()
 	area.monitoring = true
 	area.collision_layer = 2
 	call_deferred("_settle_dropped_item_on_ground", body, end_position)
@@ -1571,6 +1575,9 @@ func _settle_dropped_item_on_ground(body: RigidBody3D, _expected_surface_positio
 	await get_tree().physics_frame
 	if not is_instance_valid(body):
 		return
+	body.can_sleep = false
+	body.sleeping = false
+	body.wake_up()
 	var stable_frames := 0
 	for frame_index in range(180):
 		if not is_instance_valid(body):
@@ -1596,6 +1603,7 @@ func _settle_dropped_item_on_ground(body: RigidBody3D, _expected_surface_positio
 			body.angular_velocity = Vector3.ZERO
 			body.sleeping = true
 			body.set_meta("settled_on_surface", true)
+			body.can_sleep = true
 			return
 		await get_tree().physics_frame
 	if not is_instance_valid(body):
