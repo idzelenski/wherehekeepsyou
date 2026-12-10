@@ -461,7 +461,8 @@ func add_item(item_id: String, item_title: String) -> void:
 	var replaced_title := ""
 	if held_item_id != "":
 		replaced_title = held_item_title
-		_drop_held_item(false)
+		# Keep the replaced item clear of the new item that will occupy the hand.
+		_drop_held_item(false, true, true)
 
 	inventory.clear()
 	held_item_id = item_id
@@ -492,7 +493,7 @@ func consume_item(item_id: String) -> bool:
 	return true
 
 
-func _drop_held_item(show_message: bool = true, animate_exit: bool = true) -> bool:
+func _drop_held_item(show_message: bool = true, animate_exit: bool = true, offset_replacement: bool = false) -> bool:
 	if held_item_id == "":
 		return false
 
@@ -509,6 +510,11 @@ func _drop_held_item(show_message: bool = true, animate_exit: bool = true) -> bo
 		# Spawn at the same transform as the visible right-hand model, not at the
 		# camera origin. The rigid body then falls vertically under gravity.
 		hand_position = held_item_anchor.global_position
+	if offset_replacement:
+		# The old item must not overlap the new item when inventory is replaced.
+		# A short step behind the hand leaves clear physics space while preserving
+		# its hand-height drop and normal gravity-driven fall.
+		hand_position += global_transform.basis.z * 0.32
 
 	var drop_position := hand_position
 	var throw_origin := hand_position

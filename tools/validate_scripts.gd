@@ -1633,6 +1633,18 @@ func _run_scene_collision_tests() -> void:
 	live_player.call("add_item", "lockpick", "Контрольный сброс на платформу")
 	var held_anchor_for_drop := live_player.get("held_item_anchor") as Node3D
 	var expected_hand_drop_origin := held_anchor_for_drop.global_position
+	var replaced_item_body: RigidBody3D = null
+	for previous_drop in get_nodes_in_group("dropped_item_physics"):
+		if previous_drop is RigidBody3D and str(previous_drop.get_meta("dropped_item_title", "")) == "Отмычка для теста":
+			replaced_item_body = previous_drop as RigidBody3D
+	if replaced_item_body == null or Vector2(
+		replaced_item_body.global_position.x - expected_hand_drop_origin.x,
+		replaced_item_body.global_position.z - expected_hand_drop_origin.z
+	).length() < 0.20:
+		push_error("Replacing a held item must drop the previous item clear of the new hand item.")
+		await _cleanup_collision_test(replaced_item_body, game_instance)
+		quit(1)
+		return
 	var normal_drop_ok: bool = live_player.call("_drop_held_item", false, false)
 	var normal_drop_body: RigidBody3D = null
 	for dropped_node in get_nodes_in_group("dropped_item_physics"):
@@ -1658,11 +1670,15 @@ func _run_scene_collision_tests() -> void:
 	var expected_platform_landing_y := platform_top_world.y + 0.05 * 0.5 + 0.015
 	var colliding_bodies := normal_drop_body.get_colliding_bodies() if is_instance_valid(normal_drop_body) else []
 	var drop_touches_test_platform := colliding_bodies.has(drop_platform)
+	var collides_with_another_dropped_item := false
+	for contact_body in colliding_bodies:
+		if contact_body is RigidBody3D and contact_body != normal_drop_body and contact_body.name == "DroppedItemPhysics":
+			collides_with_another_dropped_item = true
 	var diagnostic_colliders: Array[String] = []
 	for diagnostic_collider in colliding_bodies:
 		diagnostic_colliders.append(str(diagnostic_collider.name))
 	print("NORMAL_DROP_DIAGNOSTIC position=", normal_drop_body.global_position if is_instance_valid(normal_drop_body) else Vector3.ZERO, " contacts=", normal_drop_body.get_contact_count() if is_instance_valid(normal_drop_body) else -1, " colliders=", diagnostic_colliders, " freeze=", normal_drop_body.freeze if is_instance_valid(normal_drop_body) else true, " platform_world_top=", platform_top_world, " expected_y=", expected_platform_landing_y)
-	if not is_instance_valid(normal_drop_body) or not normal_drop_body.freeze or not bool(normal_drop_body.get_meta("settled_on_surface", false)) or not drop_touches_test_platform or absf(normal_drop_body.global_position.x - platform_center_world.x) > 0.10 or absf(normal_drop_body.global_position.z - platform_center_world.z) > 0.10 or absf(normal_drop_body.global_position.y - expected_platform_landing_y) > 0.08:
+	if not is_instance_valid(normal_drop_body) or not normal_drop_body.freeze or not bool(normal_drop_body.get_meta("settled_on_surface", false)) or not drop_touches_test_platform or collides_with_another_dropped_item or absf(normal_drop_body.global_position.x - platform_center_world.x) > 0.10 or absf(normal_drop_body.global_position.z - platform_center_world.z) > 0.10 or absf(normal_drop_body.global_position.y - expected_platform_landing_y) > 0.08:
 		push_error("A dropped item must physically settle on the solid platform at its current X/Z, not teleport to the floor.")
 		await _cleanup_collision_test(normal_drop_body, game_instance)
 		quit(1)
