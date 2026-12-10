@@ -258,3 +258,12 @@ Godot 4.7.2 GitHub Actions run #396 (48491297092) PASSED on commit 8ee5ed0abe29e
 - Stalker navigation grid reduced from 5,200 to 672 cells; path refresh slowed and movement softened to reduce CPU use and wall-contact jitter.
 - Local persistence/offline caching is planned separately; this patch does not yet implement the full cache/save system.
 - Version 0.1.1.3 = development / chapter 1 / room 1 / patch 3.
+
+
+## 0.1.1.3 — flashlight, navigation and ceiling texture
+- Moved the first-person flashlight farther to the left side of the camera view and aligned the beam origin with it.
+- Reduced Stalker's navigation grid from 672 to 288 cells, widened grid spacing, and yielded between batches so weak devices can keep processing frames.
+- Removed per-frame navigation refresh on wall contact; route refresh is throttled to reduce oscillation at walls.
+- Re-enabled triplanar plaster projection on the ceiling material so the ceiling slab uses its plaster texture.
+- The requested Dropbox archive `player_prison_door.zip` was located. The existing project path already points to its imported GLB; the source ZIP binary could not be retrieved through the available Dropbox file-content interface in this pass, so the black-material cause is not yet confirmed or changed.
+- Future local caching: plan to keep imported assets in the installed game resource pack and persist user settings/save data under `user://`; no separate cache layer added yet.
