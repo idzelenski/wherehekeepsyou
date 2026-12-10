@@ -1,8 +1,9 @@
-# Where He Keeps You — актуальное состояние (v0.1.48)
+# Where He Keeps You — актуальное состояние (v0.1.1.1)
 
 # PROJECT SUMMARY — Where He Keeps You
 
-## Current verified release — v0.1.47 (2026-12-09)
+## Latest verified legacy build — v0.1.47 (2026-12-09)
+## Current development version — v0.1.1.1 (2026-12-10; validation pending)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
 The complete project source tree and assets are synchronized to GitHub main. All three supplied models are active: the four-wall starter-room shell, prison door and first-person flashlight. Godot 4.7.2 CI run #378 passed resource import, the full regression suite, main-menu startup, game-scene startup and complete project packaging/upload. The downloaded ZIP checksum matched GitHub's digest and the archive passed its integrity check.
@@ -235,13 +236,13 @@ Earlier workflow statuses in this document are historical; this section is the c
 - Смотритель реагирует на шум из шкафа и открывает дверцу, даже если не видел вход игрока.
 - Добавлены headless-регрессии этих случаев. Проверка выполняется Actions на Godot 4.7.2; ручная визуальная проверка остаётся за локальным запуском.
 
-Постоянное имя ZIP: Where-He-Keeps-You-Godot-0.1.47.zip.
+Старое имя архива v0.1.47 было заменено новой схемой: `Where He Keeps You v0.1.1.1.zip`.
 
 
 ## Final verification — 0.1.48
 - Current validated source commit: `21c0339a9fdd26abdde1bf591dcbe18ec8cf8048`.
 - GitHub Actions run #385 (`48399279117`) passed every step: Godot resource import, complete regression suite, main menu startup, gameplay scene startup, project packaging and artifact upload.
-- CI artifact #16332974165; 261,921,434 bytes. Downloaded archive name is permanently `Where-He-Keeps-You-Godot-0.1.47.zip`.
+- CI artifact #16332974165; 261,921,434 bytes. That was the historical legacy filename; current archive naming follows `Where He Keeps You v0.x.y.z.zip`.
 - Local archive SHA-256: `b2903e2cae5e95bdd900692151165ff5d4b7412cbe1df746241da3eb060bb2fc`; ZIP integrity check passed.
 - Validation is headless. No manual visual playthrough is claimed.
 
