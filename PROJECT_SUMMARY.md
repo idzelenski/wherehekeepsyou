@@ -253,3 +253,5 @@ Earlier workflow statuses in this document are historical; this section is the c
 - Спектатор использует общий обработчик E и получает обычные действия взаимодействия, включая открытие интерактивных объектов.
 - Главное меню: процедурная 3D-камера, мерцающая лампа, лёгкое движение камеры, редкие события без скримеров, сгенерированный звуковой дрон, canvas shader, hover-реакция и плавный переход в игру.
 - Сложности, модификаторы, настройки графики и `user://where_he_keeps_you.cfg` оставлены через существующий GameState API. Новые внешние ресурсы не требуются.
+
+- Follow-up after CI: add the supplied door to the scene before measuring its AABB; update regression tests to require one concave collision on the imported wall shell and forbid the obsolete box-wall layer.

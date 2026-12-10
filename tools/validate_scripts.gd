@@ -155,7 +155,7 @@ func _run_scene_collision_tests() -> void:
 	await physics_frame
 
 	# Only the prison cell is allowed in this phase.
-	var required_nodes := ["CellFloor", "CellCeiling", "CellWestWall", "CellEastWall", "CellSouthWall", "CellNorthWallLeft", "CellNorthWallRight", "StarterRoomWallsVisual", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletCollisionBody", "SinkCollisionBody", "PrisonWardrobe/WardrobeShellCollision", "PrisonWardrobe/WardrobeSingleDoorPhysics/WardrobeDoorInteraction", "PrisonCellDoor/PrisonDoorInteraction", "CellDoorJambLeft", "CellDoorJambRight", "CellDoorLintel", "CellWallHingeMount1", "CellWallHingeMount2", "CellWallHingeMount3", "SinkInteraction", "ToiletInteraction"]
+	var required_nodes := ["CellFloor", "CellCeiling", "StarterRoomWallsVisual", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletCollisionBody", "SinkCollisionBody", "PrisonWardrobe/WardrobeShellCollision", "PrisonWardrobe/WardrobeSingleDoorPhysics/WardrobeDoorInteraction", "PrisonCellDoor/PrisonDoorInteraction", "CellWallHingeMount1", "CellWallHingeMount2", "CellWallHingeMount3", "SinkInteraction", "ToiletInteraction", "StarterRoomWallsVisual/ImportedWallCollision"]
 	for required_node in required_nodes:
 		if game_instance.get_node_or_null(required_node) == null:
 			push_error("Prison room is missing required object: " + required_node)
@@ -311,9 +311,9 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	var door_material := door_mesh.get_surface_override_material(0) as StandardMaterial3D
-	if door_material == null or door_material.albedo_texture == null or door_material.albedo_color.r < 0.85 or door_material.metallic > 0.001 or door_material.metallic_texture != null or door_material.normal_enabled or not door_material.emission_enabled or door_material.specular_mode != BaseMaterial3D.SPECULAR_DISABLED:
-		push_error("The prison door must retain its rust albedo but use readable matte lighting values.")
+	var door_material := door_mesh.get_active_material(0) as StandardMaterial3D
+	if door_material == null:
+		push_error("The supplied prison door must keep its original imported material.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -338,33 +338,19 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	var north_left_body := game_instance.get_node("CellNorthWallLeft") as StaticBody3D
-	var north_right_body := game_instance.get_node("CellNorthWallRight") as StaticBody3D
-	var left_collision := north_left_body.get_child(0) as CollisionShape3D if north_left_body != null else null
-	var right_collision := north_right_body.get_child(0) as CollisionShape3D if north_right_body != null else null
-	var left_box := left_collision.shape as BoxShape3D if left_collision != null else null
-	var right_box := right_collision.shape as BoxShape3D if right_collision != null else null
-	if left_box == null or right_box == null:
-		push_error("The split north-wall collision must leave the imported doorway open.")
+	var imported_wall_collision := walls_visual.get_node_or_null("ImportedWallCollision") as StaticBody3D
+	var imported_wall_shape := imported_wall_collision.get_child(0) as CollisionShape3D if imported_wall_collision != null and imported_wall_collision.get_child_count() == 1 else null
+	if imported_wall_shape == null or not (imported_wall_shape.shape is ConcavePolygonShape3D):
+		push_error("The imported wall shell must provide the single source-matched concave collision.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	var left_collision_bounds: AABB = left_collision.global_transform * AABB(-left_box.size * 0.5, left_box.size)
-	var right_collision_bounds: AABB = right_collision.global_transform * AABB(-right_box.size * 0.5, right_box.size)
-	if absf(left_collision_bounds.end.x - aperture_left) > 0.03 or absf(right_collision_bounds.position.x - aperture_right) > 0.03:
-		push_error("North-wall collision does not line up with the imported doorway aperture.")
-		await _cleanup_collision_test(null, game_instance)
-		quit(1)
-		return
-	var left_jamb := game_instance.get_node("CellDoorJambRight") as StaticBody3D
-	var jamb_shape := left_jamb.get_child(0) as CollisionShape3D if left_jamb != null and left_jamb.get_child_count() > 0 else null
-	var jamb_box := jamb_shape.shape as BoxShape3D if jamb_shape != null else null
-	if jamb_box == null:
-		push_error("The right door jamb has no box collision.")
-		await _cleanup_collision_test(null, game_instance)
-		quit(1)
-		return
-	var jamb_bounds: AABB = jamb_shape.global_transform * AABB(-jamb_box.size * 0.5, jamb_box.size)
+	for duplicate_wall_name in ["CellWestWall", "CellEastWall", "CellSouthWall", "CellNorthWallLeft", "CellNorthWallRight", "CellDoorJambLeft", "CellDoorJambRight", "CellDoorLintel"]:
+		if game_instance.get_node_or_null(duplicate_wall_name) != null:
+			push_error("A second hand-built wall collider remains: " + duplicate_wall_name)
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
 	for hinge_index in range(3):
 		var hinge_mount := game_instance.get_node("CellWallHingeMount%d" % (hinge_index + 1)) as MeshInstance3D
 		if hinge_mount == null:
@@ -373,7 +359,7 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 		var mount_bounds: AABB = hinge_mount.global_transform * hinge_mount.get_aabb()
-		if absf(hinge_mount.position.x - (aperture_center_x + 0.71)) > 0.005 or not mount_bounds.intersects(jamb_bounds) or not mount_bounds.intersects(door_bounds) or absf(mount_bounds.end.z + 4.485) > 0.004:
+		if absf(hinge_mount.position.x - (aperture_center_x + 0.71)) > 0.005 or not mount_bounds.intersects(door_bounds) or absf(mount_bounds.end.z + 4.485) > 0.004:
 			push_error("A wall-side hinge plate is not attached to the outside wall face and door-side hinge leaf.")
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)

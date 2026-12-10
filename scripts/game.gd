@@ -315,6 +315,8 @@ func _create_cell_lockpick_door() -> void:
 		imported_door.name = "UserPrisonDoorLeaf"
 		# Fit the supplied asset to the opening using its actual mesh bounds.
 		# Keep original textures/materials instead of applying the old brown override.
+		body.add_child(imported_door)
+		# Add it to the active tree before reading global mesh transforms.
 		var door_bounds := _combined_mesh_bounds(imported_door, imported_door)
 		if door_bounds.size.x <= 0.001 or door_bounds.size.y <= 0.001 or door_bounds.size.z <= 0.001:
 			push_error("The supplied prison door model has invalid mesh bounds.")
@@ -323,7 +325,6 @@ func _create_cell_lockpick_door() -> void:
 			imported_door.scale = fitted_scale
 			imported_door.position = Vector3(-door_width * 0.5 - door_bounds.get_center().x * fitted_scale.x, -door_bounds.position.y * fitted_scale.y, 0.0)
 		_apply_double_sided_surfaces(imported_door)
-		body.add_child(imported_door)
 	else:
 		push_error("The prison door model could not be loaded: " + MODEL_CELL_DOOR)
 

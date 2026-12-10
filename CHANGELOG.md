@@ -447,3 +447,6 @@
 - No antagonist image, silhouette, name, external sound or plugin is used in the menu.
 ### Validation
 - Updated CI regression checks; results pending.
+
+### Validation follow-up
+- Fixed door-bound calculation ordering and updated collision regression checks for the new single-shell architecture.
