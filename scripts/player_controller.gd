@@ -15,7 +15,10 @@ var head: Node3D
 var body_collision: CollisionShape3D
 var interaction_ray: RayCast3D
 var flashlight: SpotLight3D
+var flashlight_fill: OmniLight3D
 var flashlight_model: Node3D
+var hovered_item_target: Node
+var aim_highlight_refresh_timer := 0.0
 var held_item_anchor: Node3D
 var held_item_visual: Node3D
 var held_item_bob_time := 0.0
@@ -38,7 +41,13 @@ const SPECTATOR_SPEED := 8.0
 var lockpick_target: Node = null
 var lockpick_hold_time := 0.0
 var lockpick_progress := 0.0
+var last_toggled_interactable: Node
+var consecutive_toggle_count := 0
+var last_toggle_action_msec := 0
 const LOCKPICK_REQUIRED_TIME := 1.65
+const TOGGLE_ACTIONS_BEFORE_COOLDOWN := 3
+const TOGGLE_ACTION_COOLDOWN_MSEC := 1000
+const TOGGLE_STREAK_RESET_MSEC := 5000
 
 func _ready() -> void:
 	_build_player_body()
@@ -81,9 +90,11 @@ func _build_player_body() -> void:
 	flashlight.name = "GrannyStyleFlashlight"
 	# Restored flashlight behaviour from the earlier build.
 	flashlight.light_color = Color("#d9e8d9")
-	flashlight.light_energy = 3.2
-	flashlight.spot_range = 18.5
-	flashlight.spot_angle = 55.0
+	flashlight.light_energy = 4.2
+	flashlight.spot_range = 20.0
+	flashlight.spot_angle = 65.0
+	flashlight.spot_attenuation = 0.55
+	flashlight.distance_fade_enabled = false
 	# Disable the noisy real-time shadow map. The 3D spotlight still illuminates
 	# surfaces, while eliminating crawling shadow noise on distant plaster walls.
 	flashlight.shadow_enabled = false
@@ -100,19 +111,24 @@ func _build_player_body() -> void:
 			flashlight_model.name = "FlashlightVisual"
 			flashlight_model.scale = Vector3.ONE * 0.28
 			flashlight_model.position = Vector3(-0.38, -0.25, -0.50)
-			# The imported lens faces +Z. Aim both the physical model and the real beam
-			# slightly inward so the left-hand flashlight reaches the visible right hand.
+			# The imported flashlight lens faces +Z. Rotate it to point straight
+			# along the camera's -Z view axis, instead of angling off to the side.
 			camera.add_child(flashlight_model)
 			for mesh_node in flashlight_model.find_children("*", "MeshInstance3D", true, false):
 				(mesh_node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			# Put the beam origin near the visible flashlight lens.
+			flashlight_model.rotation = Vector3(0.0, PI, 0.0)
 			flashlight.position = Vector3(-0.38, -0.205, -0.70)
-			var flashlight_aim_target := Vector3(0.42, -0.22, -1.80)
-			flashlight.look_at(camera.to_global(flashlight_aim_target), Vector3.UP)
-			# look_at points the model's -Z axis toward its target; this GLB's lens
-			# faces +Z, so point its back toward the opposite side of the beam axis.
-			var model_back_target := flashlight_model.position - (flashlight_aim_target - flashlight.position).normalized()
-			flashlight_model.look_at(camera.to_global(model_back_target), Vector3.UP)
+			flashlight.rotation = Vector3.ZERO
+
+	# Soft close-range illumination prevents nearby walls/wardrobe from going black.
+	flashlight_fill = OmniLight3D.new()
+	flashlight_fill.name = "FlashlightCloseRangeFill"
+	flashlight_fill.light_color = Color("#d9e8d9")
+	flashlight_fill.light_energy = 0.75
+	flashlight_fill.omni_range = 2.8
+	flashlight_fill.shadow_enabled = false
+	flashlight_fill.position = Vector3(-0.22, -0.16, -0.42)
+	camera.add_child(flashlight_fill)
 
 	interaction_ray = RayCast3D.new()
 	interaction_ray.target_position = Vector3(0, 0, -2.2)
@@ -148,9 +164,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	if capture_locked:
+		_set_hovered_item_target(null)
 		velocity = Vector3.ZERO
 		return
 	noise_cooldown = maxf(noise_cooldown - delta, 0.0)
+	aim_highlight_refresh_timer -= delta
+	if aim_highlight_refresh_timer <= 0.0:
+		_update_aim_highlight()
+		aim_highlight_refresh_timer = 0.06
+	if is_instance_valid(flashlight_fill):
+		flashlight_fill.visible = is_instance_valid(flashlight) and flashlight.visible
+		flashlight_fill.light_energy = 1.15 if is_hidden else 0.75
+		flashlight_fill.omni_range = 3.5 if is_hidden else 2.8
 	# Lockpicking is a normal interaction, so its hold/update logic also runs in spectator mode.
 	if lockpick_target != null:
 		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or get_aimed_interactable() != lockpick_target or not has_item("lockpick"):
@@ -226,6 +251,8 @@ func _toggle_flashlight() -> void:
 	if not is_instance_valid(flashlight):
 		return
 	flashlight.visible = not flashlight.visible
+	if is_instance_valid(flashlight_fill):
+		flashlight_fill.visible = flashlight.visible
 
 func _toggle_spectator_mode() -> void:
 	spectator_mode = not spectator_mode
@@ -304,6 +331,39 @@ func _try_interact_spectator() -> void:
 		return
 	# Spectator dispatches the same interaction method as normal gameplay.
 	_try_interact()
+
+func _update_aim_highlight() -> void:
+	var aimed := get_aimed_interactable()
+	var next_item: Node = null
+	if aimed is Node and str(aimed.get("kind")) == "item":
+		next_item = aimed as Node
+	_set_hovered_item_target(next_item)
+
+
+func _set_hovered_item_target(next_item: Node) -> void:
+	if hovered_item_target == next_item:
+		return
+	if is_instance_valid(hovered_item_target) and hovered_item_target.has_method("set_hovered"):
+		hovered_item_target.call("set_hovered", false)
+	hovered_item_target = next_item
+	if is_instance_valid(hovered_item_target) and hovered_item_target.has_method("set_hovered"):
+		hovered_item_target.call("set_hovered", true)
+
+
+func register_toggle_action(interactable: Node) -> void:
+	if not is_instance_valid(interactable):
+		return
+	var now := Time.get_ticks_msec()
+	if last_toggled_interactable != interactable or last_toggle_action_msec <= 0 or now - last_toggle_action_msec > TOGGLE_STREAK_RESET_MSEC:
+		consecutive_toggle_count = 0
+	consecutive_toggle_count += 1
+	last_toggled_interactable = interactable
+	last_toggle_action_msec = now
+	if consecutive_toggle_count >= TOGGLE_ACTIONS_BEFORE_COOLDOWN:
+		interactable.set("action_cooldown_until_msec", now + TOGGLE_ACTION_COOLDOWN_MSEC)
+		consecutive_toggle_count = 0
+		show_hint("Механизм заклинило на секунду после частых движений.")
+
 
 func get_aimed_interactable() -> Object:
 	# Inside an open wardrobe, resolve its own door interaction from the scene group.
@@ -394,7 +454,7 @@ func get_aimed_interactable() -> Object:
 				item_owner = item_owner.get_parent()
 				ancestor_depth += 1
 			if containing_drawer != null:
-				if not bool(containing_drawer.get("opened")) or world_ray_direction.y > -0.18:
+				if not bool(containing_drawer.get("opened")):
 					return null if is_hidden else containing_drawer
 				allow_item_through_drawer = true
 			if is_hidden:
@@ -402,8 +462,6 @@ func get_aimed_interactable() -> Object:
 			return primary_target
 		if primary_kind == "drawer":
 			if not bool(primary_target.get("opened")):
-				return null if is_hidden else primary_target
-			if world_ray_direction.y > -0.18:
 				return null if is_hidden else primary_target
 			allow_item_through_drawer = true
 		elif primary_kind != "door":
