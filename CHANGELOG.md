@@ -1,3 +1,13 @@
+# CHANGELOG
+
+## 0.1.1.1 — Loading screen and asynchronous resource preparation
+### Added
+- Gameplay loading screen with live percentage and current stage text.
+- Background resource requests for room models, antagonist, flashlight and textures.
+- Frame yields between major gameplay-scene construction stages so the loading screen can continue rendering.
+### Performance target
+- Full release goal: a complete run should load in no more than 5 seconds. Actual timing and crash-free gameplay still require testing on the target PC.
+
 ## 0.1.48 — CI verification
 - GitHub Actions run #385 (`48399279117`) passed import, all regression tests, main-menu and gameplay startup, package and artifact upload.
 - Archive: `Where-He-Keeps-You-Godot-0.1.47.zip`, SHA-256 `b2903e2cae5e95bdd900692151165ff5d4b7412cbe1df746241da3eb060bb2fc`.
