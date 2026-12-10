@@ -3,7 +3,7 @@
 - Widened the cell doorway aperture to 1.74 m and the flat door leaf to 1.728 m, preserving 6 mm side clearances. Removed the three protruding square hinge plates and their screws while retaining the left-side pivot and lockpick interaction.
 - Reduced the flashlight cone to 9 m / 40 degrees and softened its close fill; reduced the first-person model to 0.17 scale and moved it down-left, partly outside the screen. The visual lens and spotlight use the same slight inward angle.
 - Moved held items to the lower-right at a 25-degree diagonal and changed the lockpick local angle for a consistent Granny-style silhouette.
-- Hides the dot, outline and target ring on pause/end overlays and restores them on resume. Added automated regressions for all requested changes. CI validation pending; no manual visual/device test claimed.
+- Hides the dot, outline and target ring on pause/end overlays and restores them on resume. Added automated regressions for all requested changes. Godot 4.7.2 CI run #48627689652 passed import, regressions, menu/game startup and packaging; manual visual/device testing remains pending.
 
 ## 0.1.1.12 — First-room door model replacement
 - Imported the user's `first_room_door.glb` source from Dropbox. The inspected leaf is flat, with no folded side lips; the visible thickness projection belongs to the localized handle/lock on the right.

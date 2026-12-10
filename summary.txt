@@ -1,6 +1,6 @@
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
 Latest verified legacy build: 0.1.47
-Current development version: 0.1.1.13 (Godot 4.7.2 CI validation pending; manual visual testing pending)
+Current development version: 0.1.1.13 (Godot 4.7.2 CI run #48627689652 passed; manual visual testing pending)
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
@@ -386,4 +386,4 @@ PATCH 0.1.1.8 — WALL CONTACT, DOOR ALBEDO AND ITEM PHYSICS
 - Reduced the left-hand flashlight from 20 m / 65 degrees to 9 m / 40 degrees, lowered its energy and close-range fill, moved the visual model farther down-left, reduced its scale to 0.17 and matched its inward aim to the beam. The flashlight remains the only left-hand item.
 - Moved ordinary held items to the lower-right and rotated the viewmodel anchor 25 degrees diagonally; adjusted the lockpick's local angle to retain a clear readable silhouette.
 - Hides the crosshair dot, black outline and target ring while the pause/end overlay is shown; the reticle is restored on resume. Added corresponding runtime regressions for door plates, widened aperture, flashlight settings/model size, held-item diagonal, pause reticle and Stalker wall collision.
-- Version 0.1.1.13 = development / chapter 1 / room 1 / patch 13. CI status and artifact hash will be recorded after the GitHub Actions run. Manual playthrough and target-device visual/performance tests remain pending.
+- Version 0.1.1.13 = development / chapter 1 / room 1 / patch 13. Godot 4.7.2 CI run #48627689652 passed import, full regression validation, main-menu/game-scene startup and complete-project packaging. Manual playthrough and target-device visual/performance tests remain pending.

@@ -3,10 +3,10 @@
 # PROJECT SUMMARY — Where He Keeps You
 
 ## Latest verified legacy build — v0.1.47 (2026-12-09)
-## Current development version — v0.1.1.13 (2026-12-10; Godot 4.7.2 CI validation pending)
+## Current development version — v0.1.1.13 (2026-12-10; Godot 4.7.2 CI run #48627689652 passed)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
-The current patch updates Stalker wall recovery, widens the flat first-room door and removes its three square side plates, narrows/repositions the left-hand flashlight, angles held items in the lower-right view, and hides the reticle during pause/end overlays. The door continues to use the imported flat `first_room_door.glb` and its embedded textures. Godot 4.7.2 CI validation for v0.1.1.13 is pending; manual gameplay and target-device tests have not been performed.
+The current patch updates Stalker wall recovery, widens the flat first-room door and removes its three square side plates, narrows/repositions the left-hand flashlight, angles held items in the lower-right view, and hides the reticle during pause/end overlays. The door continues to use the imported flat `first_room_door.glb` and its embedded textures. Godot 4.7.2 CI run #48627689652 passed import, regression validation, main-menu/game-scene startup and complete-project packaging; manual gameplay and target-device tests have not been performed.
 Repository: https://github.com/idzelenski/wherehekeepsyou
 Branch main is the authoritative current project, not just a patch or ZIP pointer.
 
@@ -15,7 +15,7 @@ Branch main is the authoritative current project, not just a patch or ZIP pointe
 - Prison door: 1.74 m physical aperture, 1.728 m flat leaf with 6 mm clearances; removed three square wall-side hinge plates and screws; left pivot and lock interactions preserved.
 - Flashlight: 9 m range, 40-degree cone, lower energy/fill, 0.17 first-person model scale and a cropped lower-left viewmodel aligned with the inward-angled beam.
 - Held items: lower-right diagonal viewmodel (25-degree anchor roll) with adjusted lockpick pose.
-- UI: crosshair dot/outline/target ring hidden on pause and end screens, restored on resume. Automated validation expanded to cover these changes. CI pending; manual gameplay/device testing not yet performed.
+- UI: crosshair dot/outline/target ring hidden on pause and end screens, restored on resume. Automated validation expanded to cover these changes. Godot 4.7.2 CI run #48627689652 passed; manual gameplay/device testing remains pending.
 
 ## GitHub source synchronization — COMPLETE
 
