@@ -249,3 +249,12 @@ Latest main commit: 21c0339a9fdd26abdde1bf591dcbe18ec8cf8048. GitHub Actions run
 
 
 Godot 4.7.2 GitHub Actions run #396 (48491297092) PASSED on commit 8ee5ed0abe29eee6e2a683ed4e1c4c1fa3e12333: resource import, script/layout/collision validation (including waiting for async gameplay loading), main-menu startup, gameplay-scene startup, packaging and artifact upload. Artifact 16374238738, 262,026,701 bytes, SHA-256 3262cd3adcafa170d882d048e206168fdfaec47edcfb1318846e087826cf5fd2. Headless CI does not replace manual gameplay testing on the target PC.
+
+
+## Development update — 0.1.1.3
+- Flashlight moved to the player's left hand and its visual rotated to face forward; the SpotLight remains camera-aligned.
+- Prison door now uses `assets/imported_models/player_prison_door/player_prison_door.glb`, the imported model already in the project.
+- Ceiling now uses plaster albedo with triplanar mapping.
+- Stalker navigation grid reduced from 5,200 to 672 cells; path refresh slowed and movement softened to reduce CPU use and wall-contact jitter.
+- Local persistence/offline caching is planned separately; this patch does not yet implement the full cache/save system.
+- Version 0.1.1.3 = development / chapter 1 / room 1 / patch 3.
