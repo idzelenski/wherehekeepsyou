@@ -1,6 +1,6 @@
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
 Latest verified legacy build: 0.1.47
-Current development version: 0.1.1.8 (Godot 4.7.2 headless CI passed; see latest entry below)
+Current development version: 0.1.1.10 (Godot 4.7.2 validation pending; see latest entry below)
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
@@ -331,3 +331,17 @@ PATCH 0.1.1.8 — WALL CONTACT, DOOR ALBEDO AND ITEM PHYSICS
 - Corrected a duplicate `_recover_dropped_item_to_surface()` declaration reported by Godot; retained the current-position raycast recovery implementation. Automated Godot 4.7.2 validation is still pending; manual visual playthrough and target-device performance testing are not claimed.
 - Version 0.1.1.9 = development / chapter 1 / room 1 / patch 9.
 - Source commit: `937d6db`; test corrections: `216feb4`, `50d99c8`; packaging workflow: `cd56b40`; duplicate-function fix: `884a428`. Rebuilt ZIP includes the duplicate-function fix. Automated Godot scene/regression validation remains pending; no manual visual playthrough or device-specific performance test is claimed.
+
+
+## Current development — 0.1.1.10
+## 0.1.1.10 — Door hinge, lockpick targeting, flashlight and item-drop corrections
+- Corrected the HUD script typo so the round crosshair Panel parses and remains on the always-processing CanvasLayer.
+- Moved the prison-door rotation pivot onto the visible left hinge edge; mirrored its swing angle to +92 degrees so the leaf opens around the actual hinge side. The fitted leaf remains centred in the measured opening.
+- Put the keyhole sphere on dedicated collision layer 4. The player ray now checks this layer first while holding a lockpick, preventing the broad door interaction cylinder from masking the keyhole; the regression checks ten front/back/side/diagonal approaches.
+- Reacquire the wardrobe interaction from the player's physical position if its stored reference is lost while hidden. The reticle and E exit target are validated before any E press.
+- Increased flashlight reach to 18.5 m, widened its beam to 55 degrees and aligned the visible flashlight model with its inward-aimed spotlight so it reaches the right-hand item.
+- Ordinary Q-drops now originate at the visible right-hand anchor and have zero initial velocity, falling under gravity. Emergency recovery raycasts only below the current item bottom and cannot lift an item onto an overhead surface.
+- Stalker uses world collision layer/mask 1, 10 mm safe margin and eight slide iterations; an automated movement regression checks it stops at the north wall.
+- GitHub Actions Godot 4.7.2 validation and complete ZIP packaging are running. No manual visual playthrough or device-specific performance test is claimed.
+- Version 0.1.1.10 = development / chapter 1 / room 1 / patch 10.
+- Source base: `6023e197d9`; this patch contains the seven reported gameplay corrections. Validation and ZIP must be checked against the final commit; no manual visual playthrough or device-specific performance test is claimed.

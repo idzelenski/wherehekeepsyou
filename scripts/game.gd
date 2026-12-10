@@ -490,7 +490,7 @@ func _create_cell_lockpick_door() -> void:
 	door_area.set("required_item", "lockpick")
 	door_area.set("blocking_shape", blocker)
 	door_area.set("door_visual", body)
-	door_area.set("door_open_angle", -92.0)
+	door_area.set("door_open_angle", 92.0)
 	door_area.set("game_manager", self)
 	body.add_child(door_area)
 	var door_target := CollisionShape3D.new()
@@ -502,19 +502,19 @@ func _create_cell_lockpick_door() -> void:
 	door_target.shape = door_target_volume
 	door_area.add_child(door_target)
 
-	# The keyhole is on the right-hand handle side and uses a sphere so that a ray
-	# from either face or an oblique direction can select it.
+	# The keyhole sits on a dedicated physics layer so it is selected before the broad
+	# door interaction volume, from either face and from oblique approaches.
 	var keyhole_area := Area3D.new()
 	keyhole_area.set_script(INTERACTABLE_SCRIPT)
 	keyhole_area.name = "ExactKeyholeInteraction"
 	keyhole_area.position = Vector3(door_width * 0.84, 1.30, 0.0)
-	keyhole_area.collision_layer = 2
+	keyhole_area.collision_layer = 4
 	keyhole_area.collision_mask = 0
 	keyhole_area.set("kind", "lockpick")
 	keyhole_area.set("title", "Скважина тюремной двери")
 	keyhole_area.set("blocking_shape", blocker)
 	keyhole_area.set("door_visual", body)
-	keyhole_area.set("door_open_angle", -92.0)
+	keyhole_area.set("door_open_angle", 92.0)
 	keyhole_area.set("door_interaction", door_area)
 	keyhole_area.set("game_manager", self)
 	body.add_child(keyhole_area)
@@ -1873,7 +1873,7 @@ func _build_hud() -> void:
 	crosshair_ring.add_theme_stylebox_override("panel", ring_style)
 	crosshair_root.add_child(crosshair_ring)
 
-	var var crosshair_outline := Panel.new()
+	var crosshair_outline := Panel.new()
 	crosshair_outline.name = "CrosshairDotOutline"
 	crosshair_outline.set_anchors_preset(Control.PRESET_CENTER)
 	crosshair_outline.position = Vector2(-4.0, -4.0)

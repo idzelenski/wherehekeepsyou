@@ -276,7 +276,7 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var door_shape := door_interaction.get("blocking_shape") as CollisionShape3D
-	if absf(float(door_interaction.get("door_open_angle")) + 92.0) > 0.1:
+	if absf(float(door_interaction.get("door_open_angle")) - 92.0) > 0.1:
 		push_error("The opposite-side door hinge must swing in the mirrored direction.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -302,7 +302,7 @@ func _run_scene_collision_tests() -> void:
 	var keyhole_shapes := keyhole.find_children("*", "CollisionShape3D", true, false)
 	var keyhole_collision := keyhole_shapes[0] as CollisionShape3D if not keyhole_shapes.is_empty() else null
 	var keyhole_sphere := keyhole_collision.shape as SphereShape3D if keyhole_collision != null else null
-	if keyhole_sphere == null or keyhole_sphere.radius < 0.18 or absf(keyhole.global_position.z + 4.5) > 0.02:
+	if keyhole_sphere == null or keyhole_sphere.radius < 0.18 or keyhole.collision_layer != 4 or absf(keyhole.global_position.z + 4.5) > 0.02:
 		push_error("The keyhole target must be a generous sphere centred through the door thickness.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -316,11 +316,10 @@ func _run_scene_collision_tests() -> void:
 		var keyhole_ray := PhysicsRayQueryParameters3D.create(
 			keyhole.global_position + keyhole_direction * 0.65,
 			keyhole.global_position - keyhole_direction * 0.65,
-			2
+			4
 		)
 		keyhole_ray.collide_with_areas = true
 		keyhole_ray.collide_with_bodies = false
-		keyhole_ray.exclude = [door_interaction.get_rid()]
 		var keyhole_hit: Dictionary = game_instance.get_world_3d().direct_space_state.intersect_ray(keyhole_ray)
 		if keyhole_hit.is_empty() or keyhole_hit.get("collider") != keyhole:
 			push_error("Lockpick target cannot be reached from one of the ten front/back/side/diagonal approaches.")
@@ -788,7 +787,7 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	if absf(live_player.safe_margin - 0.01) > 0.001 or live_player.max_slides < 6 or not live_player.get_collision_exceptions().has(live_stalker):
+	if absf(live_player.safe_margin - 0.01) > 0.001 or live_player.max_slides < 6 or (live_player.get("interaction_ray") as RayCast3D).collision_mask != 6 or not live_player.get_collision_exceptions().has(live_stalker):
 		push_error("Player wall sliding must retain the fitted safe margin, six slide iterations and no Stalker push-collision.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -1477,8 +1476,8 @@ func _run_scene_collision_tests() -> void:
 	live_player.set("hidden_from", wardrobe_interaction)
 	game_instance.call("_process", 0.0)
 	var hidden_crosshair_ring := game_instance.get("crosshair_ring") as Control
-	if not persistent_crosshair.visible or hidden_crosshair_ring == null or not hidden_crosshair_ring.visible:
-		push_error("The crosshair must stay active immediately while the player is inside the wardrobe.")
+	if not persistent_crosshair.visible or hidden_crosshair_ring == null or not hidden_crosshair_ring.visible or live_player.call("get_aimed_interactable") != wardrobe_interaction or str(live_player.call("get_interaction_prompt")).is_empty():
+		push_error("The circular reticle and wardrobe exit target must be active immediately while hiding, without pressing E.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -1547,8 +1546,8 @@ func _run_scene_collision_tests() -> void:
 	await create_timer(1.05).timeout
 	door_interaction.call("interact", live_player)
 	await create_timer(1.05).timeout
-	if not bool(door_interaction.get("door_open")) or door_shape.disabled:
-		push_error("Unlocked door did not open with E while retaining collision.")
+	if not bool(door_interaction.get("door_open")) or door_shape.disabled or absf(float((door_interaction.get("door_visual") as Node3D).rotation.y) - deg_to_rad(92.0)) > 0.05:
+		push_error("Unlocked door did not swing from its visible left hinges in the mirrored direction.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return

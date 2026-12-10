@@ -116,7 +116,7 @@ func _build_player_body() -> void:
 
 	interaction_ray = RayCast3D.new()
 	interaction_ray.target_position = Vector3(0, 0, -2.2)
-	interaction_ray.collision_mask = 2
+	interaction_ray.collision_mask = 6
 	interaction_ray.collide_with_areas = true
 	interaction_ray.collide_with_bodies = false
 	interaction_ray.hit_from_inside = true
@@ -327,11 +327,39 @@ func get_aimed_interactable() -> Object:
 			if physically_inside_wardrobe:
 				return wardrobe_candidate
 	# While hidden, retain the exact wardrobe interaction for the exit action.
-	if is_hidden and is_instance_valid(hidden_from) and str(hidden_from.get("kind")) == "wardrobe":
-		return hidden_from
+	# If the reference was cleared while entering/hiding, reacquire the wardrobe
+	# physically surrounding the player instead of waiting for an E press.
+	if is_hidden:
+		if is_instance_valid(hidden_from) and str(hidden_from.get("kind")) == "wardrobe":
+			return hidden_from
+		for hidden_wardrobe in get_tree().get_nodes_in_group("hiding_wardrobe"):
+			if not is_instance_valid(hidden_wardrobe) or str(hidden_wardrobe.get("kind")) != "wardrobe":
+				continue
+			var hidden_wardrobe_body := hidden_wardrobe.get("wardrobe_body") as Node3D
+			if not is_instance_valid(hidden_wardrobe_body):
+				continue
+			var hidden_local_position: Vector3 = hidden_wardrobe_body.to_local(global_position)
+			if hidden_local_position.z >= -0.18 and hidden_local_position.z <= 0.29 and absf(hidden_local_position.x) <= 0.39:
+				hidden_from = hidden_wardrobe
+				return hidden_wardrobe
 	var ray_from: Vector3 = interaction_ray.global_position
 	var ray_to: Vector3 = interaction_ray.to_global(interaction_ray.target_position)
 	var world_ray_direction := (ray_to - ray_from).normalized()
+
+	# When the player has a lockpick, query its dedicated layer first. The broad
+	# door interaction cylinder must not mask the small keyhole Area3D in front view.
+	if has_item("lockpick"):
+		var lockpick_query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 4)
+		lockpick_query.collide_with_areas = true
+		lockpick_query.collide_with_bodies = false
+		lockpick_query.hit_from_inside = true
+		lockpick_query.exclude = [get_rid()]
+		var lockpick_hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(lockpick_query)
+		if not lockpick_hit.is_empty():
+			var lockpick_candidate: Object = lockpick_hit.get("collider")
+			if lockpick_candidate != null and lockpick_candidate.has_method("get_prompt") and str(lockpick_candidate.get("kind")) == "lockpick":
+				return lockpick_candidate
+
 	interaction_ray.force_raycast_update()
 
 	var primary_target: Object = null
