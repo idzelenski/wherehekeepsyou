@@ -184,15 +184,3 @@ index 6af7caf..1e2c23c 100644
  	body.set_meta("settled_on_surface", true)
  
  func _resolve_item_surface_position(requested_position: Vector3, item_height: float, allow_surface_above_request: bool = false, excluded_body_rid: RID = RID()) -> Vector3:
-@@ -1723,6 +1743,11 @@ func _spawn_stalker() -> void:
- 	stalker.position = Vector3(0.0, 0.0, -1.6)
- 	stalker.set("patrol_points", [Vector3(-1.0, 0.0, -1.1), Vector3(1.0, 0.0, -1.1), Vector3(0.0, 0.0, 1.2)])
- 	add_child(stalker)
-+	# Character-vs-character pushing is not part of this horror game's capture
-+	# mechanic and can pin/jitter the player against a nearby wall. Capture remains
-+	# distance/animation driven in stalker.gd.
-+	stalker.add_collision_exception_with(player)
-+	player.add_collision_exception_with(stalker)
- 	stalker.set("target", player)
- 	stalker.set("game_manager", self)
- 	player.noise_emitted.connect(stalker.hear_noise)
