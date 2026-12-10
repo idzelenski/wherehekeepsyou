@@ -106,7 +106,7 @@ func _build_player_body() -> void:
 			for mesh_node in flashlight_model.find_children("*", "MeshInstance3D", true, false):
 				(mesh_node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			# Put the beam origin near the visible flashlight lens.
-			flashlight.position = Vector3(-0.22, -0.205, -0.70)
+			flashlight.position = Vector3(-0.38, -0.205, -0.70)
 			var flashlight_aim_target := Vector3(0.42, -0.22, -1.80)
 			flashlight.look_at(camera.to_global(flashlight_aim_target), Vector3.UP)
 			# look_at points the model's -Z axis toward its target; this GLB's lens
