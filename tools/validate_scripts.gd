@@ -257,7 +257,7 @@ func _run_scene_collision_tests() -> void:
 	var prison_door_body := game_instance.get_node("PrisonCellDoor") as AnimatableBody3D
 	var leaf_width := float(game_instance.get_meta("cell_door_leaf_width", 0.0))
 	var door_center_x := float(game_instance.get_meta("cell_door_center_x", 0.0))
-	var expected_door_pivot_x := door_center_x - 1.628241 * 0.5
+	var expected_door_pivot_x := door_center_x - leaf_width * 0.5
 	if leaf_width < 1.60 or absf(prison_door_body.position.x - expected_door_pivot_x) > 0.005 or keyhole == null or keyhole.position.x < leaf_width * 0.60:
 		push_error("Prison door must pivot at its visible left hinges and keep the keyhole on the opposite handle side.")
 		await _cleanup_collision_test(null, game_instance)
@@ -853,7 +853,7 @@ func _run_scene_collision_tests() -> void:
 	live_player.set("is_hidden", saved_player_hidden)
 	live_player.set("hidden_from", saved_player_hidden_from)
 	live_stalker.set_physics_process(stalker_was_processing)
-	if stalker_wall_end_z < -4.08 or stalker_wall_end_z > -3.20:
+	if stalker_wall_end_z < -4.08 or stalker_wall_end_z > -3.80:
 		push_error("The Stalker crossed the solid north wall instead of stopping at its collision plane.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
