@@ -320,7 +320,7 @@ Godot 4.7.2 GitHub Actions run #396 (`48491297092`) PASSED on commit `8ee5ed0abe
 - Runtime drop recovery now uses a dedicated `dropped_item_physics` group to identify the exact new rigid body; safe landing raycasts only use the clamped room-space candidate, preventing an out-of-bounds target from becoming the landing position.
 
 
-## Patch 0.1.1.7 — dropped-item recovery
+## Patch 0.1.1.6 — dropped-item recovery
 - Recovery uses the safe landing point precomputed before the throw. If collision detection misses the floor, the item is returned to that exact floor/furniture position and frozen instead of being placed from a second raycast that can produce an incorrect position.
 - This fixes the failure observed in the 0.1.1.5 regression run: intended target (4.45, 0.18, 0) but recovered body at (0, 0, 0).
 - GitHub Actions validation is pending. Manual testing in Godot on the target laptop is still required.
