@@ -356,3 +356,11 @@ Godot 4.7.2 GitHub Actions run #396 (`48491297092`) PASSED on commit `8ee5ed0abe
 - Preserved the door's existing 1.608241 m width, 2.58 m height, 10 mm side clearances, left hinge pivot, keyhole/lockpick and E interaction targets, and physical blocker.
 - The GLB embeds 4K albedo, normal and metallic-roughness textures. Runtime material handling now retains the imported albedo/normal maps and forces matte non-metallic double-sided shading for GL Compatibility.
 - Godot 4.7.2 CI run #48605610613 passed all automated steps: resource import, full regression validation, main-menu startup, gameplay-scene startup and ZIP packaging/upload. The Stalker test uses a small tolerance for float32 rounding; its physical dimensions and movement settings are unchanged. Manual in-game and target-hardware testing are not claimed.
+
+
+## Development patch 0.1.1.14
+- Stalker wall clearance: collision/navigation capsule radius increased to 0.44 m.
+- Cell door fit: leaf width 1.736 m and height 2.596 m inside the existing 1.74 m × 2.60 m opening.
+- Right-hand viewmodel anchor moved inward/upward to keep held items visible on screen.
+- Wardrobe item drops start higher with stronger damping so they settle inside the cabinet; Stalker waits 0.70 s after opening the wardrobe to inspect the noise source.
+- Regression validator updated. Godot 4.7.2 CI pending; manual playthrough and target-hardware testing not performed.
