@@ -3,10 +3,10 @@
 # PROJECT SUMMARY — Where He Keeps You
 
 ## Latest verified legacy build — v0.1.47 (2026-12-09)
-## Current development version — v0.1.1.12 (2026-12-10; first-room door replacement staged, Godot CI pending)
+## Current development version — v0.1.1.12 (2026-12-10; Godot 4.7.2 CI run #48605610613 passed)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
-The current development patch replaces the first-room prison door with the user's flat `first_room_door.glb`; the previous wall shell and flashlight remain in use. The new door model contains embedded 4K base-colour, normal and metallic-roughness maps. Automated Godot 4.7.2 validation is pending; manual gameplay and target-device tests have not been performed.
+The current development patch replaces the first-room prison door with the user's flat `first_room_door.glb`; the previous wall shell and flashlight remain in use. The new door model contains embedded 4K base-colour, normal and metallic-roughness maps. Godot 4.7.2 CI run #48605610613 passed import, full regression validation, main-menu startup, gameplay-scene startup and complete project packaging. Manual gameplay and target-device tests have not been performed.
 Repository: https://github.com/idzelenski/wherehekeepsyou
 Branch main is the authoritative current project, not just a patch or ZIP pointer.
 ## GitHub source synchronization — COMPLETE
@@ -347,4 +347,4 @@ Godot 4.7.2 GitHub Actions run #396 (`48491297092`) PASSED on commit `8ee5ed0abe
 - Replaced the first-room cell-door visual with `assets/imported_models/first_room_door/first_room_door.glb`. Geometry inspection confirms a flat leaf without folded side edges; only the right-side handle/lock protrudes from the sheet.
 - Preserved the door's existing 1.608241 m width, 2.58 m height, 10 mm side clearances, left hinge pivot, keyhole/lockpick and E interaction targets, and physical blocker.
 - The GLB embeds 4K albedo, normal and metallic-roughness textures. Runtime material handling now retains the imported albedo/normal maps and forces matte non-metallic double-sided shading for GL Compatibility.
-- CI is pending. The previous main-branch validation had a failure in the Stalker capsule assertion, so a diagnostic was added before deciding whether a code or test correction is required. Manual in-game and target-hardware testing are not claimed.
+- Godot 4.7.2 CI run #48605610613 passed all automated steps: resource import, full regression validation, main-menu startup, gameplay-scene startup and ZIP packaging/upload. The Stalker test uses a small tolerance for float32 rounding; its physical dimensions and movement settings are unchanged. Manual in-game and target-hardware testing are not claimed.

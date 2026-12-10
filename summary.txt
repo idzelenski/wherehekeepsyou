@@ -1,6 +1,6 @@
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
 Latest verified legacy build: 0.1.47
-Current development version: 0.1.1.12 (first-room door model integration staged; Godot 4.7.2 validation pending)
+Current development version: 0.1.1.12 (Godot 4.7.2 CI run #48605610613 passed; manual visual testing pending)
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
@@ -376,5 +376,5 @@ PATCH 0.1.1.8 — WALL CONTACT, DOOR ALBEDO AND ITEM PHYSICS
 - Replaced the first-room prison door asset reference with `assets/imported_models/first_room_door/first_room_door.glb`, sourced from Dropbox `first_room_door.zip`.
 - Inspected the model geometry before integration: the metal leaf is flat and has no folded side lips; the only larger thickness is a localized lock/handle projection on the right. Source GLB: 2,000,000 triangles and three embedded 4096×4096 texture maps (base colour, normal, metallic-roughness).
 - The door continues to use the existing 1.608241 m leaf width, 2.58 m leaf height, left-side pivot, 10 mm side clearances, E/lockpick interactions and matching box collision. The game-side material override now reads embedded maps from the GLB rather than referring to the previous model's external JPEG.
-- Automated validation is pending. The most recent main-branch CI run failed earlier in the Stalker capsule assertion; the source values appear configured for a 37 cm radius, 2.1 m height, 25 mm safe margin and eight slide iterations. A diagnostic print was added to identify the actual value seen by the test. No successful test or manual gameplay/target-device test is claimed yet.
+- Godot 4.7.2 GitHub Actions run #48605610613 PASSED on commit 4f45b001de8e4fe0d1dce65e1c79a3621a7a6a6f: resource import (including the new 2M-triangle door), GDScript and full regression validation, main-menu startup, gameplay-scene startup, complete project packaging and artifact upload. The Stalker capsule diagnostic measured radius 0.3700000 m, height 2.0999999 m, safe margin 0.025 m and eight slides; the test now allows normal float32 rounding. Artifact #16433887608, 278,094,490 bytes, SHA-256 08ec9d6d9c6572a49d835ce51cc10fb9e7a1b39b65139bd4129bb09c4f07d1ac; ZIP integrity and the single project-root folder were verified. No manual visual playthrough or target-device performance test is claimed.
 - Version 0.1.1.12 = development / chapter 1 / room 1 / patch 12.

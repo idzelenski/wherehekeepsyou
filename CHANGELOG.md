@@ -2,7 +2,7 @@
 - Imported the user's `first_room_door.glb` source from Dropbox. The inspected leaf is flat, with no folded side lips; the visible thickness projection belongs to the localized handle/lock on the right.
 - The model contains 2,000,000 triangles and embeds 4K base-colour, normal and metallic-roughness textures. The Godot material override retains the embedded base-colour and normal maps while forcing matte, non-metallic, double-sided shading to avoid a black door in GL Compatibility.
 - Updated the first-room door model path. Preserved the existing measured opening, leaf dimensions, left-side hinge pivot, lockpick/keyhole interaction, E interaction, blocker collision and wall-side hinge mounts.
-- Added embedded-texture regression checks and a diagnostic for the pre-existing Stalker capsule CI failure. Full Godot 4.7.2 validation is pending; no manual visual playthrough or device-specific performance test is claimed.
+- Added embedded-texture regression checks. CI run #48605610613 PASSED on commit 4f45b001de8e4fe0d1dce65e1c79a3621a7a6a6f: import, full regression suite, main-menu startup, gameplay-scene startup and complete project packaging. The Stalker capsule test now tolerates float32 rounding (2.0999999 m reads for a configured 2.1 m capsule); gameplay settings were not changed. Artifact #16433887608, 278,094,490 bytes; SHA-256 08ec9d6d9c6572a49d835ce51cc10fb9e7a1b39b65139bd4129bb09c4f07d1ac. No manual visual playthrough or target-device performance test is claimed.
 - Version 0.1.1.12 = development / chapter 1 / room 1 / patch 12.
 
 ## 0.1.1.11 — Stalker wall clearance, flashlight, item hover and interaction pacing
