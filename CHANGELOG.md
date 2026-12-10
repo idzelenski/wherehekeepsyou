@@ -5,7 +5,7 @@
 - Player wall movement now allows eight slide iterations while retaining the approved 5 mm safe margin. The Stalker no longer pushes the player into wall corners; capture remains distance/attack driven.
 - Dropped-item BoxShape margins are reduced to 5 mm for the thin lockpick/card shapes. The floor watchdog recovers on the first frame a body passes below its known landing surface or leaves room bounds. Settling/recovery freezes first, then clears velocities and sleeps the body.
 - Added regression assertions for the explicit door texture, right-hand anchor, player/Stalker collision exception, crosshair persistence and safe dropped-item settling.
-- GitHub Actions validation pending; no visual playthrough or local Godot launch is claimed.
+- GitHub Actions run #48518832211 PASSED on source commit 0c94f289cf67ef51e63dfec456231ffd1d2ac67b: Godot 4.7.2 resource import, regression validation, main-menu startup, gameplay-scene startup, packaging and artifact upload. Artifact 16390748346; 262,037,731 bytes; SHA-256 2b85e022b8e37bf5e5e92163541f255e1f8a83fddb9fd4d53009c98ca742193b. The downloaded ZIP passed integrity verification. No manual visual playthrough or device-specific performance test is claimed.
 
 # CHANGELOG
 
