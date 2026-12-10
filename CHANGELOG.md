@@ -1,6 +1,12 @@
 # CHANGELOG
 
-## 0.1.1.1 — Loading screen and asynchronous resource preparation
+## 0.1.1.2 — Async loading validation fix
+- Added an explicit loading-complete state and made the gameplay regression test wait for the asynchronous scene build before checking the prison room.
+- Increased the headless game-scene smoke-test frame budget so it does not exit during the loading phase.
+
+# CHANGELOG
+
+## 0.1.1.2 — Loading screen and asynchronous resource preparation
 ### Added
 - Gameplay loading screen with live percentage and current stage text.
 - Background resource requests for room models, antagonist, flashlight and textures.
