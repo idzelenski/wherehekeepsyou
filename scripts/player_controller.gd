@@ -83,7 +83,7 @@ func _build_player_body() -> void:
 	flashlight.light_color = Color("#d9e8d9")
 	flashlight.light_energy = 3.2
 	flashlight.spot_range = 18.5
-	flashlight.spot_angle = 110.0
+	flashlight.spot_angle = 55.0
 	# Disable the noisy real-time shadow map. The 3D spotlight still illuminates
 	# surfaces, while eliminating crawling shadow noise on distant plaster walls.
 	flashlight.shadow_enabled = false
@@ -107,7 +107,8 @@ func _build_player_body() -> void:
 				(mesh_node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			# Put the beam origin at the forward tip of the visible flashlight model.
 			flashlight.position = Vector3(-0.22, -0.205, -0.70)
-			flashlight.rotation = Vector3.ZERO
+			# Aim slightly inward so the beam also reaches the visible right-hand item.
+			flashlight.look_at(camera.to_global(Vector3(0.42, -0.22, -1.80)), Vector3.UP)
 
 	interaction_ray = RayCast3D.new()
 	interaction_ray.target_position = Vector3(0, 0, -2.2)
