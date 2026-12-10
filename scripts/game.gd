@@ -71,6 +71,10 @@ var jumpscare_layer: CanvasLayer
 var jumpscare_rect: ColorRect
 var sink_water_mesh: Node3D
 var toilet_water_mesh: Node3D
+var loading_layer: CanvasLayer
+var loading_stage_label: Label
+var loading_percent_label: Label
+var loading_progress_bar: ProgressBar
 
 var mat_floor: StandardMaterial3D
 var mat_wall: StandardMaterial3D
@@ -88,14 +92,120 @@ var mat_picture: StandardMaterial3D
 
 func _ready() -> void:
 	add_to_group("game_manager")
+	_create_loading_screen()
+	await get_tree().process_frame
+	await _preload_game_resources()
+	_set_loading_progress(48.0, "Подготовка материалов")
 	_create_materials()
 	_build_environment()
-	_build_level()
+	await get_tree().process_frame
+	_set_loading_progress(54.0, "Создание помещения")
+	await _build_level()
+	_set_loading_progress(90.0, "Подготовка персонажа")
+	await get_tree().process_frame
 	_spawn_player()
+	_set_loading_progress(94.0, "Подготовка противника")
+	await get_tree().process_frame
 	_spawn_stalker()
+	_set_loading_progress(97.0, "Создание интерфейса")
+	await get_tree().process_frame
 	_build_hud()
 	_update_objective()
 	_show_hint("Найди отмычку в одном из четырёх ящиков. Вскрой дверь через скважину.", 6.0)
+	_set_loading_progress(100.0, "Готово")
+	await get_tree().create_timer(0.18).timeout
+	if is_instance_valid(loading_layer):
+		loading_layer.queue_free()
+
+func _create_loading_screen() -> void:
+	loading_layer = CanvasLayer.new()
+	loading_layer.name = "GameplayLoadingScreen"
+	loading_layer.layer = 100
+	loading_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(loading_layer)
+	var background := ColorRect.new()
+	background.color = Color("#080b09")
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	loading_layer.add_child(background)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	loading_layer.add_child(center)
+	var content := VBoxContainer.new()
+	content.custom_minimum_size = Vector2(440.0, 112.0)
+	content.add_theme_constant_override("separation", 12)
+	center.add_child(content)
+	var title := Label.new()
+	title.text = "WHERE HE KEEPS YOU"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color("#d2d4c9"))
+	content.add_child(title)
+	loading_stage_label = Label.new()
+	loading_stage_label.text = "Подготовка..."
+	loading_stage_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	loading_stage_label.add_theme_font_size_override("font_size", 14)
+	loading_stage_label.add_theme_color_override("font_color", Color("#a5aa9e"))
+	content.add_child(loading_stage_label)
+	loading_progress_bar = ProgressBar.new()
+	loading_progress_bar.custom_minimum_size = Vector2(440.0, 12.0)
+	loading_progress_bar.min_value = 0.0
+	loading_progress_bar.max_value = 100.0
+	loading_progress_bar.value = 0.0
+	loading_progress_bar.show_percentage = false
+	content.add_child(loading_progress_bar)
+	loading_percent_label = Label.new()
+	loading_percent_label.text = "0%"
+	loading_percent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	loading_percent_label.add_theme_font_size_override("font_size", 13)
+	loading_percent_label.add_theme_color_override("font_color", Color("#c7c9bd"))
+	content.add_child(loading_percent_label)
+
+func _set_loading_progress(value: float, stage: String) -> void:
+	if not is_instance_valid(loading_layer):
+		return
+	var safe_value := clampf(value, 0.0, 100.0)
+	loading_progress_bar.value = safe_value
+	loading_stage_label.text = stage
+	loading_percent_label.text = "%d%%" % roundi(safe_value)
+
+func _preload_game_resources() -> void:
+	# Imported models and textures load in the background while the progress UI continues to render.
+	var resource_paths: Array[String] = [
+		MODEL_STARTER_ROOM_WALLS, MODEL_CELL_DOOR, MODEL_BED, MODEL_TOILET,
+		MODEL_SINK, MODEL_USER_WARDROBE_BODY, MODEL_WARDROBE_DOOR,
+		MODEL_DRAWER_CHEST, MODEL_DRAWER, MODEL_HAUNTED_PORTRAIT,
+		MODEL_STALKER, MODEL_MACHETE, "res://assets/imported_models/flashlight/flashlight.glb",
+		"res://assets/textures/wood_floor_color.jpg",
+		"res://assets/textures/wood_floor_normal.jpg",
+		"res://assets/textures/concrete_color.jpg",
+		"res://assets/textures/concrete_normal.jpg",
+		"res://assets/textures/carpet_color.jpg",
+		"res://assets/textures/plaster_color.jpg",
+		"res://assets/textures/cell_floor_color.jpg",
+		"res://assets/textures/cell_floor_normal.jpg",
+		"res://assets/textures/blood_pool_decal.png"
+	]
+	var total := resource_paths.size()
+	for index in range(total):
+		var resource_path := resource_paths[index]
+		var request_result := ResourceLoader.load_threaded_request(resource_path)
+		if request_result != OK and request_result != ERR_BUSY:
+			push_warning("Фоновая загрузка не запущена для ресурса: " + resource_path)
+			continue
+		var status := ResourceLoader.load_threaded_get_status(resource_path)
+		while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			var load_progress: Array = []
+			status = ResourceLoader.load_threaded_get_status(resource_path, load_progress)
+			var fraction := float(load_progress[0]) if not load_progress.is_empty() else 0.0
+			var overall := 4.0 + (float(index) + fraction) / float(total) * 42.0
+			_set_loading_progress(overall, "Загрузка ресурсов %d/%d" % [index + 1, total])
+			await get_tree().process_frame
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			ResourceLoader.load_threaded_get(resource_path)
+		elif status == ResourceLoader.THREAD_LOAD_FAILED:
+			push_warning("Не удалось загрузить ресурс в фоне: " + resource_path)
+		_set_loading_progress(4.0 + float(index + 1) / float(total) * 42.0, "Загрузка ресурсов %d/%d" % [index + 1, total])
+		await get_tree().process_frame
 
 func _create_materials() -> void:
 	mat_floor = _material(Color("#202a26"), 0.95)
@@ -150,15 +260,20 @@ func _build_environment() -> void:
 func _build_level() -> void:
 	# This development slice contains exactly one playable prison cell.
 	_build_materials_from_textures()
-	_build_prison_cell()
+	await get_tree().process_frame
+	await _build_prison_cell()
 
 func _build_prison_cell() -> void:
 	_add_static_box("CellFloor", Vector3(0.0, -0.2, 0.0), Vector3(10.0, 0.4, 9.0), mat_floor)
 	_add_static_box("CellCeiling", Vector3(0.0, 3.25, 0.0), Vector3(10.0, 0.25, 9.0), mat_ceiling)
 	# Walls overlap the ceiling slab by 12.5 cm; no light slit remains at the seams.
 	# One collider is generated from the imported wall shell; no offset box layer.
-	_create_imported_cell_walls()
+	_set_loading_progress(58.0, "Загрузка стен и коллизий")
+	await _create_imported_cell_walls()
+	await get_tree().process_frame
 	_create_cell_lockpick_door()
+	_set_loading_progress(66.0, "Установка двери")
+	await get_tree().process_frame
 
 	# The supplied bed is enlarged non-uniformly to a real adult single-bed footprint.
 	var bed := _add_scaled_visual_model(self, MODEL_BED, Vector3(-4.14, 0.0, -1.55), Vector3(2.35, 1.05, 1.90), Vector3.ZERO, PI * 0.5)
@@ -169,6 +284,8 @@ func _build_prison_cell() -> void:
 		bed_body.set_meta("source_model", MODEL_BED)
 		bed_body.set_meta("model_bounds_size", bed_bounds.size)
 		bed_body.set_meta("model_bounds_center", bed_bounds.get_center())
+	_set_loading_progress(72.0, "Установка мебели")
+	await get_tree().process_frame
 
 	# Full-size sanitary fixtures face into the cell; their colliders fit the imported meshes.
 	var toilet := _add_scaled_visual_model(self, MODEL_TOILET, Vector3(4.25, 0.0, -3.15), Vector3(0.90, 1.0, 0.90), Vector3.ZERO, -PI * 0.5)
@@ -180,6 +297,8 @@ func _build_prison_cell() -> void:
 		toilet_interaction.name = "ToiletInteraction"
 		toilet_interaction.rotation.y = -PI * 0.5
 		toilet_interaction.set("game_manager", self)
+	_set_loading_progress(77.0, "Установка сантехники")
+	await get_tree().process_frame
 	var sink := _add_scaled_visual_model(self, MODEL_SINK, Vector3(4.35, 0.0, -1.65), Vector3(1.05, 1.0, 1.0), Vector3.ZERO, -PI * 0.5)
 	if sink != null:
 		sink.name = "SinkVisual"
@@ -189,9 +308,14 @@ func _build_prison_cell() -> void:
 		sink_interaction.name = "SinkInteraction"
 		sink_interaction.rotation.y = -PI * 0.5
 		sink_interaction.set("game_manager", self)
+	await get_tree().process_frame
 
 	_create_prison_wardrobe(Vector3(4.34, 0.0, 0.55))
+	_set_loading_progress(82.0, "Создание укрытия")
+	await get_tree().process_frame
 	_create_prison_drawers(Vector3(-4.45, 0.0, 2.65))
+	_set_loading_progress(88.0, "Создание ящиков")
+	await get_tree().process_frame
 	_add_blood_decal("CellBloodDecal", Vector3(-1.0, 0.012, 2.15), Vector2(1.15, 1.0))
 	_add_visual_model(self, MODEL_HAUNTED_PORTRAIT, Vector3(4.79, 1.75, 0.15), 1.0, Vector3.ZERO, -PI * 0.5)
 	# No wall/ceiling fixtures or decorative lamps; only the subtle ambient fill and player flashlight remain.
@@ -235,6 +359,7 @@ func _create_imported_cell_walls() -> void:
 		wall_shape.shape = mesh_instance.mesh.create_trimesh_shape()
 		wall_shape.transform = mesh_instance.transform
 		wall_body.add_child(wall_shape)
+		await get_tree().process_frame
 	_create_cell_hinge_wall_mounts()
 
 func _create_cell_hinge_wall_mounts() -> void:
