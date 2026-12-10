@@ -181,7 +181,7 @@ func _ready() -> void:
 	# Explicit world collision: Stalker must collide with the same solid wall boxes as the player.
 	collision_layer = 1
 	collision_mask = 1
-	safe_margin = 0.01
+	safe_margin = 0.025
 	floor_snap_length = 0.20
 	floor_max_angle = deg_to_rad(48.0)
 	floor_constant_speed = false
@@ -218,8 +218,8 @@ func _build_navigation_grid() -> void:
 	navigation_grid.update()
 
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.32
-	capsule.height = 1.8
+	capsule.radius = 0.37
+	capsule.height = 2.1
 
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = capsule
@@ -304,8 +304,8 @@ func _navigation_destination(goal: Vector3) -> Vector3:
 
 func _find_chase_detour(goal: Vector3) -> Vector3:
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.32
-	capsule.height = 1.8
+	capsule.radius = 0.37
+	capsule.height = 2.1
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = capsule
 	query.collision_mask = 1
@@ -399,8 +399,8 @@ func _try_open_nearby_door() -> bool:
 
 func _find_temporary_patrol_destination() -> bool:
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.32
-	capsule.height = 1.8
+	capsule.radius = 0.37
+	capsule.height = 2.1
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = capsule
 	query.collision_mask = 1
