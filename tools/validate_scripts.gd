@@ -811,6 +811,54 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	# The Stalker itself must use world collision and stop at the same north wall.
+	if live_stalker.collision_layer != 1 or live_stalker.collision_mask != 1 or absf(live_stalker.safe_margin - 0.01) > 0.001 or live_stalker.max_slides < 8:
+		push_error("Stalker must have explicit world collision, a small safe margin and enough slide iterations.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var saved_stalker_transform := live_stalker.global_transform
+	var saved_stalker_velocity := live_stalker.velocity
+	var saved_stalker_state := str(live_stalker.get("state"))
+	var saved_stalker_last_known: Vector3 = live_stalker.get("last_known_position")
+	var saved_stalker_search_time := float(live_stalker.get("search_time"))
+	var saved_navigation_ready := bool(live_stalker.get("navigation_ready"))
+	var saved_temporary_patrol := bool(live_stalker.get("temporary_patrol_active"))
+	var saved_player_hidden := bool(live_player.get("is_hidden"))
+	var saved_player_hidden_from: Node = live_player.get("hidden_from")
+	live_player.set("is_hidden", true)
+	live_player.set("hidden_from", null)
+	live_stalker.global_position = Vector3(2.5, 0.0, -3.35)
+	live_stalker.velocity = Vector3.ZERO
+	live_stalker.set("state", "search")
+	live_stalker.set("last_known_position", Vector3(2.5, 0.0, -6.0))
+	live_stalker.set("search_time", 30.0)
+	live_stalker.set("navigation_ready", false)
+	live_stalker.set("navigation_refresh_timer", 10.0)
+	live_stalker.set("temporary_patrol_active", false)
+	live_stalker.set("heard_hidden_wardrobe_noise", false)
+	live_stalker.set("door_pause_timer", 0.0)
+	live_stalker.set_physics_process(true)
+	for stalker_wall_frame in range(90):
+		await physics_frame
+	var stalker_wall_end_z := live_stalker.global_position.z
+	live_stalker.set_physics_process(false)
+	live_stalker.global_transform = saved_stalker_transform
+	live_stalker.velocity = saved_stalker_velocity
+	live_stalker.set("state", saved_stalker_state)
+	live_stalker.set("last_known_position", saved_stalker_last_known)
+	live_stalker.set("search_time", saved_stalker_search_time)
+	live_stalker.set("navigation_ready", saved_navigation_ready)
+	live_stalker.set("temporary_patrol_active", saved_temporary_patrol)
+	live_player.set("is_hidden", saved_player_hidden)
+	live_player.set("hidden_from", saved_player_hidden_from)
+	live_stalker.set_physics_process(stalker_was_processing)
+	if stalker_wall_end_z < -4.08 or stalker_wall_end_z > -3.20:
+		push_error("The Stalker crossed the solid north wall instead of stopping at its collision plane.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+
 	var stalker_animation_player := live_stalker.get("visual_animation_player") as AnimationPlayer
 	if stalker_animation_player == null:
 		push_error("The supplied antagonist has no imported AnimationPlayer after rigging.")
@@ -1405,8 +1453,9 @@ func _run_scene_collision_tests() -> void:
 	var persistent_crosshair := game_instance.get("crosshair_dot") as Control
 	var crosshair_root := persistent_crosshair.get_parent() as Control if persistent_crosshair != null else null
 	var crosshair_layer := crosshair_root.get_parent() as CanvasLayer if crosshair_root != null else null
-	if persistent_crosshair == null or not persistent_crosshair.visible or crosshair_layer == null or crosshair_layer.layer != 127 or crosshair_layer.process_mode != Node.PROCESS_MODE_ALWAYS or crosshair_root.process_mode != Node.PROCESS_MODE_ALWAYS or not (persistent_crosshair is Panel):
-		push_error("The small centre aiming dot must remain visible on its dedicated top-level CanvasLayer.")
+	var persistent_dot_style := persistent_crosshair.get_theme_stylebox("panel") as StyleBoxFlat if persistent_crosshair is Panel else null
+	if persistent_crosshair == null or not persistent_crosshair.visible or crosshair_layer == null or crosshair_layer.layer != 127 or crosshair_layer.process_mode != Node.PROCESS_MODE_ALWAYS or crosshair_root.process_mode != Node.PROCESS_MODE_ALWAYS or not (persistent_crosshair is Panel) or persistent_dot_style == null or persistent_dot_style.corner_radius_top_left < 2 or persistent_dot_style.corner_radius_bottom_right < 2:
+		push_error("The small centre aiming dot must be circular and stay visible on its dedicated top-level CanvasLayer.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
