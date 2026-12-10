@@ -68,3 +68,32 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 # v0.1.47 release notes are included in the distributable project archive.
+
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Package complete project ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/package
+          rsync -a --exclude='.git' --exclude='.godot' ./ /tmp/package/Where_He_Keeps_You/
+          test -f /tmp/package/Where_He_Keeps_You/project.godot
+          test -f /tmp/package/Where_He_Keeps_You/scripts/game.gd
+          test -f /tmp/package/Where_He_Keeps_You/scripts/player_controller.gd
+          test -f /tmp/package/Where_He_Keeps_You/summary.txt
+          test "$(find /tmp/package -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+          test "$(find /tmp/package -mindepth 1 -maxdepth 1 -type f | wc -l)" -eq 0
+
+      - name: Upload complete project ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Where He Keeps You v0.1.1.9 COMPLETE PROJECT
+          path: /tmp/package/
+          if-no-files-found: error
+          retention-days: 7
