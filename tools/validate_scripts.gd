@@ -167,7 +167,7 @@ func _run_scene_collision_tests() -> void:
 	await physics_frame
 
 	# Only the prison cell is allowed in this phase.
-	var required_nodes := ["CellFloor", "CellCeiling", "StarterRoomWallsVisual", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletCollisionBody", "SinkCollisionBody", "PrisonWardrobe/WardrobeShellCollision", "PrisonWardrobe/WardrobeSingleDoorPhysics/WardrobeDoorInteraction", "PrisonCellDoor/PrisonDoorInteraction", "CellWallHingeMount1", "CellWallHingeMount2", "CellWallHingeMount3", "SinkInteraction", "ToiletInteraction", "StarterRoomWallsVisual/ImportedWallCollision"]
+	var required_nodes := ["CellFloor", "CellCeiling", "StarterRoomWallsVisual", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletCollisionBody", "SinkCollisionBody", "PrisonWardrobe/WardrobeShellCollision", "PrisonWardrobe/WardrobeSingleDoorPhysics/WardrobeDoorInteraction", "PrisonCellDoor/PrisonDoorInteraction", "CellWallHingeMount1", "CellWallHingeMount2", "CellWallHingeMount3", "SinkInteraction", "ToiletInteraction", "CellNorthWallLeftCollision", "CellNorthWallRightCollision", "CellNorthDoorLintelCollision", "CellSouthWallCollision", "CellWestWallCollision", "CellEastWallCollision"]
 	for required_node in required_nodes:
 		if game_instance.get_node_or_null(required_node) == null:
 			push_error("Prison room is missing required object: " + required_node)
@@ -302,7 +302,7 @@ func _run_scene_collision_tests() -> void:
 	# The left wall ends at the physical jamb. The opening is not narrowed; the
 	# three independent wall-side hinge plates meet both the jamb and the leaf.
 	var door_leaf := game_instance.get_node("PrisonCellDoor/UserPrisonDoorLeaf") as Node3D
-	if door_leaf == null or absf(door_leaf.scale.x + 2.55) > 0.005 or absf(door_leaf.rotation.y) > 0.005 or game_instance.get_node_or_null("PrisonCellDoor/PrisonDoorVisibleBacking") != null:
+	if door_leaf == null or absf(door_leaf.scale.x - 2.55) > 0.005 or absf(door_leaf.rotation.y) > 0.005 or game_instance.get_node_or_null("PrisonCellDoor/PrisonDoorVisibleBacking") != null:
 		push_error("The original imported prison-door orientation/materials were not restored.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -324,8 +324,8 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var door_material := door_mesh.get_active_material(0) as StandardMaterial3D
-	if door_material == null:
-		push_error("The supplied prison door must keep its original imported material.")
+	if door_material == null or door_material.albedo_texture == null or door_material.metallic > 0.01 or door_material.roughness < 0.90 or door_material.cull_mode != BaseMaterial3D.CULL_DISABLED:
+		push_error("The imported prison door must keep its rust albedo and use readable, non-metallic, double-sided shading.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -350,10 +350,16 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	var imported_wall_collision := walls_visual.get_node_or_null("ImportedWallCollision") as StaticBody3D
-	var imported_wall_shape := imported_wall_collision.get_child(0) as CollisionShape3D if imported_wall_collision != null and imported_wall_collision.get_child_count() == 1 else null
-	if imported_wall_shape == null or not (imported_wall_shape.shape is ConcavePolygonShape3D):
-		push_error("The imported wall shell must provide the single source-matched concave collision.")
+	for wall_collision_name in ["CellNorthWallLeftCollision", "CellNorthWallRightCollision", "CellNorthDoorLintelCollision", "CellSouthWallCollision", "CellWestWallCollision", "CellEastWallCollision"]:
+		var wall_body := game_instance.get_node_or_null(wall_collision_name) as StaticBody3D
+		var wall_shape := wall_body.get_node_or_null("CollisionShape3D") as CollisionShape3D if wall_body != null else null
+		if wall_shape == null or not (wall_shape.shape is BoxShape3D) or wall_body.collision_layer != 1 or wall_body.collision_mask != 1:
+			push_error("Wall collision %s must be a simple, enabled box to avoid triangle-mesh snagging." % wall_collision_name)
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
+	if walls_visual.get_node_or_null("ImportedWallCollision") != null:
+		push_error("The expensive concave triangle-mesh wall collision must not be attached to the imported wall shell.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -805,6 +811,28 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+
+	# Walking parallel to a wall must not catch on imported mesh triangles.
+	var spawn_position_before_wall_test := live_player.global_position
+	var spawn_rotation_before_wall_test := live_player.rotation
+	live_stalker.set_physics_process(false)
+	live_player.global_position = Vector3(4.50, 0.03, 1.90)
+	live_player.rotation = Vector3.ZERO
+	live_player.velocity = Vector3.ZERO
+	Input.action_press("move_backward")
+	for wall_slide_frame in range(24):
+		await physics_frame
+	Input.action_release("move_backward")
+	var wall_slide_position := live_player.global_position
+	if wall_slide_position.z < 2.45 or wall_slide_position.z > 3.65 or wall_slide_position.x > 4.62:
+		push_error("Player stalled or jittered while moving parallel to the wall; simplified wall collision did not pass the slide test.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	live_player.global_position = spawn_position_before_wall_test
+	live_player.rotation = spawn_rotation_before_wall_test
+	live_player.velocity = Vector3.ZERO
+	live_stalker.set_physics_process(true)
 	var game_state_node: Node = root.get_node_or_null("GameState")
 	if game_state_node == null:
 		var game_state_script: Script = load("res://scripts/game_state.gd")
@@ -1031,7 +1059,7 @@ func _run_scene_collision_tests() -> void:
 	impact_probe.queue_free()
 
 	# A real Q-style drop must stop moving and remain still after touching the floor.
-	game_instance.call("spawn_dropped_item", "fuse", "Проверка физики", Vector3(0.0, 0.0, 0.0), Vector3(0.0, 1.35, 0.42))
+	game_instance.call("spawn_dropped_item", "fuse", "Проверка физики", Vector3(5.15, 0.0, 0.0), Vector3(5.35, 1.35, 0.42))
 	var settled_test_body := game_instance.get_node_or_null("DroppedItemPhysics") as RigidBody3D
 	if settled_test_body == null or not settled_test_body.lock_rotation:
 		push_error("Dropped props must use a stable, rotation-locked rigid body.")
@@ -1047,8 +1075,8 @@ func _run_scene_collision_tests() -> void:
 		await physics_frame
 	var frozen_drift := settled_test_body.global_position.distance_to(frozen_position)
 	print("VALIDATOR_DROPPED_ITEM state pos=", settled_test_body.global_position, " linear_property=", settled_test_body.linear_velocity, " contacts=", settled_test_body.get_contact_count(), " freeze=", settled_test_body.freeze, " frozen_drift=", frozen_drift, " meta_settled=", settled_test_body.get_meta("settled_on_surface", false))
-	if not settled_test_body.freeze or frozen_drift > 0.002:
-		push_error("A dropped item kept moving after it had settled on the floor.")
+	if not settled_test_body.freeze or frozen_drift > 0.002 or settled_test_body.global_position.y < 0.0 or absf(settled_test_body.global_position.x) > 4.60:
+		push_error("A dropped item fell through the floor, left the safe room bounds or kept moving after it settled.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -1281,8 +1309,10 @@ func _run_scene_collision_tests() -> void:
 	var progress_ring := game_instance.get("lockpick_ring") as Control
 	var ring_progress := float(progress_ring.get("progress")) if progress_ring != null else -1.0
 	var persistent_crosshair := game_instance.get("crosshair_dot") as Control
-	if persistent_crosshair == null or not persistent_crosshair.visible:
-		push_error("The small centre aiming dot must remain visible at all times.")
+	var crosshair_root := persistent_crosshair.get_parent() as Control if persistent_crosshair != null else null
+	var crosshair_layer := crosshair_root.get_parent() as CanvasLayer if crosshair_root != null else null
+	if persistent_crosshair == null or not persistent_crosshair.visible or crosshair_layer == null or crosshair_layer.layer != 90 or crosshair_layer.process_mode != Node.PROCESS_MODE_ALWAYS:
+		push_error("The small centre aiming dot must remain visible on its dedicated top-level CanvasLayer.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -1308,6 +1338,19 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	live_player.add_item("lockpick", "Отмычка")
+	var held_item_anchor := live_player.get("held_item_anchor") as Node3D
+	if held_item_anchor == null or held_item_anchor.position.x <= 0.0:
+		push_error("Ordinary held items must be positioned on the player's right side; only the flashlight belongs on the left.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var flashlight_visual := live_player.get("flashlight_model") as Node3D
+	var flashlight_beam := live_player.get("flashlight") as SpotLight3D
+	if flashlight_visual == null or flashlight_visual.position.x >= 0.0 or flashlight_beam == null or flashlight_beam.position.x >= 0.0:
+		push_error("The flashlight must remain on the player's left side while ordinary items use the right hand.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 	var held_pick_visual := live_player.get("held_item_visual") as Node3D
 	if held_pick_visual == null:
 		push_error("The held lockpick visual was not created.")

@@ -69,7 +69,7 @@ func _build_player_body() -> void:
 	held_item_anchor = Node3D.new()
 	held_item_anchor.name = "HeldItemAnchor"
 	# Keep held objects comfortably inside the view and away from the near clip plane.
-	held_item_anchor.position = Vector3(-0.28, -0.34, -0.82)
+	held_item_anchor.position = Vector3(0.28, -0.34, -0.82)
 	held_item_anchor.rotation = Vector3(deg_to_rad(-5.0), deg_to_rad(-10.0), deg_to_rad(12.0))
 	held_item_anchor.visible = false
 	camera.add_child(held_item_anchor)

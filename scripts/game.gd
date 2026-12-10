@@ -57,6 +57,7 @@ var prompt_label: Label
 var interaction_prompt_panel: PanelContainer
 var crosshair_dot: Panel
 var crosshair_ring: Panel
+var crosshair_canvas_layer: CanvasLayer
 var lockpick_ring: CircularProgressControl
 var hint_label: Label
 var stamina_bar: ProgressBar
@@ -343,25 +344,22 @@ func _create_imported_cell_walls() -> void:
 	walls.set_meta("door_aperture_width", CELL_DOOR_APERTURE_WIDTH)
 	_apply_double_sided_surfaces(walls)
 	add_child(walls)
-	# The visual shell and collision use the exact same source triangles and transform.
-	var wall_meshes: Array[Node] = walls.find_children("*", "MeshInstance3D", true, false)
-	if walls is MeshInstance3D:
-		wall_meshes.append(walls)
-	for mesh_node in wall_meshes:
-		var mesh_instance := mesh_node as MeshInstance3D
-		if mesh_instance.mesh == null:
-			continue
-		var wall_body := StaticBody3D.new()
-		wall_body.name = "ImportedWallCollision"
-		wall_body.collision_layer = 1
-		wall_body.collision_mask = 1
-		wall_body.add_to_group("world_solid")
-		walls.add_child(wall_body)
-		var wall_shape := CollisionShape3D.new()
-		wall_shape.shape = mesh_instance.mesh.create_trimesh_shape()
-		wall_shape.transform = mesh_instance.transform
-		wall_body.add_child(wall_shape)
-		await get_tree().process_frame
+	# Use low-cost box colliders instead of the imported shell's 43k-vertex
+	# concave triangle mesh. The visual GLB remains unchanged; simple collision
+	# planes prevent tiny triangle seams from catching the player's capsule.
+	var door_width := 1.436
+	var door_left := CELL_DOOR_CENTER_X - door_width * 0.5
+	var door_right := CELL_DOOR_CENTER_X + door_width * 0.5
+	var wall_y := 1.625
+	var wall_height := 3.25
+	var wall_thickness := 0.28
+	var wall_z := 4.5
+	_add_collision_only("CellNorthWallLeftCollision", Vector3((-5.0 + door_left) * 0.5, wall_y, -wall_z), Vector3(door_left + 5.0, wall_height, wall_thickness))
+	_add_collision_only("CellNorthWallRightCollision", Vector3((door_right + 5.0) * 0.5, wall_y, -wall_z), Vector3(5.0 - door_right, wall_height, wall_thickness))
+	_add_collision_only("CellNorthDoorLintelCollision", Vector3(CELL_DOOR_CENTER_X, 2.90, -wall_z), Vector3(door_width, 0.70, wall_thickness))
+	_add_collision_only("CellSouthWallCollision", Vector3(0.0, wall_y, wall_z), Vector3(10.0, wall_height, wall_thickness))
+	_add_collision_only("CellWestWallCollision", Vector3(-5.0, wall_y, 0.0), Vector3(wall_thickness, wall_height, 9.0))
+	_add_collision_only("CellEastWallCollision", Vector3(5.0, wall_y, 0.0), Vector3(wall_thickness, wall_height, 9.0))
 	_create_cell_hinge_wall_mounts()
 
 func _create_cell_hinge_wall_mounts() -> void:
@@ -448,10 +446,10 @@ func _create_cell_lockpick_door() -> void:
 		if door_bounds.size.x <= 0.001 or door_bounds.size.y <= 0.001 or door_bounds.size.z <= 0.001:
 			push_error("The supplied prison door model has invalid mesh bounds.")
 		else:
-			var fitted_scale := Vector3(-door_width / door_bounds.size.x, door_height / door_bounds.size.y, 0.22 / door_bounds.size.z)
+			var fitted_scale := Vector3(door_width / door_bounds.size.x, door_height / door_bounds.size.y, 0.22 / door_bounds.size.z)
 			imported_door.scale = fitted_scale
 			imported_door.position = Vector3(-door_width * 0.5 - door_bounds.get_center().x * fitted_scale.x, -door_bounds.position.y * fitted_scale.y, 0.0)
-		_apply_double_sided_surfaces(imported_door)
+		_apply_prison_door_materials(imported_door)
 	else:
 		push_error("The prison door model could not be loaded: " + MODEL_CELL_DOOR)
 
@@ -1441,10 +1439,11 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 			body.mass = 0.34
 		_:
 			body.mass = 0.18
-	# Small hand-thrown props should settle instead of spinning and vibrating like coins.
-	body.linear_damp = 3.2
-	body.angular_damp = 12.0
+	# Small props need enough damping and a reliable physics contact footprint.
+	body.linear_damp = 2.8
+	body.angular_damp = 14.0
 	body.lock_rotation = true
+	body.collision_priority = 2.0
 	body.continuous_cd = true
 	body.can_sleep = true
 	body.contact_monitor = true
@@ -1465,13 +1464,13 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	match str(area.get("item_id")):
 		"lockpick":
 			# The pick is a thin metal tool, not the tall generic fuse collider.
-			box.size = Vector3(0.14, 0.014, 0.032)
+			box.size = Vector3(0.14, 0.05, 0.04)
 		"key":
-			box.size = Vector3(0.22, 0.025, 0.10)
+			box.size = Vector3(0.22, 0.06, 0.10)
 		"archive_pass":
-			box.size = Vector3(0.15, 0.018, 0.095)
+			box.size = Vector3(0.15, 0.05, 0.095)
 		"archive_file":
-			box.size = Vector3(0.28, 0.07, 0.20)
+			box.size = Vector3(0.28, 0.12, 0.20)
 		_:
 			# Fuse remains a narrow upright cylinder-like object.
 			box.size = Vector3(0.13, 0.29, 0.13)
@@ -1482,7 +1481,12 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	area.reparent(body)
 	area.transform = Transform3D.IDENTITY
 	area.global_basis = original_basis
-	body.global_position = start_position
+	var safe_start := Vector3(
+		clampf(start_position.x, -4.45, 4.45),
+		maxf(start_position.y, end_position.y + box.size.y * 0.5 + 0.08),
+		clampf(start_position.z, -3.95, 3.95)
+	)
+	body.global_position = safe_start
 
 	var direction := end_position - start_position
 	direction.y = 0.0
@@ -1491,9 +1495,9 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	else:
 		direction = Vector3.FORWARD
 	if gentle_drop:
-		body.linear_velocity = Vector3(0.0, -0.75, 0.0)
+		body.linear_velocity = Vector3(0.0, -0.35, 0.0)
 	else:
-		body.linear_velocity = direction * 0.38 + Vector3.UP * 0.28
+		body.linear_velocity = direction * 0.65 + Vector3.UP * 0.40
 	body.set_meta("item_half_height", box.size.y * 0.5)
 	body.angular_velocity = Vector3.ZERO
 	area.monitoring = true
@@ -1515,6 +1519,9 @@ func _settle_dropped_item_on_ground(body: RigidBody3D) -> void:
 			return
 		if bool(body.get_meta("stored_in_drawer", false)):
 			return
+		if body.global_position.y < -0.35:
+			_recover_dropped_item_to_surface(body)
+			return
 		if body.get_contact_count() > 0 and body.linear_velocity.length() < 0.075:
 			stable_frames += 1
 		else:
@@ -1529,52 +1536,57 @@ func _settle_dropped_item_on_ground(body: RigidBody3D) -> void:
 		await get_tree().physics_frame
 	if not is_instance_valid(body):
 		return
-	# Recovery for tiny items that miss a floor contact at seams: resolve the real
-	# surface below the item and freeze there rather than allowing it to fall away.
-	var half_height := float(body.get_meta("item_half_height", 0.04))
-	var resolved_position := _resolve_item_surface_position(body.global_position, half_height * 2.0)
-	if body.global_position.y < resolved_position.y + 0.18 or body.get_contact_count() > 0:
-		body.global_position = resolved_position
-		body.linear_velocity = Vector3.ZERO
-		body.angular_velocity = Vector3.ZERO
-		body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
-		body.freeze = true
-		body.set_meta("settled_on_surface", true)
-	else:
-		push_warning("Dropped item did not reach a surface; keeping it active at " + str(body.global_position))
+	# A dropped body that somehow escaped the room/floor bounds is immediately
+	# snapped back to the nearest real upward-facing surface and frozen.
+	_recover_dropped_item_to_surface(body)
 
-func _resolve_item_surface_position(requested_position: Vector3, item_height: float) -> Vector3:
+func _recover_dropped_item_to_surface(body: RigidBody3D) -> void:
+	if not is_instance_valid(body):
+		return
+	var half_height := float(body.get_meta("item_half_height", 0.04))
+	var resolved_position := _resolve_item_surface_position(body.global_position, half_height * 2.0, true)
+	body.global_position = resolved_position
+	body.linear_velocity = Vector3.ZERO
+	body.angular_velocity = Vector3.ZERO
+	body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	body.freeze = true
+	body.set_meta("settled_on_surface", true)
+
+func _resolve_item_surface_position(requested_position: Vector3, item_height: float, allow_surface_above_request: bool = false) -> Vector3:
+	var safe_position := Vector3(clampf(requested_position.x, -4.45, 4.45), requested_position.y, clampf(requested_position.z, -3.95, 3.95))
 	var world := get_world_3d()
 	if world == null:
-		return Vector3(requested_position.x, item_height * 0.5, requested_position.z)
-	var ray_from := Vector3(requested_position.x, maxf(requested_position.y + 2.5, 2.5), requested_position.z)
-	var ray_to := Vector3(requested_position.x, -2.0, requested_position.z)
-	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1)
+		return Vector3(safe_position.x, item_height * 0.5, safe_position.z)
 	var excluded: Array[RID] = []
 	if player != null and is_instance_valid(player):
 		excluded.append(player.get_rid())
 	if stalker != null and is_instance_valid(stalker):
 		excluded.append(stalker.get_rid())
-	query.exclude = excluded
 	var space_state := world.direct_space_state
+	var candidates: Array[Vector3] = [requested_position, safe_position]
+	for candidate in candidates:
+		var query_excluded := excluded.duplicate()
+		var ray_from := Vector3(candidate.x, maxf(candidate.y + 2.5, 2.5), candidate.z)
+		var ray_to := Vector3(candidate.x, -2.0, candidate.z)
+		var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1)
+		query.exclude = query_excluded
+		for attempt in range(16):
+			var hit: Dictionary = space_state.intersect_ray(query)
+			if hit.is_empty():
+				break
+			var surface_normal: Vector3 = hit.get("normal", Vector3.UP)
+			var surface_position: Vector3 = hit.get("position", Vector3.ZERO)
+			var below_requested := surface_position.y <= candidate.y + 0.35
+			if surface_normal.y >= 0.65 and surface_position.y >= -0.18 and (allow_surface_above_request or below_requested):
+				return Vector3(candidate.x, surface_position.y + item_height * 0.5 + 0.015, candidate.z)
+			var hit_rid: RID = hit.get("rid", RID())
+			if not hit_rid.is_valid() or query_excluded.has(hit_rid):
+				break
+			query_excluded.append(hit_rid)
+			query.exclude = query_excluded
 
-	for attempt in range(12):
-		var hit: Dictionary = space_state.intersect_ray(query)
-		if hit.is_empty():
-			break
-		var surface_normal: Vector3 = hit.get("normal", Vector3.UP)
-		var surface_position: Vector3 = hit.get("position", Vector3.ZERO)
-		if surface_normal.y >= 0.65 and surface_position.y >= -0.18 and surface_position.y <= requested_position.y + 0.35:
-			return Vector3(requested_position.x, surface_position.y + item_height * 0.5, requested_position.z)
-		var hit_rid: RID = hit.get("rid", RID())
-		if not hit_rid.is_valid() or excluded.has(hit_rid):
-			break
-		excluded.append(hit_rid)
-		query.exclude = excluded
-
-	# The generated room floor has its upper surface at y=0.0. Never preserve
-	# the old layout Y coordinate as a fallback: it was the source of floating.
-	return Vector3(requested_position.x, item_height * 0.5, requested_position.z)
+	# The cell floor top is at y=0; the small offset keeps the body above it.
+	return Vector3(safe_position.x, item_height * 0.5 + 0.015, safe_position.z)
 
 func _create_fusebox(position: Vector3) -> void:
 	var area := _create_interactable("fusebox", position, Vector3(0.68, 1.25, 0.9), "Электрощиток")
@@ -1736,6 +1748,18 @@ func _build_hud() -> void:
 	objective_label = _hud_label(root, Vector2(24, 18), Vector2(920, 72), 18, Color("#e1e9df"))
 	inventory_label = _hud_label(root, Vector2(24, 94), Vector2(760, 35), 14, Color("#9eb8a5"))
 
+	# Keep the reticle above the rest of the gameplay HUD, prompts and scare overlays.
+	crosshair_canvas_layer = CanvasLayer.new()
+	crosshair_canvas_layer.name = "PermanentCrosshairLayer"
+	crosshair_canvas_layer.layer = 90
+	crosshair_canvas_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(crosshair_canvas_layer)
+	var crosshair_root := Control.new()
+	crosshair_root.name = "CrosshairRoot"
+	crosshair_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	crosshair_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crosshair_canvas_layer.add_child(crosshair_root)
+
 	crosshair_ring = Panel.new()
 	crosshair_ring.name = "CrosshairTargetRing"
 	crosshair_ring.set_anchors_preset(Control.PRESET_CENTER)
@@ -1749,7 +1773,7 @@ func _build_hud() -> void:
 	ring_style.set_border_width_all(2)
 	ring_style.set_corner_radius_all(10)
 	crosshair_ring.add_theme_stylebox_override("panel", ring_style)
-	root.add_child(crosshair_ring)
+	crosshair_root.add_child(crosshair_ring)
 
 	crosshair_dot = Panel.new()
 	crosshair_dot.name = "CrosshairDot"
@@ -1763,7 +1787,8 @@ func _build_hud() -> void:
 	dot_style.set_border_width_all(1)
 	dot_style.set_corner_radius_all(4)
 	crosshair_dot.add_theme_stylebox_override("panel", dot_style)
-	root.add_child(crosshair_dot)
+	crosshair_dot.z_index = 100
+	crosshair_root.add_child(crosshair_dot)
 
 	lockpick_ring = CircularProgressControl.new()
 	lockpick_ring.name = "LockpickCircularProgress"

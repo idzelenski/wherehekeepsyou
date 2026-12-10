@@ -1,9 +1,9 @@
-# Where He Keeps You — актуальное состояние (v0.1.1.2)
+# Where He Keeps You — актуальное состояние (v0.1.1.4)
 
 # PROJECT SUMMARY — Where He Keeps You
 
 ## Latest verified legacy build — v0.1.47 (2026-12-09)
-## Current development version — v0.1.1.2 (2026-12-10; validation pending)
+## Current development version — v0.1.1.4 (2026-12-10; validation pending)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
 The complete project source tree and assets are synchronized to GitHub main. All three supplied models are active: the four-wall starter-room shell, prison door and first-person flashlight. Godot 4.7.2 CI run #378 passed resource import, the full regression suite, main-menu startup, game-scene startup and complete project packaging/upload. The downloaded ZIP checksum matched GitHub's digest and the archive passed its integrity check.
@@ -293,3 +293,14 @@ Godot 4.7.2 GitHub Actions run #396 (`48491297092`) PASSED on commit `8ee5ed0abe
 - Ceiling plaster uses triplanar mapping again.
 - Dropbox contains `/Where He Keeps You Models/player_prison_door.zip`; the runtime path already targets `assets/imported_models/player_prison_door/player_prison_door.glb`. The source archive's binary could not be inspected with the available Dropbox extraction interface, so no unsupported material repair was applied.
 - Future install-time asset caching is planned; settings/saves remain in `user://`.
+
+
+## Development update — v0.1.1.4
+- Ordinary held items now sit on the right side of the first-person view; the flashlight remains on the left.
+- Fixed the player prison door model transform by using positive X scale. The active door now receives the dedicated matte-material correction, retaining the original rust albedo while removing the metallic/normal response that rendered it black and disabling back-face culling.
+- The small centre reticle and target ring use a dedicated always-processing CanvasLayer at layer 90, above the normal HUD and jumpscare layer.
+- Replaced the imported 43k-vertex wall trimesh collision with six simple box colliders aligned to the wall boundaries and door aperture. This eliminates complex per-triangle collision along the player's wall path. The player retains a small safe margin; the high-cost triangle-mesh collision was the replaced snag source.
+- Dropped props use thicker collision boxes and stronger continuous collision handling. Spawn/recovery positions are constrained to the room, bodies start above their landing surface, and a fall-through watchdog returns any escaped body to an upward-facing surface before freezing it.
+- Regression coverage updated for hand side, door material/transform, persistent crosshair layer, box-only wall collision, and a deliberately out-of-room item drop.
+- Version 0.1.1.4 = development / chapter 1 / room 1 / patch 4.
+- Verification is pending until the new GitHub Actions run completes; no manual visual playthrough is claimed.

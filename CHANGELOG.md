@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 0.1.1.4 — First-person hands, prison door, wall collision and dropped items
+- Moved ordinary held items to the right hand side while keeping the flashlight alone on the left.
+- Corrected the imported prison door's negative-X mirrored transform and applied the matte, double-sided rust material correction so the real supplied model remains visible.
+- Promoted the permanent centre dot and target ring to a dedicated always-processing CanvasLayer.
+- Replaced the detailed imported wall triangle-mesh collider with six simple static box colliders aligned to the room perimeter and door opening to reduce wall-edge snagging and collision cost.
+- Kept the player safe margin small; replaced the detailed triangle-mesh collision that caused wall-edge catches.
+- Thickened small dropped-item collision shapes, constrained body start/landing points to the room, and added immediate below-floor recovery before freezing.
+- Added automated regressions for right-hand placement, positive door scale/material, crosshair canvas layer, box wall colliders and item drops beyond room bounds.
+- Godot 4.7.2 validation and package run pending. Headless validation is not a manual visual playthrough.
+
 ## 0.1.1.3 — Flashlight, Stalker navigation and ceiling
 - Shifted the first-person flashlight to the left and moved the beam origin with it.
 - Reduced Stalker path-grid work by 57% (672 → 288 sampled cells), yielded between grid batches and throttled wall-contact route refreshes.

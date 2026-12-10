@@ -1,6 +1,6 @@
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
 Latest verified legacy build: 0.1.47
-Current development version: 0.1.1.2 (Godot validation pending; see latest entry below)
+Current development version: 0.1.1.4 (Godot validation pending; see latest entry below)
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
@@ -267,3 +267,13 @@ Godot 4.7.2 GitHub Actions run #396 (48491297092) PASSED on commit 8ee5ed0abe29e
 - Re-enabled triplanar plaster projection on the ceiling material so the ceiling slab uses its plaster texture.
 - The requested Dropbox archive `player_prison_door.zip` was located. The existing project path already points to its imported GLB; the source ZIP binary could not be retrieved through the available Dropbox file-content interface in this pass, so the black-material cause is not yet confirmed or changed.
 - Future local caching: plan to keep imported assets in the installed game resource pack and persist user settings/save data under `user://`; no separate cache layer added yet.
+
+
+## Development update — 0.1.1.4
+- Ordinary held objects are moved to the right side of the first-person camera; the flashlight remains on the left.
+- Fixed the supplied prison door: use positive X scale and apply a dedicated material pass that preserves its rust albedo while disabling the fully metallic/black PBR response and back-face culling.
+- Moved the permanent centre dot and target ring to a dedicated always-processing CanvasLayer above the gameplay HUD and scare overlays.
+- Replaced the 43k-vertex imported-wall trimesh collision with six low-cost box colliders fitted around the room and door opening; retained a small CharacterBody3D safe margin while removing the mesh-triangle collision source.
+- Thickened dropped-item collision footprints, clamp item spawn/recovery inside the room, raise the initial body above its landing surface, and immediately recover/freeze any body that falls below the floor.
+- Added regression checks for right-hand item placement, door material/orientation, persistent crosshair layer, box wall colliders, and a dropped-item test spawned beyond the room bounds.
+- Version 0.1.1.4 = development / chapter 1 / room 1 / patch 4.
