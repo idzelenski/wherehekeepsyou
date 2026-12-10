@@ -598,3 +598,11 @@
 - The async loading completion state is now awaited by the regression test. Manual testing on the user's PC remains necessary; the 5-second full-release goal is not yet measured.
 
 - The dropped-item headless test now identifies each rigid body by its own item title and exact landing target metadata, eliminating false positives from older physics bodies in the same scene.
+
+
+## 0.1.1.14 — Stalker wall clearance, door fit and wardrobe item drops
+- Increased Stalker capsule radius to 44 cm to keep the visible model clear of wall surfaces.
+- Increased door leaf to 1.736 m × 2.596 m, leaving approximately 2 mm around the 1.74 m × 2.60 m opening.
+- Moved the right-hand held-item anchor inward/upward so the held item remains visible in first person.
+- Raised hidden wardrobe item spawn height, strengthened gentle-drop damping, and extended the Stalker's post-opening inspection pause to 0.70 seconds.
+- Updated regression checks. CI pending; no manual visual/device test claimed.
