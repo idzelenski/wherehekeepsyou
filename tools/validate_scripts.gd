@@ -608,9 +608,15 @@ func _run_scene_collision_tests() -> void:
 		return
 	print("VALIDATOR_STEP subtle-fill-pass")
 	var ceiling_lights := game_instance.find_children("*", "OmniLight3D", true, false)
-	print("VALIDATOR_STEP ceiling-light-count ", ceiling_lights.size())
-	if not ceiling_lights.is_empty():
-		push_error("A wall/ceiling OmniLight remains; the flashlight must be the sole light source.")
+	var player_for_fill_test := game_instance.get("player") as Node3D
+	var camera_for_fill_test := player_for_fill_test.get("camera") as Camera3D if player_for_fill_test != null else null
+	var unexpected_omni_lights: Array[Node] = []
+	for omni_node in ceiling_lights:
+		if str(omni_node.name) != "FlashlightCloseRangeFill" or camera_for_fill_test == null or omni_node.get_parent() != camera_for_fill_test:
+			unexpected_omni_lights.append(omni_node)
+	print("VALIDATOR_STEP ceiling-light-count ", ceiling_lights.size(), " unexpected=", unexpected_omni_lights.size())
+	if unexpected_omni_lights.size() > 0 or ceiling_lights.size() != 1:
+		push_error("Only the player's no-shadow FlashlightCloseRangeFill may use an OmniLight; wall/ceiling lights remain forbidden.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
