@@ -1655,7 +1655,18 @@ func _run_scene_collision_tests() -> void:
 		await physics_frame
 	var platform_top := drop_platform.position.y + drop_platform_box.size.y * 0.5
 	var expected_platform_landing_y := platform_top + 0.05 * 0.5 + 0.015
-	print("NORMAL_DROP_DIAGNOSTIC position=", normal_drop_body.global_position if is_instance_valid(normal_drop_body) else Vector3.ZERO, " velocity=", normal_drop_body.linear_velocity if is_instance_valid(normal_drop_body) else Vector3.ZERO, " sleeping=", normal_drop_body.sleeping if is_instance_valid(normal_drop_body) else true, " contacts=", normal_drop_body.get_contact_count() if is_instance_valid(normal_drop_body) else -1, " freeze=", normal_drop_body.freeze if is_instance_valid(normal_drop_body) else true, " gravity=", normal_drop_body.gravity_scale if is_instance_valid(normal_drop_body) else -1.0, " collision=", normal_drop_body.collision_layer if is_instance_valid(normal_drop_body) else -1, "/", normal_drop_body.collision_mask if is_instance_valid(normal_drop_body) else -1, " platform_top=", platform_top, " expected_y=", expected_platform_landing_y)
+	var diagnostic_colliders: Array[String] = []
+	if is_instance_valid(normal_drop_body):
+		for diagnostic_collider in normal_drop_body.get_colliding_bodies():
+			diagnostic_colliders.append(str(diagnostic_collider.name))
+	var diagnostic_meta := ""
+	if is_instance_valid(normal_drop_body):
+		diagnostic_meta = "stored_in_drawer=%s drawer_stabilizing=%s parent=%s" % [
+			str(normal_drop_body.get_meta("stored_in_drawer", false)),
+			str(normal_drop_body.get_meta("drawer_stabilizing", false)),
+			str(normal_drop_body.get_parent().name if normal_drop_body.get_parent() != null else "none")
+		]
+	print("NORMAL_DROP_DIAGNOSTIC position=", normal_drop_body.global_position if is_instance_valid(normal_drop_body) else Vector3.ZERO, " velocity=", normal_drop_body.linear_velocity if is_instance_valid(normal_drop_body) else Vector3.ZERO, " sleeping=", normal_drop_body.sleeping if is_instance_valid(normal_drop_body) else true, " contacts=", normal_drop_body.get_contact_count() if is_instance_valid(normal_drop_body) else -1, " colliders=", diagnostic_colliders, " meta=", diagnostic_meta, " freeze=", normal_drop_body.freeze if is_instance_valid(normal_drop_body) else true, " gravity=", normal_drop_body.gravity_scale if is_instance_valid(normal_drop_body) else -1.0, " collision=", normal_drop_body.collision_layer if is_instance_valid(normal_drop_body) else -1, "/", normal_drop_body.collision_mask if is_instance_valid(normal_drop_body) else -1, " platform_top=", platform_top, " expected_y=", expected_platform_landing_y)
 	if not is_instance_valid(normal_drop_body) or not normal_drop_body.freeze or not bool(normal_drop_body.get_meta("settled_on_surface", false)) or absf(normal_drop_body.global_position.x - drop_platform.position.x) > 0.10 or absf(normal_drop_body.global_position.z - drop_platform.position.z) > 0.10 or absf(normal_drop_body.global_position.y - expected_platform_landing_y) > 0.08:
 		push_error("A dropped item must physically settle on the solid platform at its current X/Z, not teleport to the floor.")
 		await _cleanup_collision_test(normal_drop_body, game_instance)
