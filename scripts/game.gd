@@ -29,7 +29,6 @@ const MODEL_SINK := "res://assets/models/user_sink.glb"
 const MODEL_CELL_WALL := "res://assets/models/prison_cell_wall.glb"
 const MODEL_STARTER_ROOM_WALLS := "res://assets/imported_models/starter_room_walls/starter_room_walls.glb"
 const MODEL_CELL_DOOR := "res://assets/imported_models/player_prison_door/player_prison_door.glb"
-const MODEL_CELL_DOOR_ALBEDO := "res://assets/imported_models/player_prison_door/player_prison_door_0.jpg"
 const CELL_DOOR_CENTER_X := -1.475964
 const CELL_DOOR_APERTURE_WIDTH := 1.628241
 const STARTER_WALLS_SCALE := Vector3(10.854938, 8.110111, 13.542193)
@@ -526,8 +525,8 @@ func _create_prison_door_safety_visual(body: AnimatableBody3D, door_width: float
 	leaf_mesh.size = Vector3(door_width, door_height, 0.10)
 	leaf.mesh = leaf_mesh
 	var material := StandardMaterial3D.new()
-	material.albedo_texture = load(MODEL_CELL_DOOR_ALBEDO) as Texture2D
-	material.albedo_color = Color(0.92, 0.78, 0.62)
+	# The supplied GLB contains its own rust textures, so this fallback remains self-contained.
+	material.albedo_color = Color(0.46, 0.26, 0.16)
 	material.roughness = 1.0
 	material.metallic = 0.0
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -1172,9 +1171,8 @@ func _apply_double_sided_surfaces(model: Node3D) -> void:
 				mesh_instance.set_surface_override_material(surface_index, two_sided)
 
 func _apply_prison_door_materials(model: Node3D) -> void:
-	# Explicitly bind the supplied rust albedo instead of relying on GLB material import.
-	# The source GLB uses a fully metallic material that appears nearly black in GL Compatibility.
-	var rust_albedo := load(MODEL_CELL_DOOR_ALBEDO) as Texture2D
+	# Preserve the rust albedo embedded in player_prison_door.glb, but remove the
+	# metallic/normal-map response that renders the door nearly black in GL Compatibility.
 	var meshes: Array[Node] = model.find_children("*", "MeshInstance3D", true, false)
 	if model is MeshInstance3D:
 		meshes.append(model)
@@ -1186,9 +1184,13 @@ func _apply_prison_door_materials(model: Node3D) -> void:
 		if mesh_instance.mesh == null:
 			continue
 		for surface_index in range(mesh_instance.mesh.get_surface_count()):
+			var source_material := mesh_instance.get_active_material(surface_index) as BaseMaterial3D
 			var readable_material := StandardMaterial3D.new()
-			readable_material.albedo_texture = rust_albedo
-			readable_material.albedo_color = Color(1.0, 0.88, 0.74)
+			if source_material != null:
+				readable_material.albedo_texture = source_material.albedo_texture
+				readable_material.albedo_color = Color(1.0, 0.88, 0.74, source_material.albedo_color.a)
+			else:
+				readable_material.albedo_color = Color(0.46, 0.26, 0.16)
 			readable_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 			readable_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 			readable_material.metallic = 0.0

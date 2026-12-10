@@ -2,7 +2,7 @@
 
 ## 0.1.1.5 — Hand positions, prison door, permanent crosshair and physics stability
 - Returned all ordinary held props to the right-hand position; the flashlight and its beam stay on the left.
-- Applied the supplied rust JPG directly to all surfaces of `player_prison_door.glb`, with matte double-sided shading. A textured safety leaf is used only if the real GLB cannot be loaded.
+- Applied the GLB-embedded rust albedo directly to all surfaces of `player_prison_door.glb`, with matte double-sided shading. A textured safety leaf is used only if the real GLB cannot be loaded.
 - Moved the centre dot to an always-processing CanvasLayer at the top of the UI stack; it stays visible when no interactable is targeted.
 - Reduced normal player capsule radius to 0.32 m, capped slide iterations at four, and fixed wardrobe-exit code that restored the old wider radius. Throttled prompt ray checks and reduced Stalker detour sampling.
 - Matched dropped-item collision footprints to the visible key, card and file models. Added a precomputed landing-point watchdog and excluded the dropped rigid body from its own recovery raycast.
