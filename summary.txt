@@ -387,3 +387,12 @@ PATCH 0.1.1.8 — WALL CONTACT, DOOR ALBEDO AND ITEM PHYSICS
 - Moved ordinary held items to the lower-right and rotated the viewmodel anchor 25 degrees diagonally; adjusted the lockpick's local angle to retain a clear readable silhouette.
 - Hides the crosshair dot, black outline and target ring while the pause/end overlay is shown; the reticle is restored on resume. Added corresponding runtime regressions for door plates, widened aperture, flashlight settings/model size, held-item diagonal, pause reticle and Stalker wall collision.
 - Version 0.1.1.13 = development / chapter 1 / room 1 / patch 13. Godot 4.7.2 CI run #48627689652 passed import, full regression validation, main-menu/game-scene startup and complete-project packaging. Manual playthrough and target-device visual/performance tests remain pending.
+
+
+## Current development — 0.1.1.14
+- Increased the Stalker's physical/navigation capsule radius from 42 cm to 44 cm so the visible character keeps additional clearance from wall planes and no longer appears to sink a couple of centimetres into them.
+- Increased the flat prison-door leaf width from 1.728 m to 1.736 m (2 mm clearance per side) and height from 2.580 m to 2.596 m (2 mm top/bottom), keeping the measured 1.74 m × 2.60 m wall opening and matching physical/interaction geometry.
+- Moved the right-hand item viewmodel inward and slightly upward so it remains inside the camera frame instead of disappearing beyond the right edge; retained the diagonal Granny-style rotation.
+- Hidden wardrobe drops now start higher inside the cabinet with stronger damping and no horizontal impulse, allowing the item to fall onto the interior floor rather than clipping below the cabinet base. The Stalker now pauses 0.70 s after opening the wardrobe to visibly inspect the source of the noise before attacking.
+- Regression checks updated for 44 cm Stalker clearance, the tighter door fit and the visible right-hand item anchor. The flashlight asset itself is unchanged; a plastic-material generation prompt was provided separately. The orange door texture and inspection grille are a proposed art direction only and are not changed in this patch pending approval.
+- Version 0.1.1.14 = development / chapter 1 / room 1 / patch 14. Automated Godot 4.7.2 validation and packaging pending; manual playthrough and target-device tests not yet performed.
