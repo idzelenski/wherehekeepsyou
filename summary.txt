@@ -369,3 +369,4 @@ PATCH 0.1.1.8 — WALL CONTACT, DOOR ALBEDO AND ITEM PHYSICS
 - The replacement door archive first_room_door.zip is identified in Dropbox, but its 54 MB ZIP bytes have not yet been imported; the new door model is not included in this patch.
 - No manual in-game visual playthrough or device-specific performance test is claimed.
 - CI follow-up: the lighting regression now allows exactly one OmniLight3D when it is FlashlightCloseRangeFill parented to the player camera; any wall/ceiling OmniLight remains an error. `_drop_held_item()` now composes local transforms when the validator uses a detached player, avoiding global-transform access outside the SceneTree.
+- CI follow-up: the imported flashlight model's lens faces local +Z, so after the 180-degree yaw its world +Z axis is the forward lens direction. Corrected the flashlight/model alignment assertion to compare that axis with the SpotLight3D forward vector and added a numeric direction diagnostic.
