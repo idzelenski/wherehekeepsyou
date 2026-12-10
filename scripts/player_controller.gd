@@ -81,7 +81,7 @@ func _build_player_body() -> void:
 	held_item_anchor = Node3D.new()
 	held_item_anchor.name = "HeldItemAnchor"
 	# Keep held objects comfortably inside the view and away from the near clip plane.
-	held_item_anchor.position = Vector3(0.62, -0.37, -0.78)
+	held_item_anchor.position = Vector3(0.42, -0.30, -0.72)
 	# Granny-style viewmodel: held objects enter from the lower-right at a clear diagonal.
 	held_item_anchor.rotation = Vector3(deg_to_rad(-8.0), deg_to_rad(-10.0), deg_to_rad(-25.0))
 	held_item_anchor.visible = false
@@ -571,7 +571,7 @@ func _drop_held_item(show_message: bool = true, animate_exit: bool = true, offse
 	if is_hidden:
 		# The hand model is hidden inside the cabinet; release from the player's
 		# actual position so the item remains inside the wardrobe shell.
-		hand_position = origin_position + Vector3(0.0, 0.30, 0.0)
+		hand_position = origin_position + Vector3(0.0, 0.52, 0.0)
 	elif is_instance_valid(held_item_anchor):
 		# Spawn at the same transform as the visible right-hand model, not at the
 		# camera origin. The rigid body then falls vertically under gravity.
@@ -768,7 +768,7 @@ func _update_held_item_bob(delta: float) -> void:
 	var is_moving := Vector2(velocity.x, velocity.z).length() > 0.25
 	held_item_bob_time += delta * (7.5 if is_moving else 1.8)
 	var amplitude := 0.012 if is_moving else 0.003
-	held_item_anchor.position.y = -0.37 + sin(held_item_bob_time) * amplitude
+	held_item_anchor.position.y = -0.30 + sin(held_item_bob_time) * amplitude
 
 func show_hint(message: String) -> void:
 	hint_requested.emit(message)
