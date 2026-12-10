@@ -1,0 +1,106 @@
+name: Apply WHKY 0.1.1.8 patch and validate
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'PATCHES/0.1.1.8.patch'
+permissions:
+  contents: write
+jobs:
+  apply-and-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Apply source patch and update project records
+        shell: bash
+        run: |
+          set -euo pipefail
+          git apply PATCHES/0.1.1.8.patch
+          rm PATCHES/0.1.1.8.patch
+          rm .github/workflows/apply-0.1.1.8.yml
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path(".")
+          note = """## 0.1.1.8 — Wall contact, supplied prison-door albedo and item-floor physics
+          - Ordinary held items are positioned clearly on the right; the flashlight and beam remain on the left.
+          - The real imported prison-door GLB now binds its supplied rusty base-colour JPEG directly, rather than relying solely on the material reference returned by the GLB importer. The model remains the visible door.
+          - The permanent centre dot remains on its always-processing top CanvasLayer regardless of aim target.
+          - Player wall movement now allows eight slide iterations while retaining the approved 5 mm safe margin. The Stalker no longer pushes the player into wall corners; capture remains distance/attack driven.
+          - Dropped-item BoxShape margins are reduced to 5 mm for the thin lockpick/card shapes. The floor watchdog recovers on the first frame a body passes below its known landing surface or leaves room bounds. Settling/recovery freezes first, then clears velocities and sleeps the body.
+          - Added regression assertions for the explicit door texture, right-hand anchor, player/Stalker collision exception, crosshair persistence and safe dropped-item settling.
+          - GitHub Actions validation pending; no visual playthrough or local Godot launch is claimed.
+          """
+          changelog = root / "CHANGELOG.md"
+          changelog.write_text(note + "\n" + changelog.read_text())
+          summary = root / "summary.txt"
+          text = summary.read_text().replace(
+              "Current development version: 0.1.1.7 (Godot validation pending; see latest entry below)",
+              "Current development version: 0.1.1.8 (Godot validation pending; see latest entry below)",
+              1)
+          text += "\n\nPATCH 0.1.1.8 — WALL CONTACT, DOOR ALBEDO AND ITEM PHYSICS\n" + note.split("\n", 1)[1] + "- Version 0.1.1.8 = development / chapter 1 / room 1 / patch 8.\n"
+          summary.write_text(text)
+          project_summary = root / "PROJECT_SUMMARY.md"
+          text = project_summary.read_text()
+          text = text.replace("актуальное состояние (v0.1.1.7)", "актуальное состояние (v0.1.1.8)", 1)
+          text = text.replace("Current development version — v0.1.1.7 (2026-12-10; validation pending)", "Current development version — v0.1.1.8 (2026-12-10; validation pending)", 1)
+          text += "\n\n## Patch 0.1.1.8 — wall contact, supplied door albedo and dropped-item stability\n\n" + note.split("\n", 1)[1]
+          project_summary.write_text(text)
+          (root / "RELEASES" / "0.1.1.8.md").write_text(note)
+          workflow = root / ".github/workflows/godot-validation.yml"
+          workflow.write_text(workflow.read_text().replace("Where He Keeps You v0.1.1.7", "Where He Keeps You v0.1.1.8"))
+          PY
+
+      - name: Commit source changes to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scripts/player_controller.gd scripts/game.gd tools/validate_scripts.gd CHANGELOG.md summary.txt PROJECT_SUMMARY.md RELEASES/0.1.1.8.md .github/workflows/godot-validation.yml
+          git rm --cached --ignore-unmatch PATCHES/0.1.1.8.patch .github/workflows/apply-0.1.1.8.yml || true
+          git commit -m "Fix hand placement, prison door, wall movement and dropped items (0.1.1.8)"
+          git push origin HEAD:main
+
+      - name: Download Godot 4.7.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          sudo ln -sf /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Validate scripts, layouts and collisions
+        run: godot --headless --path . --script res://tools/validate_scripts.gd
+
+      - name: Start main menu
+        run: godot --headless --path . --quit-after 3
+
+      - name: Start game scene
+        run: godot --headless --path . --quit-after 1200 res://scenes/game.tscn
+
+      - name: Package complete project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/package/Where_He_Keeps_You
+          rsync -a --exclude='.git' --exclude='.godot' ./ /tmp/package/Where_He_Keeps_You/
+          test -f /tmp/package/Where_He_Keeps_You/project.godot
+          (cd /tmp/package && zip -qr /tmp/Where-He-Keeps-You-v0.1.1.8.zip Where_He_Keeps_You)
+          sha256sum /tmp/Where-He-Keeps-You-v0.1.1.8.zip
+
+      - name: Upload complete project
+        uses: actions/upload-artifact@v4
+        with:
+          name: Where He Keeps You v0.1.1.8
+          path: /tmp/Where-He-Keeps-You-v0.1.1.8.zip
+          if-no-files-found: error
+          retention-days: 7
