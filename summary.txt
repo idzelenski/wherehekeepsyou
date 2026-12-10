@@ -1,6 +1,6 @@
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
 Latest verified legacy build: 0.1.47
-Current development version: 0.1.1.4 (Godot validation pending; see latest entry below)
+Current development version: 0.1.1.5 (Godot validation pending; see latest entry below)
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
@@ -277,3 +277,13 @@ Godot 4.7.2 GitHub Actions run #396 (48491297092) PASSED on commit 8ee5ed0abe29e
 - Thickened dropped-item collision footprints, clamp item spawn/recovery inside the room, raise the initial body above its landing surface, and immediately recover/freeze any body that falls below the floor.
 - Added regression checks for right-hand item placement, door material/orientation, persistent crosshair layer, box wall colliders, and a dropped-item test spawned beyond the room bounds.
 - Version 0.1.1.4 = development / chapter 1 / room 1 / patch 4.
+
+
+## Development update — 0.1.1.5
+- Ordinary held items are positioned on the player's right; the flashlight visual and beam remain on the left.
+- The supplied player_prison_door.glb is fitted to the prison doorway and every surface receives the supplied rust albedo with non-metallic, double-sided shading. A textured safety leaf is shown if the GLB import fails.
+- The centre dot uses an always-processing top CanvasLayer and remains visible with or without a targeted object.
+- Reduced the player's normal capsule radius to 0.32 m and limited CharacterBody3D slide iterations; fixed every post-wardrobe path that previously restored the old 0.36 m radius. Throttled interaction-prompt ray checks and reduced Stalker detour samples.
+- Dropped-item colliders now match the visible dimensions of the key, pass card and file. A landing watchdog checks a known ground position and excludes the dropped body from its own recovery raycast before freezing it.
+- Added/strengthened headless regression checks for hand placement, door rust texture, persistent crosshair, wall sliding and item-floor contact.
+- Version 0.1.1.5 = development / chapter 1 / room 1 / patch 5. GitHub Actions validation pending; manual visual/gameplay testing is not claimed.

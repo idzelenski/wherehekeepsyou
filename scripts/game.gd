@@ -29,6 +29,7 @@ const MODEL_SINK := "res://assets/models/user_sink.glb"
 const MODEL_CELL_WALL := "res://assets/models/prison_cell_wall.glb"
 const MODEL_STARTER_ROOM_WALLS := "res://assets/imported_models/starter_room_walls/starter_room_walls.glb"
 const MODEL_CELL_DOOR := "res://assets/imported_models/player_prison_door/player_prison_door.glb"
+const MODEL_CELL_DOOR_ALBEDO := "res://assets/imported_models/player_prison_door/player_prison_door_0.jpg"
 const CELL_DOOR_CENTER_X := -1.475964
 const CELL_DOOR_APERTURE_WIDTH := 1.628241
 const STARTER_WALLS_SCALE := Vector3(10.854938, 8.110111, 13.542193)
@@ -55,7 +56,7 @@ var objective_label: Label
 var inventory_label: Label
 var prompt_label: Label
 var interaction_prompt_panel: PanelContainer
-var crosshair_dot: Panel
+var crosshair_dot: ColorRect
 var crosshair_ring: Panel
 var crosshair_canvas_layer: CanvasLayer
 var lockpick_ring: CircularProgressControl
@@ -67,6 +68,8 @@ var overlay_message: Label
 var resume_button: Button
 var retry_button: Button
 var hint_time_left := 0.0
+var interaction_prompt_refresh_timer := 0.0
+var cached_interaction_prompt := ""
 var world_lights: Array[OmniLight3D] = []
 var jumpscare_layer: CanvasLayer
 var jumpscare_rect: ColorRect
@@ -438,20 +441,22 @@ func _create_cell_lockpick_door() -> void:
 	var imported_door := packed_door.instantiate() as Node3D if packed_door != null else null
 	if imported_door != null:
 		imported_door.name = "UserPrisonDoorLeaf"
-		# Fit the supplied asset to the opening using its actual mesh bounds.
-		# Keep original textures/materials instead of applying the old brown override.
 		body.add_child(imported_door)
-		# Add it to the active tree before reading global mesh transforms.
+		# Calculate bounds only after the actual supplied GLB is in the scene tree.
 		var door_bounds := _combined_mesh_bounds(imported_door, imported_door)
 		if door_bounds.size.x <= 0.001 or door_bounds.size.y <= 0.001 or door_bounds.size.z <= 0.001:
-			push_error("The supplied prison door model has invalid mesh bounds.")
+			push_error("The supplied prison door model has invalid mesh bounds; adding a visible safety leaf.")
+			imported_door.queue_free()
+			_create_prison_door_safety_visual(body, door_width, door_height)
 		else:
 			var fitted_scale := Vector3(door_width / door_bounds.size.x, door_height / door_bounds.size.y, 0.22 / door_bounds.size.z)
 			imported_door.scale = fitted_scale
 			imported_door.position = Vector3(-door_width * 0.5 - door_bounds.get_center().x * fitted_scale.x, -door_bounds.position.y * fitted_scale.y, 0.0)
-		_apply_prison_door_materials(imported_door)
+			_apply_prison_door_materials(imported_door)
 	else:
-		push_error("The prison door model could not be loaded: " + MODEL_CELL_DOOR)
+		push_error("The prison door model could not be loaded: " + MODEL_CELL_DOOR + "; adding a visible safety leaf.")
+		_create_prison_door_safety_visual(body, door_width, door_height)
+
 
 	var blocker := CollisionShape3D.new()
 	blocker.name = "PrisonDoorSolidCollision"
@@ -511,6 +516,28 @@ func _create_cell_lockpick_door() -> void:
 	set_meta("cell_door_area", keyhole_area)
 	set_meta("cell_door_interaction", door_area)
 
+
+func _create_prison_door_safety_visual(body: AnimatableBody3D, door_width: float, door_height: float) -> void:
+	# Last-resort visual only: the real player_prison_door.glb is preferred above.
+	# This prevents a missing/failed import from ever leaving an empty black doorway.
+	var leaf := MeshInstance3D.new()
+	leaf.name = "PrisonDoorSafetyVisual"
+	var leaf_mesh := BoxMesh.new()
+	leaf_mesh.size = Vector3(door_width, door_height, 0.10)
+	leaf.mesh = leaf_mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = load(MODEL_CELL_DOOR_ALBEDO) as Texture2D
+	material.albedo_color = Color(0.92, 0.78, 0.62)
+	material.roughness = 1.0
+	material.metallic = 0.0
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.emission_enabled = true
+	material.emission = Color(0.13, 0.075, 0.035)
+	material.emission_energy_multiplier = 1.2
+	leaf.material_override = material
+	leaf.position = Vector3(-door_width * 0.5, door_height * 0.5, 0.0)
+	body.add_child(leaf)
+	leaf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _create_prison_wardrobe(position: Vector3) -> void:
 	var wardrobe_root := Node3D.new()
@@ -1113,7 +1140,10 @@ func _combined_mesh_bounds(model_root: Node3D, relative_to: Node3D) -> AABB:
 	var combined := AABB()
 	var has_bounds := false
 	var relative_inverse := relative_to.global_transform.affine_inverse()
-	for mesh_node in model_root.find_children("*", "MeshInstance3D", true, false):
+	var mesh_nodes: Array[Node] = model_root.find_children("*", "MeshInstance3D", true, false)
+	if model_root is MeshInstance3D:
+		mesh_nodes.append(model_root)
+	for mesh_node in mesh_nodes:
 		var mesh_instance := mesh_node as MeshInstance3D
 		if mesh_instance.mesh == null:
 			continue
@@ -1142,36 +1172,35 @@ func _apply_double_sided_surfaces(model: Node3D) -> void:
 				mesh_instance.set_surface_override_material(surface_index, two_sided)
 
 func _apply_prison_door_materials(model: Node3D) -> void:
-	# Keep the original rust albedo, but remove the fully metallic/normal-map response
-	# that turns the supplied door almost black in the dim GL Compatibility scene.
+	# Explicitly bind the supplied rust albedo instead of relying on GLB material import.
+	# The source GLB uses a fully metallic material that appears nearly black in GL Compatibility.
+	var rust_albedo := load(MODEL_CELL_DOOR_ALBEDO) as Texture2D
 	var meshes: Array[Node] = model.find_children("*", "MeshInstance3D", true, false)
 	if model is MeshInstance3D:
 		meshes.append(model)
+	if meshes.is_empty():
+		push_error("The supplied prison door contains no MeshInstance3D surfaces.")
+		return
 	for mesh_node in meshes:
 		var mesh_instance := mesh_node as MeshInstance3D
 		if mesh_instance.mesh == null:
 			continue
 		for surface_index in range(mesh_instance.mesh.get_surface_count()):
-			var source_material := mesh_instance.get_active_material(surface_index)
-			if not (source_material is StandardMaterial3D):
-				continue
-			var readable_material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+			var readable_material := StandardMaterial3D.new()
+			readable_material.albedo_texture = rust_albedo
+			readable_material.albedo_color = Color(1.0, 0.88, 0.74)
+			readable_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 			readable_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-			# Keep the rust map, but brighten it and add a restrained warm fill for the dark cell.
-			readable_material.albedo_color = Color(0.92, 0.84, 0.74, (source_material as StandardMaterial3D).albedo_color.a)
 			readable_material.metallic = 0.0
-			readable_material.metallic_texture = null
-			readable_material.roughness = 0.96
-			readable_material.roughness_texture = null
+			readable_material.roughness = 1.0
 			readable_material.normal_enabled = false
-			readable_material.normal_texture = null
 			readable_material.ao_enabled = false
-			readable_material.ao_texture = null
 			readable_material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 			readable_material.emission_enabled = true
-			readable_material.emission = Color(0.22, 0.14, 0.09)
-			readable_material.emission_energy_multiplier = 0.75
+			readable_material.emission = Color(0.13, 0.075, 0.035)
+			readable_material.emission_energy_multiplier = 1.2
 			mesh_instance.set_surface_override_material(surface_index, readable_material)
+		mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _add_visual_model(parent: Node3D, model_path: String, position: Vector3, model_scale: float, model_center: Vector3, rotation_y: float = 0.0) -> Node3D:
 	var packed_scene := load(model_path) as PackedScene
@@ -1466,11 +1495,11 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 			# The pick is a thin metal tool, not the tall generic fuse collider.
 			box.size = Vector3(0.14, 0.05, 0.04)
 		"key":
-			box.size = Vector3(0.22, 0.06, 0.10)
+			box.size = Vector3(0.28, 0.12, 0.38)
 		"archive_pass":
-			box.size = Vector3(0.15, 0.05, 0.095)
+			box.size = Vector3(0.15, 0.32, 0.05)
 		"archive_file":
-			box.size = Vector3(0.28, 0.12, 0.20)
+			box.size = Vector3(0.30, 0.21, 0.19)
 		_:
 			# Fuse remains a narrow upright cylinder-like object.
 			box.size = Vector3(0.13, 0.29, 0.13)
@@ -1502,7 +1531,7 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	body.angular_velocity = Vector3.ZERO
 	area.monitoring = true
 	area.collision_layer = 2
-	call_deferred("_settle_dropped_item_on_ground", body)
+	call_deferred("_settle_dropped_item_on_ground", body, end_position)
 
 func _on_dropped_item_impact(_surface: Node, dropped_body: RigidBody3D) -> void:
 	if not is_instance_valid(dropped_body) or bool(dropped_body.get_meta("impact_noise_emitted", false)):
@@ -1510,23 +1539,23 @@ func _on_dropped_item_impact(_surface: Node, dropped_body: RigidBody3D) -> void:
 	dropped_body.set_meta("impact_noise_emitted", true)
 	emit_world_noise(dropped_body.global_position, 8.0)
 
-func _settle_dropped_item_on_ground(body: RigidBody3D) -> void:
-	# Once a thrown prop has truly come to rest on a surface, freeze it in place.
-	# Drawer storage has its own settle/reparent routine and always takes priority.
+func _settle_dropped_item_on_ground(body: RigidBody3D, expected_surface_position: Vector3) -> void:
+	# Keep a known, precomputed landing point as a hard safety net. This catches
+	# tunnelling immediately instead of waiting for the item to disappear below the floor.
 	var stable_frames := 0
-	for frame_index in range(240):
+	for frame_index in range(150):
 		if not is_instance_valid(body):
 			return
 		if bool(body.get_meta("stored_in_drawer", false)):
 			return
-		if body.global_position.y < -0.35:
-			_recover_dropped_item_to_surface(body)
+		if body.global_position.y < expected_surface_position.y - 0.08:
+			_recover_dropped_item_to_surface(body, expected_surface_position)
 			return
 		if body.get_contact_count() > 0 and body.linear_velocity.length() < 0.075:
 			stable_frames += 1
 		else:
 			stable_frames = 0
-		if stable_frames >= 8:
+		if stable_frames >= 5:
 			body.linear_velocity = Vector3.ZERO
 			body.angular_velocity = Vector3.ZERO
 			body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
@@ -1536,15 +1565,16 @@ func _settle_dropped_item_on_ground(body: RigidBody3D) -> void:
 		await get_tree().physics_frame
 	if not is_instance_valid(body):
 		return
-	# A dropped body that somehow escaped the room/floor bounds is immediately
-	# snapped back to the nearest real upward-facing surface and frozen.
-	_recover_dropped_item_to_surface(body)
+	# A missing contact after the settling window must never leave the item falling forever.
+	_recover_dropped_item_to_surface(body, expected_surface_position)
 
-func _recover_dropped_item_to_surface(body: RigidBody3D) -> void:
+func _recover_dropped_item_to_surface(body: RigidBody3D, expected_surface_position: Vector3 = Vector3.ZERO) -> void:
 	if not is_instance_valid(body):
 		return
 	var half_height := float(body.get_meta("item_half_height", 0.04))
-	var resolved_position := _resolve_item_surface_position(body.global_position, half_height * 2.0, true)
+	var resolved_position := _resolve_item_surface_position(body.global_position, half_height * 2.0, true, body.get_rid())
+	if expected_surface_position != Vector3.ZERO and absf(resolved_position.y - expected_surface_position.y) > 0.12:
+		resolved_position = expected_surface_position
 	body.global_position = resolved_position
 	body.linear_velocity = Vector3.ZERO
 	body.angular_velocity = Vector3.ZERO
@@ -1552,7 +1582,7 @@ func _recover_dropped_item_to_surface(body: RigidBody3D) -> void:
 	body.freeze = true
 	body.set_meta("settled_on_surface", true)
 
-func _resolve_item_surface_position(requested_position: Vector3, item_height: float, allow_surface_above_request: bool = false) -> Vector3:
+func _resolve_item_surface_position(requested_position: Vector3, item_height: float, allow_surface_above_request: bool = false, excluded_body_rid: RID = RID()) -> Vector3:
 	var safe_position := Vector3(clampf(requested_position.x, -4.45, 4.45), requested_position.y, clampf(requested_position.z, -3.95, 3.95))
 	var world := get_world_3d()
 	if world == null:
@@ -1562,6 +1592,8 @@ func _resolve_item_surface_position(requested_position: Vector3, item_height: fl
 		excluded.append(player.get_rid())
 	if stalker != null and is_instance_valid(stalker):
 		excluded.append(stalker.get_rid())
+	if excluded_body_rid.is_valid():
+		excluded.append(excluded_body_rid)
 	var space_state := world.direct_space_state
 	var candidates: Array[Vector3] = [requested_position, safe_position]
 	for candidate in candidates:
@@ -1751,12 +1783,13 @@ func _build_hud() -> void:
 	# Keep the reticle above the rest of the gameplay HUD, prompts and scare overlays.
 	crosshair_canvas_layer = CanvasLayer.new()
 	crosshair_canvas_layer.name = "PermanentCrosshairLayer"
-	crosshair_canvas_layer.layer = 90
+	crosshair_canvas_layer.layer = 127
 	crosshair_canvas_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(crosshair_canvas_layer)
 	var crosshair_root := Control.new()
 	crosshair_root.name = "CrosshairRoot"
 	crosshair_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	crosshair_root.process_mode = Node.PROCESS_MODE_ALWAYS
 	crosshair_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	crosshair_canvas_layer.add_child(crosshair_root)
 
@@ -1775,19 +1808,24 @@ func _build_hud() -> void:
 	crosshair_ring.add_theme_stylebox_override("panel", ring_style)
 	crosshair_root.add_child(crosshair_ring)
 
-	crosshair_dot = Panel.new()
+	var crosshair_outline := ColorRect.new()
+	crosshair_outline.name = "CrosshairDotOutline"
+	crosshair_outline.set_anchors_preset(Control.PRESET_CENTER)
+	crosshair_outline.position = Vector2(-4.0, -4.0)
+	crosshair_outline.size = Vector2(8.0, 8.0)
+	crosshair_outline.color = Color(0.0, 0.0, 0.0, 0.95)
+	crosshair_outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crosshair_root.add_child(crosshair_outline)
+
+	crosshair_dot = ColorRect.new()
 	crosshair_dot.name = "CrosshairDot"
 	crosshair_dot.set_anchors_preset(Control.PRESET_CENTER)
 	crosshair_dot.position = Vector2(-2.5, -2.5)
-	crosshair_dot.size = Vector2(5, 5)
+	crosshair_dot.size = Vector2(5.0, 5.0)
+	crosshair_dot.color = Color.WHITE
 	crosshair_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var dot_style := StyleBoxFlat.new()
-	dot_style.bg_color = Color("#f0f3ed")
-	dot_style.border_color = Color("#101612")
-	dot_style.set_border_width_all(1)
-	dot_style.set_corner_radius_all(4)
-	crosshair_dot.add_theme_stylebox_override("panel", dot_style)
-	crosshair_dot.z_index = 100
+	crosshair_dot.z_index = 2
+	crosshair_dot.visible = true
 	crosshair_root.add_child(crosshair_dot)
 
 	lockpick_ring = CircularProgressControl.new()
@@ -1917,16 +1955,19 @@ func _build_overlay(layer: CanvasLayer) -> void:
 func _process(delta: float) -> void:
 	if player == null or overlay == null:
 		return
-	var prompt_text: String = player.get_interaction_prompt()
+	# Interaction targeting is only needed for the on-screen prompt, not every rendered frame.
+	# Refresh it at 12.5 Hz; actual E/lockpick actions still re-query immediately.
+	interaction_prompt_refresh_timer -= delta
+	if interaction_prompt_refresh_timer <= 0.0:
+		cached_interaction_prompt = player.get_interaction_prompt()
+		interaction_prompt_refresh_timer = 0.08
+	var prompt_text: String = cached_interaction_prompt
 	var has_aim_target: bool = not prompt_text.is_empty()
 	prompt_label.text = prompt_text
 	interaction_prompt_panel.visible = has_aim_target
 	# A small neutral aiming dot stays on screen at all times, including while hiding.
 	crosshair_dot.visible = true
 	crosshair_ring.visible = has_aim_target and not player.is_hidden
-	crosshair_dot.size = Vector2(5, 5)
-	crosshair_dot.position = Vector2(-2.5, -2.5)
-	crosshair_dot.modulate = Color("#f0f3ed")
 	lockpick_ring.visible = player.lockpick_target != null and not player.is_hidden
 	lockpick_ring.progress = player.lockpick_progress
 	lockpick_ring.queue_redraw()

@@ -324,7 +324,8 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var door_material := door_mesh.get_active_material(0) as StandardMaterial3D
-	if door_material == null or door_material.albedo_texture == null or door_material.metallic > 0.01 or door_material.roughness < 0.90 or door_material.cull_mode != BaseMaterial3D.CULL_DISABLED:
+	var supplied_door_albedo := load("res://assets/imported_models/player_prison_door/player_prison_door_0.jpg") as Texture2D
+	if door_material == null or door_material.albedo_texture != supplied_door_albedo or door_material.albedo_color.r < 0.95 or not door_material.emission_enabled or door_material.metallic > 0.01 or door_material.roughness < 0.90 or door_material.cull_mode != BaseMaterial3D.CULL_DISABLED:
 		push_error("The imported prison door must keep its rust albedo and use readable, non-metallic, double-sided shading.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -817,7 +818,7 @@ func _run_scene_collision_tests() -> void:
 	var spawn_position_before_wall_test := live_player.global_position
 	var spawn_rotation_before_wall_test := live_player.rotation
 	live_stalker.set_physics_process(false)
-	live_player.global_position = Vector3(4.50, 0.03, 1.90)
+	live_player.global_position = Vector3(4.53, 0.03, 1.90)
 	live_player.rotation = Vector3.ZERO
 	live_player.velocity = Vector3.ZERO
 	Input.action_press("move_backward")
@@ -825,7 +826,7 @@ func _run_scene_collision_tests() -> void:
 		await physics_frame
 	Input.action_release("move_backward")
 	var wall_slide_position := live_player.global_position
-	if wall_slide_position.z < 2.45 or wall_slide_position.z > 3.65 or wall_slide_position.x > 4.62:
+	if wall_slide_position.z < 2.45 or wall_slide_position.z > 3.65 or absf(wall_slide_position.x - 4.53) > 0.025:
 		push_error("Player stalled or jittered while moving parallel to the wall; simplified wall collision did not pass the slide test.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -1060,7 +1061,7 @@ func _run_scene_collision_tests() -> void:
 	impact_probe.queue_free()
 
 	# A real Q-style drop must stop moving and remain still after touching the floor.
-	game_instance.call("spawn_dropped_item", "fuse", "Проверка физики", Vector3(5.15, 0.0, 0.0), Vector3(5.35, 1.35, 0.42))
+	var expected_drop_position: Vector3 = game_instance.call("spawn_dropped_item", "fuse", "Проверка физики", Vector3(5.15, 0.0, 0.0), Vector3(5.35, 1.35, 0.42))
 	var settled_test_body := game_instance.get_node_or_null("DroppedItemPhysics") as RigidBody3D
 	if settled_test_body == null or not settled_test_body.lock_rotation:
 		push_error("Dropped props must use a stable, rotation-locked rigid body.")
@@ -1076,7 +1077,7 @@ func _run_scene_collision_tests() -> void:
 		await physics_frame
 	var frozen_drift := settled_test_body.global_position.distance_to(frozen_position)
 	print("VALIDATOR_DROPPED_ITEM state pos=", settled_test_body.global_position, " linear_property=", settled_test_body.linear_velocity, " contacts=", settled_test_body.get_contact_count(), " freeze=", settled_test_body.freeze, " frozen_drift=", frozen_drift, " meta_settled=", settled_test_body.get_meta("settled_on_surface", false))
-	if not settled_test_body.freeze or frozen_drift > 0.002 or settled_test_body.global_position.y < 0.0 or absf(settled_test_body.global_position.x) > 4.60:
+	if not settled_test_body.freeze or frozen_drift > 0.002 or settled_test_body.global_position.y < expected_drop_position.y - 0.05 or absf(settled_test_body.global_position.x) > 4.60:
 		push_error("A dropped item fell through the floor, left the safe room bounds or kept moving after it settled.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -1293,7 +1294,7 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var restored_after_exit := (live_player.get("body_collision") as CollisionShape3D).shape as CapsuleShape3D
-	if absf(restored_after_exit.radius - 0.36) > 0.01:
+	if absf(restored_after_exit.radius - 0.32) > 0.01:
 		push_error("Player capsule did not return to normal size after physically leaving the wardrobe.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -1312,7 +1313,7 @@ func _run_scene_collision_tests() -> void:
 	var persistent_crosshair := game_instance.get("crosshair_dot") as Control
 	var crosshair_root := persistent_crosshair.get_parent() as Control if persistent_crosshair != null else null
 	var crosshair_layer := crosshair_root.get_parent() as CanvasLayer if crosshair_root != null else null
-	if persistent_crosshair == null or not persistent_crosshair.visible or crosshair_layer == null or crosshair_layer.layer != 90 or crosshair_layer.process_mode != Node.PROCESS_MODE_ALWAYS:
+	if persistent_crosshair == null or not persistent_crosshair.visible or crosshair_layer == null or crosshair_layer.layer != 127 or crosshair_layer.process_mode != Node.PROCESS_MODE_ALWAYS or crosshair_root.process_mode != Node.PROCESS_MODE_ALWAYS or not (persistent_crosshair is ColorRect):
 		push_error("The small centre aiming dot must remain visible on its dedicated top-level CanvasLayer.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -1324,6 +1325,12 @@ func _run_scene_collision_tests() -> void:
 		return
 	live_player.set("lockpick_target", null)
 	live_player.set("lockpick_progress", 0.0)
+	game_instance.call("_process", 0.0)
+	if not persistent_crosshair.visible:
+		push_error("The centre dot disappeared when the player was not aiming at an interactable.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 
 	# An E press on a locked door rattles it but must not open it or disable its collider.
 	door_interaction.call("interact", live_player)
@@ -1340,8 +1347,10 @@ func _run_scene_collision_tests() -> void:
 		return
 	live_player.add_item("lockpick", "Отмычка")
 	var held_item_anchor := live_player.get("held_item_anchor") as Node3D
-	if held_item_anchor == null or held_item_anchor.position.x <= 0.0:
-		push_error("Ordinary held items must be positioned on the player's right side; only the flashlight belongs on the left.")
+	var held_flashlight_model := live_player.get("flashlight_model") as Node3D
+	var held_flashlight_beam := live_player.get("flashlight") as SpotLight3D
+	if held_item_anchor == null or held_item_anchor.position.x < 0.30 or held_flashlight_model == null or held_flashlight_model.position.x >= 0.0 or held_flashlight_beam == null or held_flashlight_beam.position.x >= 0.0:
+		push_error("Ordinary held items must be on the right, with the flashlight alone on the left.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return

@@ -319,11 +319,12 @@ func _find_chase_detour(goal: Vector3) -> Vector3:
 	var space_state := get_world_3d().direct_space_state
 	# Check the complete short route, not only its endpoint. This lets the Stalker
 	# choose a real side-step around a dresser instead of selecting a point through it.
-	for angle_degrees in [-110.0, -75.0, -45.0, -25.0, 25.0, 45.0, 75.0, 110.0]:
+	# Four broad side-step directions and three distances limit collision queries per frame.
+	for angle_degrees in [-90.0, -45.0, 45.0, 90.0]:
 		var candidate_direction := forward.rotated(Vector3.UP, deg_to_rad(angle_degrees))
-		for distance in [0.75, 1.15, 1.55, 1.95]:
+		for distance in [0.90, 1.35, 1.80]:
 			var candidate := global_position + candidate_direction * float(distance)
-			var sample_count := maxi(2, ceili(float(distance) / 0.24))
+			var sample_count := maxi(2, ceili(float(distance) / 0.55))
 			var route_clear := true
 			for sample_index in range(1, sample_count + 1):
 				var t := float(sample_index) / float(sample_count)

@@ -1,9 +1,9 @@
-# Where He Keeps You — актуальное состояние (v0.1.1.4)
+# Where He Keeps You — актуальное состояние (v0.1.1.5)
 
 # PROJECT SUMMARY — Where He Keeps You
 
 ## Latest verified legacy build — v0.1.47 (2026-12-09)
-## Current development version — v0.1.1.4 (2026-12-10; validation pending)
+## Current development version — v0.1.1.5 (2026-12-10; validation pending)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
 The complete project source tree and assets are synchronized to GitHub main. All three supplied models are active: the four-wall starter-room shell, prison door and first-person flashlight. Godot 4.7.2 CI run #378 passed resource import, the full regression suite, main-menu startup, game-scene startup and complete project packaging/upload. The downloaded ZIP checksum matched GitHub's digest and the archive passed its integrity check.
@@ -304,3 +304,13 @@ Godot 4.7.2 GitHub Actions run #396 (`48491297092`) PASSED on commit `8ee5ed0abe
 - Regression coverage updated for hand side, door material/transform, persistent crosshair layer, box-only wall collision, and a deliberately out-of-room item drop.
 - Version 0.1.1.4 = development / chapter 1 / room 1 / patch 4.
 - Verification is pending until the new GitHub Actions run completes; no manual visual playthrough is claimed.
+
+
+## Development update — v0.1.1.5
+- Ordinary held items now sit on the right side of the view; only the flashlight remains on the left.
+- The supplied prison door GLB uses its explicit rust albedo with a readable matte material; a textured emergency visual prevents an empty doorway if import fails.
+- The white centre dot sits on an always-processing top CanvasLayer and no longer depends on a target being under the crosshair.
+- Player wall clearance was improved: normal capsule radius is 0.32 m, slide iterations are capped at four, and wardrobe-exit paths now restore the same radius. Prompt ray checks are throttled; Stalker detour collision samples are reduced.
+- Dropped-item collision boxes match their visible size. A watchdog uses the precomputed landing centre and excludes the item itself during floor-ray recovery.
+- Headless regression checks cover the right-hand item/left-hand flashlight split, door albedo, permanent crosshair, wall sliding and dropped-item floor contact. GitHub Actions validation is pending; no manual visual playthrough is claimed.
+- Version 0.1.1.5 = development / chapter 1 / room 1 / patch 5.
