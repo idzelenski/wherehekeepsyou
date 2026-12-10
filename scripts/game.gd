@@ -1508,7 +1508,6 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	body.can_sleep = true
 	body.contact_monitor = true
 	body.max_contacts_reported = 8
-	body.can_sleep = false
 	body.gravity_scale = 1.0
 	body.body_entered.connect(_on_dropped_item_impact.bind(body))
 	if player != null and is_instance_valid(player):
@@ -1569,70 +1568,31 @@ func _on_dropped_item_impact(_surface: Node, dropped_body: RigidBody3D) -> void:
 	emit_world_noise(dropped_body.global_position, 8.0)
 
 
-func _is_dropped_item_resting_on_surface(body: RigidBody3D) -> bool:
-	if not is_instance_valid(body):
-		return false
-	var half_height := float(body.get_meta("item_half_height", 0.04))
-	var current_position := body.global_position
-	var current_bottom := current_position.y - half_height
-	var excluded: Array[RID] = [body.get_rid()]
-	if player != null and is_instance_valid(player):
-		excluded.append(player.get_rid())
-	if stalker != null and is_instance_valid(stalker):
-		excluded.append(stalker.get_rid())
-	var query := PhysicsRayQueryParameters3D.create(
-		Vector3(current_position.x, current_bottom + 0.045, current_position.z),
-		Vector3(current_position.x, current_bottom - 0.08, current_position.z),
-		1
-	)
-	query.exclude = excluded
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return false
-	var surface_normal: Vector3 = hit.get("normal", Vector3.ZERO)
-	var surface_position: Vector3 = hit.get("position", Vector3.ZERO)
-	return surface_normal.y >= 0.65 and absf(current_bottom - surface_position.y) <= 0.08
-
-
 func _settle_dropped_item_on_ground(body: RigidBody3D, _expected_surface_position: Vector3) -> void:
-	# Let the physics server register the body before reading its contact state.
+	# Let the physics engine own the landing and sleep transition. Do not manually
+	# freeze a body based on a short ray: that can mistake a stale contact for a
+	# surface directly beneath an item and leave it suspended in mid-air.
 	await get_tree().physics_frame
 	if not is_instance_valid(body):
 		return
-	body.can_sleep = false
+	body.can_sleep = true
 	body.sleeping = false
-	var stable_frames := 0
-	for frame_index in range(180):
+	for frame_index in range(600):
 		if not is_instance_valid(body):
 			return
 		if bool(body.get_meta("stored_in_drawer", false)):
 			return
-		# Do not compare against an old predicted landing point: objects may land on
-		# beds, drawers or other solid surfaces at a different height.
 		if (body.global_position.y < -0.10
 				or absf(body.global_position.x) > 4.55
 				or absf(body.global_position.z) > 4.05):
 			_recover_dropped_item_to_surface(body)
 			return
-		if _is_dropped_item_resting_on_surface(body) and body.linear_velocity.length() < 0.075:
-			stable_frames += 1
-		else:
-			stable_frames = 0
-		if stable_frames >= 5:
-			# Freeze at the actual physics contact position, not at a raycast guess.
-			body.linear_velocity = Vector3.ZERO
-			body.angular_velocity = Vector3.ZERO
-			body.can_sleep = true
-			body.sleeping = true
-			body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
-			body.freeze = true
+		if body.sleeping:
 			body.set_meta("settled_on_surface", true)
 			return
 		await get_tree().physics_frame
-	if not is_instance_valid(body):
-		return
-	# Last-resort recovery raycasts directly below the body's current X/Z position.
-	_recover_dropped_item_to_surface(body)
+	# If the engine has not put the body to sleep yet, leave it simulated.
+	# This is preferable to snapping it to an estimated position.
 
 func _recover_dropped_item_to_surface(body: RigidBody3D) -> void:
 	if not is_instance_valid(body):
