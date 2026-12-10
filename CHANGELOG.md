@@ -7,6 +7,7 @@
 - Reduced normal player capsule radius to 0.32 m, capped slide iterations at four, and fixed wardrobe-exit code that restored the old wider radius. Throttled prompt ray checks and reduced Stalker detour sampling.
 - Matched dropped-item collision footprints to the visible key, card and file models. Added a precomputed landing-point watchdog and excluded the dropped rigid body from its own recovery raycast.
 - Strengthened automated checks for all five reported issues. Headless CI pending; manual gameplay/visual testing is not claimed.
+- Runtime drop recovery now uses a dedicated `dropped_item_physics` group to identify the exact new rigid body; safe landing raycasts only use the clamped room-space candidate, preventing an out-of-bounds target from becoming the landing position.
 
 
 ## 0.1.1.4 — First-person hands, prison door, wall collision and dropped items

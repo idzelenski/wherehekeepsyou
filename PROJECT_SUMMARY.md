@@ -314,3 +314,7 @@ Godot 4.7.2 GitHub Actions run #396 (`48491297092`) PASSED on commit `8ee5ed0abe
 - Dropped-item collision boxes match their visible size. A watchdog uses the precomputed landing centre and excludes the item itself during floor-ray recovery.
 - Headless regression checks cover the right-hand item/left-hand flashlight split, door albedo, permanent crosshair, wall sliding and dropped-item floor contact. GitHub Actions validation is pending; no manual visual playthrough is claimed.
 - Version 0.1.1.5 = development / chapter 1 / room 1 / patch 5.
+
+## 0.1.1.5 follow-up — dropped-item bounds
+
+- Runtime drop recovery now uses a dedicated `dropped_item_physics` group to identify the exact new rigid body; safe landing raycasts only use the clamped room-space candidate, preventing an out-of-bounds target from becoming the landing position.

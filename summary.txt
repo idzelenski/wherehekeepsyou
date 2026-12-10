@@ -287,3 +287,7 @@ Godot 4.7.2 GitHub Actions run #396 (48491297092) PASSED on commit 8ee5ed0abe29e
 - Dropped-item colliders now match the visible dimensions of the key, pass card and file. A landing watchdog checks a known ground position and excludes the dropped body from its own recovery raycast before freezing it.
 - Added/strengthened headless regression checks for hand placement, door rust texture, persistent crosshair, wall sliding and item-floor contact.
 - Version 0.1.1.5 = development / chapter 1 / room 1 / patch 5. GitHub Actions validation pending; manual visual/gameplay testing is not claimed.
+
+## 0.1.1.5 follow-up — dropped-item bounds
+
+- Runtime drop recovery now uses a dedicated `dropped_item_physics` group to identify the exact new rigid body; safe landing raycasts only use the clamped room-space candidate, preventing an out-of-bounds target from becoming the landing position.

@@ -1060,8 +1060,10 @@ func _run_scene_collision_tests() -> void:
 	impact_probe.queue_free()
 
 	# A real Q-style drop must stop moving and remain still after touching the floor.
+	var drop_count_before_test := get_nodes_in_group("dropped_item_physics").size()
 	var expected_drop_position: Vector3 = game_instance.call("spawn_dropped_item", "fuse", "Проверка физики", Vector3(5.15, 0.0, 0.0), Vector3(5.35, 1.35, 0.42))
-	var settled_test_body := game_instance.get_node_or_null("DroppedItemPhysics") as RigidBody3D
+	var dropped_bodies_after_spawn := get_nodes_in_group("dropped_item_physics")
+	var settled_test_body: RigidBody3D = dropped_bodies_after_spawn.back() as RigidBody3D if dropped_bodies_after_spawn.size() > drop_count_before_test else null
 	if settled_test_body == null or not settled_test_body.lock_rotation:
 		push_error("Dropped props must use a stable, rotation-locked rigid body.")
 		await _cleanup_collision_test(null, game_instance)
@@ -1075,7 +1077,7 @@ func _run_scene_collision_tests() -> void:
 	for freeze_confirm_frame in range(12):
 		await physics_frame
 	var frozen_drift := settled_test_body.global_position.distance_to(frozen_position)
-	print("VALIDATOR_DROPPED_ITEM state pos=", settled_test_body.global_position, " linear_property=", settled_test_body.linear_velocity, " contacts=", settled_test_body.get_contact_count(), " freeze=", settled_test_body.freeze, " frozen_drift=", frozen_drift, " meta_settled=", settled_test_body.get_meta("settled_on_surface", false))
+	print("VALIDATOR_DROPPED_ITEM expected=", expected_drop_position, " state pos=", settled_test_body.global_position, " linear_property=", settled_test_body.linear_velocity, " contacts=", settled_test_body.get_contact_count(), " freeze=", settled_test_body.freeze, " frozen_drift=", frozen_drift, " meta_settled=", settled_test_body.get_meta("settled_on_surface", false))
 	if not settled_test_body.freeze or frozen_drift > 0.002 or settled_test_body.global_position.y < expected_drop_position.y - 0.05 or absf(settled_test_body.global_position.x) > 4.60:
 		push_error("A dropped item fell through the floor, left the safe room bounds or kept moving after it settled.")
 		await _cleanup_collision_test(null, game_instance)
@@ -1455,7 +1457,8 @@ func _run_scene_collision_tests() -> void:
 	wardrobe_interaction.set_meta("entry_was_seen", false)
 	wardrobe_interaction.set("wardrobe_open", false)
 	var hidden_dropped: bool = live_player.call("_drop_held_item", false, false)
-	var hidden_drop_body := game_instance.get_node_or_null("DroppedItemPhysics") as RigidBody3D
+	var hidden_dropped_bodies := get_nodes_in_group("dropped_item_physics")
+	var hidden_drop_body: RigidBody3D = hidden_dropped_bodies.back() as RigidBody3D if not hidden_dropped_bodies.is_empty() else null
 	if not hidden_dropped or hidden_drop_body == null or absf(hidden_drop_body.global_position.x - wardrobe_body.global_position.x) > 0.8 or absf(hidden_drop_body.global_position.z - wardrobe_body.global_position.z) > 0.8:
 		push_error("A hidden player must drop items inside the wardrobe instead of through a wall.")
 		await _cleanup_collision_test(hidden_drop_body, game_instance)

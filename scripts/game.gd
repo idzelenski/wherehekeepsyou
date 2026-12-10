@@ -1457,6 +1457,7 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	# balancing on the key's tiny tip physically unstable, so it settles flat.
 	var body := RigidBody3D.new()
 	body.name = "DroppedItemPhysics"
+	body.add_to_group("dropped_item_physics")
 	body.collision_layer = 1
 	body.collision_mask = 1
 	match str(area.get("item_id")):
@@ -1597,7 +1598,8 @@ func _resolve_item_surface_position(requested_position: Vector3, item_height: fl
 	if excluded_body_rid.is_valid():
 		excluded.append(excluded_body_rid)
 	var space_state := world.direct_space_state
-	var candidates: Array[Vector3] = [requested_position, safe_position]
+	# Always query the clamped room position first; never accept an in-bounds floor hit at an out-of-bounds X/Z.
+	var candidates: Array[Vector3] = [safe_position]
 	for candidate in candidates:
 		var query_excluded := excluded.duplicate()
 		var ray_from := Vector3(candidate.x, maxf(candidate.y + 2.5, 2.5), candidate.z)
