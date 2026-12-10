@@ -960,7 +960,7 @@ func _run_scene_collision_tests() -> void:
 	var spawn_position_before_wall_test := live_player.global_position
 	var spawn_rotation_before_wall_test := live_player.rotation
 	live_stalker.set_physics_process(false)
-	live_player.global_position = Vector3(4.53, 0.03, 1.90)
+	live_player.global_position = Vector3(4.47, 0.03, 1.90)
 	live_player.rotation = Vector3.ZERO
 	live_player.velocity = Vector3.ZERO
 	Input.action_press("move_backward")
@@ -968,7 +968,7 @@ func _run_scene_collision_tests() -> void:
 		await physics_frame
 	Input.action_release("move_backward")
 	var wall_slide_position := live_player.global_position
-	if wall_slide_position.z < 2.45 or wall_slide_position.z > 3.65 or absf(wall_slide_position.x - 4.53) > 0.025:
+	if wall_slide_position.z < 2.45 or wall_slide_position.z > 3.65 or absf(wall_slide_position.x - 4.47) > 0.025:
 		push_error("Player stalled or jittered while moving parallel to the wall; simplified wall collision did not pass the slide test.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
