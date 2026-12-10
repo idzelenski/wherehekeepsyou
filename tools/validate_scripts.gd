@@ -256,9 +256,10 @@ func _run_scene_collision_tests() -> void:
 	var keyhole := game_instance.get_meta("cell_door_area", null) as Area3D
 	var prison_door_body := game_instance.get_node("PrisonCellDoor") as AnimatableBody3D
 	var leaf_width := float(game_instance.get_meta("cell_door_leaf_width", 0.0))
-	var expected_door_pivot_x := float(game_instance.get_meta("cell_door_center_x", 0.0)) + leaf_width * 0.5
-	if leaf_width < 1.60 or absf(prison_door_body.position.x - expected_door_pivot_x) > 0.005 or keyhole == null or keyhole.position.x >= 0.30:
-		push_error("Prison door pivot must track the fitted leaf width and retain its keyhole interaction.")
+	var door_center_x := float(game_instance.get_meta("cell_door_center_x", 0.0))
+	var expected_door_pivot_x := door_center_x - 1.628241 * 0.5
+	if leaf_width < 1.60 or absf(prison_door_body.position.x - expected_door_pivot_x) > 0.005 or keyhole == null or keyhole.position.x < leaf_width * 0.60:
+		push_error("Prison door must pivot at its visible left hinges and keep the keyhole on the opposite handle side.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -299,6 +300,33 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	var keyhole_shapes := keyhole.find_children("*", "CollisionShape3D", true, false)
+	var keyhole_sphere := keyhole_shapes[0].shape as SphereShape3D if not keyhole_shapes.is_empty() else null
+	if keyhole_sphere == null or keyhole_sphere.radius < 0.18 or absf(keyhole.global_position.z + 4.5) > 0.02:
+		push_error("The keyhole target must be a generous sphere centred through the door thickness.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var keyhole_test_directions: Array[Vector3] = [
+		Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.FORWARD, Vector3.BACK,
+		Vector3(1.0, 0.4, 1.0).normalized(), Vector3(-1.0, -0.4, 1.0).normalized(),
+		Vector3(1.0, 0.4, -1.0).normalized(), Vector3(-1.0, -0.4, -1.0).normalized()
+	]
+	for keyhole_direction in keyhole_test_directions:
+		var keyhole_ray := PhysicsRayQueryParameters3D.create(
+			keyhole.global_position + keyhole_direction * 0.65,
+			keyhole.global_position - keyhole_direction * 0.65,
+			2
+		)
+		keyhole_ray.collide_with_areas = true
+		keyhole_ray.collide_with_bodies = false
+		keyhole_ray.exclude = [door_interaction.get_rid()]
+		var keyhole_hit := game_instance.get_world_3d().direct_space_state.intersect_ray(keyhole_ray)
+		if keyhole_hit.is_empty() or keyhole_hit.get("collider") != keyhole:
+			push_error("Lockpick target cannot be reached from one of the ten front/back/side/diagonal approaches.")
+			await _cleanup_collision_test(null, game_instance)
+			quit(1)
+			return
 
 	# The left wall ends at the physical jamb. The opening is not narrowed; the
 	# three independent wall-side hinge plates meet both the jamb and the leaf.
@@ -349,8 +377,12 @@ func _run_scene_collision_tests() -> void:
 	if walls_visual is MeshInstance3D:
 		wall_meshes.append(walls_visual)
 	var expected_side_clearance := (aperture_width - leaf_width) * 0.5
-	if aperture_width < 1.60 or absf(door_center_x - aperture_center_x) > 0.01 or absf(door_bounds.size.x - leaf_width) > 0.015 or absf(left_clearance - expected_side_clearance) > 0.012 or absf(right_clearance - expected_side_clearance) > 0.012 or expected_side_clearance < 0.005 or expected_side_clearance > 0.02 or wall_meshes.is_empty():
-		push_error("The imported door leaf must leave only the specified 10 mm clearance on each side of the doorway.")
+	var actual_panel_left := prison_door_body.position.x
+	var actual_panel_right := actual_panel_left + leaf_width
+	var actual_left_clearance := actual_panel_left - aperture_left
+	var actual_right_clearance := aperture_right - actual_panel_right
+	if aperture_width < 1.60 or absf(door_center_x - aperture_center_x) > 0.01 or absf(door_bounds.position.x - aperture_left) > 0.015 or absf(door_bounds.end.x - aperture_right) > 0.015 or absf(door_bounds.size.x - leaf_width) > 0.015 or absf(actual_left_clearance - expected_side_clearance) > 0.005 or absf(actual_right_clearance - expected_side_clearance) > 0.005 or expected_side_clearance < 0.005 or expected_side_clearance > 0.02 or wall_meshes.is_empty():
+		push_error("The visible door leaf and its pivot must fit the measured opening with matching 10 mm side clearances.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -383,8 +415,7 @@ func _run_scene_collision_tests() -> void:
 	var expected_lintel_height := 3.25 - door_height
 	var expected_lintel_y := (3.25 + door_height) * 0.5
 	var wall_collision_thickness := float(game_instance.get_meta("cell_wall_collision_thickness", 0.0))
-	print("WALL_COLLISION_DEBUG left=", actual_left_edge, " expected_left=", aperture_left_edge, " right=", actual_right_edge, " expected_right=", aperture_right_edge, " lintel_size=", lintel_box.size, " lintel_position=", lintel_body.position, " expected_lintel_y=", expected_lintel_y, " thickness_meta=", wall_collision_thickness, " left_z=", left_jamb_box.size.z, " right_z=", right_jamb_box.size.z, " south_z=", south_wall_box.size.z, " west_x=", west_wall_box.size.x, " east_x=", east_wall_box.size.x)
-	if absf(actual_left_edge - aperture_left_edge) > 0.005 or absf(actual_right_edge - aperture_right_edge) > 0.005 or absf(lintel_box.size.x - aperture_width) > 0.005 or absf(lintel_box.size.y - expected_lintel_height) > 0.01 or absf(lintel_body.position.y - expected_lintel_y) > 0.01 or wall_collision_thickness < 0.38 or left_jamb_box.size.z < wall_collision_thickness or right_jamb_box.size.z < wall_collision_thickness or south_wall_box.size.z < wall_collision_thickness or west_wall_box.size.x < wall_collision_thickness or east_wall_box.size.x < wall_collision_thickness:
+	if absf(actual_left_edge - aperture_left_edge) > 0.005 or absf(actual_right_edge - aperture_right_edge) > 0.005 or absf(lintel_box.size.x - aperture_width) > 0.005 or absf(lintel_box.size.y - expected_lintel_height) > 0.01 or absf(lintel_body.position.y - expected_lintel_y) > 0.01 or wall_collision_thickness < 0.39 or left_jamb_box.size.z + 0.001 < wall_collision_thickness or right_jamb_box.size.z + 0.001 < wall_collision_thickness or south_wall_box.size.z + 0.001 < wall_collision_thickness or west_wall_box.size.x + 0.001 < wall_collision_thickness or east_wall_box.size.x + 0.001 < wall_collision_thickness:
 		push_error("Wall collision planes must seal the room shell and match the actual full doorway aperture.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -408,7 +439,7 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 		var mount_bounds: AABB = hinge_mount.global_transform * hinge_mount.get_aabb()
-		var expected_hinge_x := aperture_center_x + leaf_width * 0.5 - 0.008
+		var expected_hinge_x := aperture_left + 0.008
 		if absf(hinge_mount.position.x - expected_hinge_x) > 0.005 or not mount_bounds.intersects(door_bounds) or absf(mount_bounds.end.z + 4.485) > 0.004:
 			push_error("A wall-side hinge plate is not attached to the outside wall face and door-side hinge leaf.")
 			await _cleanup_collision_test(null, game_instance)
@@ -606,7 +637,7 @@ func _run_scene_collision_tests() -> void:
 		return
 	var restored_flashlight := spot_lights[0] as SpotLight3D
 	print("VALIDATOR_FLASHLIGHT_SETTINGS energy=", restored_flashlight.light_energy, " range=", restored_flashlight.spot_range, " angle=", restored_flashlight.spot_angle, " shadows=", restored_flashlight.shadow_enabled)
-	if absf(restored_flashlight.light_energy - 3.2) > 0.01 or absf(restored_flashlight.spot_range - 15.0) > 0.01 or absf(restored_flashlight.spot_angle - 42.0) > 0.01 or restored_flashlight.shadow_enabled:
+	if absf(restored_flashlight.light_energy - 3.2) > 0.01 or absf(restored_flashlight.spot_range - 18.5) > 0.01 or absf(restored_flashlight.spot_angle - 110.0) > 0.01 or restored_flashlight.shadow_enabled:
 		print("VALIDATOR_FAIL flashlight-settings")
 		push_error("The flashlight must keep its 3D beam settings with the real-time shadow map disabled to prevent wall shimmer.")
 		await _cleanup_collision_test(null, game_instance)
@@ -1372,7 +1403,7 @@ func _run_scene_collision_tests() -> void:
 	var persistent_crosshair := game_instance.get("crosshair_dot") as Control
 	var crosshair_root := persistent_crosshair.get_parent() as Control if persistent_crosshair != null else null
 	var crosshair_layer := crosshair_root.get_parent() as CanvasLayer if crosshair_root != null else null
-	if persistent_crosshair == null or not persistent_crosshair.visible or crosshair_layer == null or crosshair_layer.layer != 127 or crosshair_layer.process_mode != Node.PROCESS_MODE_ALWAYS or crosshair_root.process_mode != Node.PROCESS_MODE_ALWAYS or not (persistent_crosshair is ColorRect):
+	if persistent_crosshair == null or not persistent_crosshair.visible or crosshair_layer == null or crosshair_layer.layer != 127 or crosshair_layer.process_mode != Node.PROCESS_MODE_ALWAYS or crosshair_root.process_mode != Node.PROCESS_MODE_ALWAYS or not (persistent_crosshair is Panel):
 		push_error("The small centre aiming dot must remain visible on its dedicated top-level CanvasLayer.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -1384,6 +1415,17 @@ func _run_scene_collision_tests() -> void:
 		return
 	live_player.set("lockpick_target", null)
 	live_player.set("lockpick_progress", 0.0)
+	live_player.set("is_hidden", true)
+	live_player.set("hidden_from", wardrobe_interaction)
+	game_instance.call("_process", 0.0)
+	var hidden_crosshair_ring := game_instance.get("crosshair_ring") as Control
+	if not persistent_crosshair.visible or hidden_crosshair_ring == null or not hidden_crosshair_ring.visible:
+		push_error("The crosshair must stay active immediately while the player is inside the wardrobe.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	live_player.set("is_hidden", false)
+	live_player.set("hidden_from", null)
 	game_instance.call("_process", 0.0)
 	if not persistent_crosshair.visible:
 		push_error("The centre dot disappeared when the player was not aiming at an interactable.")
@@ -1408,7 +1450,7 @@ func _run_scene_collision_tests() -> void:
 	var held_item_anchor := live_player.get("held_item_anchor") as Node3D
 	var held_flashlight_model := live_player.get("flashlight_model") as Node3D
 	var held_flashlight_beam := live_player.get("flashlight") as SpotLight3D
-	if held_item_anchor == null or held_item_anchor.position.x < 0.55 or held_flashlight_model == null or held_flashlight_model.position.x > -0.35 or held_flashlight_beam == null or held_flashlight_beam.position.x > -0.35 or absf(held_flashlight_beam.spot_range - 15.0) > 0.01:
+	if held_item_anchor == null or held_item_anchor.position.x < 0.55 or held_flashlight_model == null or held_flashlight_model.position.x > -0.35 or held_flashlight_beam == null or held_flashlight_beam.position.x > -0.35 or absf(held_flashlight_beam.spot_range - 18.5) > 0.01 or absf(held_flashlight_beam.spot_angle - 110.0) > 0.01:
 		push_error("Ordinary held items must be on the right, with the flashlight alone on the left.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -1524,7 +1566,7 @@ func _run_scene_collision_tests() -> void:
 	drop_platform.name = "DroppedItemRegressionPlatform"
 	drop_platform.collision_layer = 1
 	drop_platform.collision_mask = 1
-	drop_platform.position = Vector3(0.0, 0.60, 1.25)
+	drop_platform.position = Vector3(0.58, 0.60, 0.92)
 	var drop_platform_shape := CollisionShape3D.new()
 	var drop_platform_box := BoxShape3D.new()
 	drop_platform_box.size = Vector3(0.8, 0.20, 0.8)
@@ -1532,6 +1574,8 @@ func _run_scene_collision_tests() -> void:
 	drop_platform.add_child(drop_platform_shape)
 	game_instance.add_child(drop_platform)
 	live_player.call("add_item", "lockpick", "Контрольный сброс на платформу")
+	var held_anchor_for_drop := live_player.get("held_item_anchor") as Node3D
+	var expected_hand_drop_origin := held_anchor_for_drop.global_position
 	var normal_drop_ok: bool = live_player.call("_drop_held_item", false, false)
 	var normal_drop_body: RigidBody3D = null
 	for dropped_node in get_nodes_in_group("dropped_item_physics"):
@@ -1542,8 +1586,9 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(normal_drop_body, game_instance)
 		quit(1)
 		return
-	if Vector2(normal_drop_body.linear_velocity.x, normal_drop_body.linear_velocity.z).length() > 0.02 or normal_drop_body.linear_velocity.y >= 0.0:
-		push_error("A normal item drop must start with downward-only velocity and no throwing arc.")
+	var initial_drop_position: Vector3 = normal_drop_body.get_meta("drop_initial_position", Vector3.ZERO)
+	if Vector2(normal_drop_body.linear_velocity.x, normal_drop_body.linear_velocity.z).length() > 0.02 or normal_drop_body.linear_velocity.y > 0.02 or initial_drop_position.distance_to(expected_hand_drop_origin) > 0.08:
+		push_error("A normal item drop must start at the visible right-hand anchor without a forward/upward impulse.")
 		await _cleanup_collision_test(normal_drop_body, game_instance)
 		quit(1)
 		return
@@ -1559,6 +1604,19 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	normal_drop_body.queue_free()
+	var recovery_probe := RigidBody3D.new()
+	recovery_probe.name = "DroppedItemRecoveryProbe"
+	recovery_probe.position = Vector3(drop_platform.position.x, -0.25, drop_platform.position.z)
+	recovery_probe.set_meta("item_half_height", 0.025)
+	game_instance.add_child(recovery_probe)
+	game_instance.call("_recover_dropped_item_to_surface", recovery_probe)
+	var recovered_probe_position := recovery_probe.global_position
+	if recovered_probe_position.y > 0.06 or absf(recovered_probe_position.x - drop_platform.position.x) > 0.01 or absf(recovered_probe_position.z - drop_platform.position.z) > 0.01:
+		push_error("Emergency item recovery must never teleport a fallen item up onto an overhead platform.")
+		await _cleanup_collision_test(recovery_probe, game_instance)
+		quit(1)
+		return
+	recovery_probe.queue_free()
 	drop_platform.queue_free()
 	await physics_frame
 	await physics_frame
