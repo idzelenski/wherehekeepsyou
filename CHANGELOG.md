@@ -452,3 +452,6 @@
 - Fixed door-bound calculation ordering and updated collision regression checks for the new single-shell architecture.
 
 - Spectator mode also retains the normal right-click lockpick hold interaction.
+
+### Assets
+- Added Special Elite Regular (Astigmatic, Apache 2.0) for the English title; bundled `assets/fonts/SpecialElite-LICENSE.txt`.

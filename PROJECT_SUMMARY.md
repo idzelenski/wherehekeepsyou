@@ -257,3 +257,5 @@ Earlier workflow statuses in this document are historical; this section is the c
 - Follow-up after CI: add the supplied door to the scene before measuring its AABB; update regression tests to require one concave collision on the imported wall shell and forbid the obsolete box-wall layer.
 
 - Spectator lockpicking: right-click hold/update теперь выполняется до spectator early-return; отмычка работает в обоих режимах одинаково.
+
+- Display title uses the distressed Special Elite TTF from Google Fonts (Apache 2.0; license bundled beside the font). Russian UI remains on the system font for full Cyrillic coverage. The title has rare, very brief position glitches.

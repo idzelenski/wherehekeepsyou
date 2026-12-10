@@ -26,6 +26,8 @@ var _audio_phase := 0.0
 var _audio_impulse := 0.0
 var _transitioning := false
 var _title_label: Label
+var _title_glitch_timer := 0.0
+var _next_title_glitch := 11.0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -169,6 +171,20 @@ func _process(delta: float) -> void:
 		return
 	_elapsed += delta
 	_hover_cooldown = maxf(0.0,_hover_cooldown-delta)
+	_title_glitch_timer += delta
+	if _title_glitch_timer >= _next_title_glitch:
+		_title_glitch_timer = 0.0
+		_next_title_glitch = randf_range(8.0, 18.0)
+		if is_instance_valid(_title_label):
+			_title_label.position.x = randf_range(-2.0, 2.0)
+			_title_label.modulate = Color("#e7e8df")
+			var glitch_tween := create_tween()
+			glitch_tween.tween_interval(0.065)
+			glitch_tween.tween_callback(func() -> void:
+				if is_instance_valid(_title_label):
+					_title_label.position.x = 0.0
+					_title_label.modulate = Color.WHITE
+			)
 	if is_instance_valid(_camera):
 		_camera.position.y = 1.62 + sin(_elapsed*0.72)*0.012 + sin(_elapsed*2.7)*0.003
 		_camera.rotation.z = sin(_elapsed*0.43)*0.0018
@@ -234,6 +250,12 @@ func _build_home_page() -> Control:
 	_title_label = _make_label("WHERE HE\nKEEPS YOU",58,Color("#d9ddd4"))
 	_title_label.add_theme_constant_override("font_spacing",3)
 	_title_label.add_theme_constant_override("line_spacing",-8)
+	var title_font := load("res://assets/fonts/SpecialElite-Regular.ttf") as Font
+	if title_font != null:
+		_title_label.add_theme_font_override("font", title_font)
+		_title_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
+		_title_label.add_theme_constant_override("shadow_offset_x", 2)
+		_title_label.add_theme_constant_override("shadow_offset_y", 2)
 	hero.add_child(_title_label)
 	hero.add_child(_make_label("НЕ ВСЕ ДВЕРИ ВЕДУТ НАРУЖУ.",13,Color("#a0a496")))
 	var spacer := Control.new()

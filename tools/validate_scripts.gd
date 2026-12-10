@@ -116,7 +116,8 @@ func _test_settings_page_layout() -> bool:
 	var atmosphere_viewport := menu.find_child("CellAtmosphereViewport", true, false) as SubViewport
 	var post_process := menu.find_child("FilmPostProcess", true, false) as ColorRect
 	var ambience := menu.find_child("ProceduralCellAmbience", true, false) as AudioStreamPlayer
-	var passed := settings_panel.custom_minimum_size.y >= 560.0 and settings_scroll.size.y >= 160.0 and atmosphere_viewport != null and post_process != null and ambience != null and ambience.stream is AudioStreamGenerator
+	var display_title := menu.get("_title_label") as Label
+	var passed := settings_panel.custom_minimum_size.y >= 560.0 and settings_scroll.size.y >= 160.0 and atmosphere_viewport != null and post_process != null and ambience != null and ambience.stream is AudioStreamGenerator and display_title != null and display_title.has_theme_font_override("font") and ResourceLoader.exists("res://assets/fonts/SpecialElite-LICENSE.txt")
 	if not passed:
 		push_error("Menu must retain usable settings and build its 3D cell, post-process and procedural ambience.")
 	menu.queue_free()
