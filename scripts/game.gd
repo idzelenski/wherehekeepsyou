@@ -1577,10 +1577,13 @@ func _settle_dropped_item_on_ground(body: RigidBody3D, expected_surface_position
 func _recover_dropped_item_to_surface(body: RigidBody3D, expected_surface_position: Vector3 = Vector3.ZERO) -> void:
 	if not is_instance_valid(body):
 		return
-	var half_height := float(body.get_meta("item_half_height", 0.04))
-	var resolved_position := _resolve_item_surface_position(body.global_position, half_height * 2.0, true, body.get_rid())
-	if expected_surface_position != Vector3.ZERO and absf(resolved_position.y - expected_surface_position.y) > 0.12:
-		resolved_position = expected_surface_position
+	# The landing position was resolved against the room geometry before the
+	# throw started. Prefer that known-safe point over a second raycast from a body
+	# that may already have crossed the floor or become embedded in another collider.
+	var resolved_position := expected_surface_position
+	if expected_surface_position == Vector3.ZERO:
+		var half_height := float(body.get_meta("item_half_height", 0.04))
+		resolved_position = _resolve_item_surface_position(body.global_position, half_height * 2.0, true, body.get_rid())
 	body.global_position = resolved_position
 	body.linear_velocity = Vector3.ZERO
 	body.angular_velocity = Vector3.ZERO
