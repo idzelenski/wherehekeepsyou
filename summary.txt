@@ -346,3 +346,4 @@ PATCH 0.1.1.8 — WALL CONTACT, DOOR ALBEDO AND ITEM PHYSICS
 - GitHub Actions Godot 4.7.2 validation and complete ZIP packaging are running. No manual visual playthrough or device-specific performance test is claimed.
 - Version 0.1.1.10 = development / chapter 1 / room 1 / patch 10.
 - Source base: `6023e197d9`; this patch contains the seven reported gameplay corrections. Validation and ZIP must be checked against the final commit; no manual visual playthrough or device-specific performance test is claimed.
+- Drop regression update: `RigidBody3D` is now explicitly kept awake with gravity enabled after entering the physics tree; contact monitoring remains enabled until it rests on a real surface, then sleeping is re-enabled. Added a concise physics-state diagnostic to the platform-drop regression to expose any remaining contact issue.
