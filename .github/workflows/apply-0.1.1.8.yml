@@ -22,7 +22,6 @@ jobs:
           set -euo pipefail
           git apply PATCHES/0.1.1.8.patch
           rm PATCHES/0.1.1.8.patch
-          rm .github/workflows/apply-0.1.1.8.yml
           python3 - <<'PY'
           from pathlib import Path
           root = Path(".")
@@ -51,8 +50,6 @@ jobs:
           text += "\n\n## Patch 0.1.1.8 — wall contact, supplied door albedo and dropped-item stability\n\n" + note.split("\n", 1)[1]
           project_summary.write_text(text)
           (root / "RELEASES" / "0.1.1.8.md").write_text(note)
-          workflow = root / ".github/workflows/godot-validation.yml"
-          workflow.write_text(workflow.read_text().replace("Where He Keeps You v0.1.1.7", "Where He Keeps You v0.1.1.8"))
           PY
 
       - name: Commit source changes to main
@@ -61,8 +58,8 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add scripts/player_controller.gd scripts/game.gd tools/validate_scripts.gd CHANGELOG.md summary.txt PROJECT_SUMMARY.md RELEASES/0.1.1.8.md .github/workflows/godot-validation.yml
-          git rm --cached --ignore-unmatch PATCHES/0.1.1.8.patch .github/workflows/apply-0.1.1.8.yml || true
+          git add scripts/player_controller.gd scripts/game.gd tools/validate_scripts.gd CHANGELOG.md summary.txt PROJECT_SUMMARY.md RELEASES/0.1.1.8.md
+          git rm --cached --ignore-unmatch PATCHES/0.1.1.8.patch || true
           git commit -m "Fix hand placement, prison door, wall movement and dropped items (0.1.1.8)"
           git push origin HEAD:main
 
