@@ -450,3 +450,5 @@
 
 ### Validation follow-up
 - Fixed door-bound calculation ordering and updated collision regression checks for the new single-shell architecture.
+
+- Spectator mode also retains the normal right-click lockpick hold interaction.

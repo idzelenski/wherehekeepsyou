@@ -141,18 +141,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		return
 	noise_cooldown = maxf(noise_cooldown - delta, 0.0)
-	# F is only the spectator toggle. It must never be treated as flashlight input.
-	if Input.is_action_just_pressed("spectator"):
-		_toggle_spectator_mode()
-	if spectator_mode:
-		_process_spectator(delta)
-		if Input.is_action_just_pressed("drop_item"):
-			_drop_held_item()
-		if Input.is_action_just_pressed("flashlight"):
-			_toggle_flashlight()
-		if Input.is_action_just_pressed("interact"):
-			_try_interact()
-		return
+	# Lockpicking is a normal interaction, so its hold/update logic also runs in spectator mode.
 	if lockpick_target != null:
 		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or get_aimed_interactable() != lockpick_target or not has_item("lockpick"):
 			lockpick_target = null
@@ -167,6 +156,18 @@ func _physics_process(delta: float) -> void:
 				lockpick_target = null
 				lockpick_hold_time = 0.0
 				lockpick_progress = 0.0
+	# F is only the spectator toggle. It must never be treated as flashlight input.
+	if Input.is_action_just_pressed("spectator"):
+		_toggle_spectator_mode()
+	if spectator_mode:
+		_process_spectator(delta)
+		if Input.is_action_just_pressed("drop_item"):
+			_drop_held_item()
+		if Input.is_action_just_pressed("flashlight"):
+			_toggle_flashlight()
+		if Input.is_action_just_pressed("interact"):
+			_try_interact()
+		return
 
 	if Input.is_action_just_pressed("drop_item"):
 		_drop_held_item()

@@ -255,3 +255,5 @@ Earlier workflow statuses in this document are historical; this section is the c
 - Сложности, модификаторы, настройки графики и `user://where_he_keeps_you.cfg` оставлены через существующий GameState API. Новые внешние ресурсы не требуются.
 
 - Follow-up after CI: add the supplied door to the scene before measuring its AABB; update regression tests to require one concave collision on the imported wall shell and forbid the obsolete box-wall layer.
+
+- Spectator lockpicking: right-click hold/update теперь выполняется до spectator early-return; отмычка работает в обоих режимах одинаково.

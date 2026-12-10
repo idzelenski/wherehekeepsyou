@@ -228,3 +228,5 @@ Latest main commit: 21c0339a9fdd26abdde1bf591dcbe18ec8cf8048. GitHub Actions run
 - CI-проверки обновлены. До успешного CI и ручного визуального теста нельзя считать исправления подтверждёнными.
 
 - CI first pass exposed two issues: the door AABB helper was called before the model entered the scene tree, and old regression checks still expected the removed duplicate wall boxes. Both are corrected in the follow-up commit; the new test asserts one concave collision on the imported wall shell.
+
+- Дополнительно: удержание ПКМ для вскрытия замка перенесено до ветки spectator, поэтому мини-игра отмычки также работает в спектаторе, а не только E-взаимодействия.
