@@ -1,9 +1,9 @@
-# Where He Keeps You — актуальное состояние (v0.1.1.5)
+# Where He Keeps You — актуальное состояние (v0.1.1.6)
 
 # PROJECT SUMMARY — Where He Keeps You
 
 ## Latest verified legacy build — v0.1.47 (2026-12-09)
-## Current development version — v0.1.1.5 (2026-12-10; validation pending)
+## Current development version — v0.1.1.6 (2026-12-10; validation pending)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
 The complete project source tree and assets are synchronized to GitHub main. All three supplied models are active: the four-wall starter-room shell, prison door and first-person flashlight. Godot 4.7.2 CI run #378 passed resource import, the full regression suite, main-menu startup, game-scene startup and complete project packaging/upload. The downloaded ZIP checksum matched GitHub's digest and the archive passed its integrity check.
@@ -318,3 +318,9 @@ Godot 4.7.2 GitHub Actions run #396 (`48491297092`) PASSED on commit `8ee5ed0abe
 ## 0.1.1.5 follow-up — dropped-item bounds
 
 - Runtime drop recovery now uses a dedicated `dropped_item_physics` group to identify the exact new rigid body; safe landing raycasts only use the clamped room-space candidate, preventing an out-of-bounds target from becoming the landing position.
+
+
+## Patch 0.1.1.6 — dropped-item recovery
+- Recovery uses the safe landing point precomputed before the throw. If collision detection misses the floor, the item is returned to that exact floor/furniture position and frozen instead of being placed from a second raycast that can produce an incorrect position.
+- This fixes the failure observed in the 0.1.1.5 regression run: intended target (4.45, 0.18, 0) but recovered body at (0, 0, 0).
+- GitHub Actions validation is pending. Manual testing in Godot on the target laptop is still required.
