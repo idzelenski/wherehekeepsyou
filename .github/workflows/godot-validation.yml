@@ -10,6 +10,9 @@ on:
       - 'scripts/**'
       - 'tools/**'
       - 'assets/**'
+      - 'summary.txt'
+      - 'CHANGELOG.md'
+      - 'RELEASES/**'
   pull_request:
     branches: [main]
     paths:
@@ -18,6 +21,9 @@ on:
       - 'scripts/**'
       - 'tools/**'
       - 'assets/**'
+      - 'summary.txt'
+      - 'CHANGELOG.md'
+      - 'RELEASES/**'
   workflow_dispatch:
 
 permissions:
