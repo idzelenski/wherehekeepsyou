@@ -1806,7 +1806,8 @@ func _spawn_stalker() -> void:
 	player.noise_emitted.connect(stalker.hear_noise)
 
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.32
+	# Match the navigation capsule and keep the whole visible Stalker outside wall planes.
+	capsule.radius = 0.37
 	capsule.height = 2.1
 	var collision := CollisionShape3D.new()
 	collision.shape = capsule
