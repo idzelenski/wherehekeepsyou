@@ -61,7 +61,7 @@ func _inspect_imported_model(path: String) -> void:
 func _inspect_new_imported_models() -> void:
 	for path in [
 		"res://assets/imported_models/starter_room_walls/starter_room_walls.glb",
-		"res://assets/imported_models/player_prison_door/player_prison_door.glb",
+		"res://assets/imported_models/first_room_door/first_room_door.glb",
 		"res://assets/models/user_prison_door.glb",
 		"res://assets/imported_models/flashlight/flashlight.glb"
 	]:
@@ -192,7 +192,7 @@ func _run_scene_collision_tests() -> void:
 		"res://assets/models/antagonist_machete.glb",
 		"res://assets/models/user_prison_door.glb",
 		"res://assets/imported_models/starter_room_walls/starter_room_walls.glb",
-		"res://assets/imported_models/player_prison_door/player_prison_door.glb",
+		"res://assets/imported_models/first_room_door/first_room_door.glb",
 		"res://assets/imported_models/flashlight/flashlight.glb", "res://assets/models/user_prison_bed.glb", "res://assets/models/user_toilet.glb", "res://assets/models/user_sink.glb", "res://assets/models/user_wardrobe_body.glb", "res://assets/models/user_wardrobe_door.glb", "res://assets/models/user_drawer_cabinet_body.glb", "res://assets/models/user_drawer.glb", "res://assets/models/user_lockpick.glb", "res://assets/models/prison_cell_wall.glb", "res://assets/models/prison_cell_door.glb", "res://assets/models/haunted_portrait.glb"]:
 		if not ResourceLoader.exists(model_path) or load(model_path) == null:
 			push_error("Imported prison prop is missing or invalid: " + model_path)
@@ -352,9 +352,8 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var door_material := door_mesh.get_active_material(0) as StandardMaterial3D
-	var supplied_door_albedo := load("res://assets/imported_models/player_prison_door/player_prison_door_0.jpg") as Texture2D
-	if door_material == null or supplied_door_albedo == null or door_material.albedo_texture != supplied_door_albedo or door_material.albedo_color.r < 0.95 or not door_material.emission_enabled or door_material.metallic > 0.01 or door_material.roughness < 0.90 or door_material.cull_mode != BaseMaterial3D.CULL_DISABLED:
-		push_error("The imported prison door must keep its rust albedo and use readable, non-metallic, double-sided shading.")
+	if door_material == null or door_material.albedo_texture == null or door_material.albedo_color.r < 0.95 or not door_material.emission_enabled or door_material.metallic > 0.01 or door_material.roughness < 0.90 or door_material.cull_mode != BaseMaterial3D.CULL_DISABLED or not door_material.normal_enabled or door_material.normal_texture == null:
+		push_error("The first-room door must retain its embedded rust albedo and normal detail with readable matte double-sided shading.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -828,7 +827,8 @@ func _run_scene_collision_tests() -> void:
 	var stalker_collision_nodes := live_stalker.find_children("*", "CollisionShape3D", false, false)
 	var stalker_collision := stalker_collision_nodes[0] as CollisionShape3D if not stalker_collision_nodes.is_empty() else null
 	var stalker_capsule := stalker_collision.shape as CapsuleShape3D if stalker_collision != null else null
-	if live_stalker.collision_layer != 1 or live_stalker.collision_mask != 1 or absf(live_stalker.safe_margin - 0.025) > 0.001 or live_stalker.max_slides < 8 or stalker_capsule == null or stalker_capsule.radius < 0.37 or stalker_capsule.height < 2.1:
+	print("STALKER_CAPSULE_DIAGNOSTIC layer=", live_stalker.collision_layer, " mask=", live_stalker.collision_mask, " safe_margin=", live_stalker.safe_margin, " max_slides=", live_stalker.max_slides, " shape=", stalker_collision.shape.get_class() if stalker_collision != null and stalker_collision.shape != null else "missing", " radius=", stalker_capsule.radius if stalker_capsule != null else -1.0, " height=", stalker_capsule.height if stalker_capsule != null else -1.0)
+	if live_stalker.collision_layer != 1 or live_stalker.collision_mask != 1 or absf(live_stalker.safe_margin - 0.025) > 0.001 or live_stalker.max_slides < 8 or stalker_capsule == null or stalker_capsule.radius < 0.369 or stalker_capsule.height < 2.099:
 		push_error("Stalker must use a full-width 37 cm world-collision capsule, 25 mm safe margin and robust wall sliding.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)

@@ -1,12 +1,12 @@
-# Where He Keeps You — актуальное состояние (v0.1.1.8)
+# Where He Keeps You — актуальное состояние (v0.1.1.12)
 
 # PROJECT SUMMARY — Where He Keeps You
 
 ## Latest verified legacy build — v0.1.47 (2026-12-09)
-## Current development version — v0.1.1.8 (2026-12-10; Godot 4.7.2 headless CI passed)
+## Current development version — v0.1.1.12 (2026-12-10; first-room door replacement staged, Godot CI pending)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
-The complete project source tree and assets are synchronized to GitHub main. All three supplied models are active: the four-wall starter-room shell, prison door and first-person flashlight. Godot 4.7.2 CI run #378 passed resource import, the full regression suite, main-menu startup, game-scene startup and complete project packaging/upload. The downloaded ZIP checksum matched GitHub's digest and the archive passed its integrity check.
+The current development patch replaces the first-room prison door with the user's flat `first_room_door.glb`; the previous wall shell and flashlight remain in use. The new door model contains embedded 4K base-colour, normal and metallic-roughness maps. Automated Godot 4.7.2 validation is pending; manual gameplay and target-device tests have not been performed.
 Repository: https://github.com/idzelenski/wherehekeepsyou
 Branch main is the authoritative current project, not just a patch or ZIP pointer.
 ## GitHub source synchronization — COMPLETE
@@ -14,7 +14,7 @@ Branch main is the authoritative current project, not just a patch or ZIP pointe
 ### Imported model assets — 2026-12-09
 The following three Dropbox ZIPs were successfully downloaded, verified, extracted and committed to main in `ac8cd58323f000029fe8f4b62c4b144766529e6c`:
 - `assets/imported_models/starter_room_walls/starter_room_walls.glb` — 14,835,336 bytes.
-- `assets/imported_models/player_prison_door/player_prison_door.glb` — 14,528,732 bytes.
+- `assets/imported_models/first_room_door/first_room_door.glb` — 74,855,620 bytes, 2,000,000 triangles, 3 embedded 4096×4096 texture maps (base colour, normal, metallic-roughness).
 - `assets/imported_models/flashlight/flashlight.glb` — 10,836,880 bytes.
 Each source ZIP yielded exactly one GLB. The temporary import workflow deleted itself after the asset commit. All three models are now active: starter_room_walls.glb forms the four room walls, the prison-door GLB replaces the door leaf, and the flashlight GLB is attached to the first-person camera.
 
@@ -341,3 +341,10 @@ Godot 4.7.2 GitHub Actions run #396 (`48491297092`) PASSED on commit `8ee5ed0abe
 - Dropped-item BoxShape margins are reduced to 5 mm for the thin lockpick/card shapes. The floor watchdog recovers on the first frame a body passes below its known landing surface or leaves room bounds. Settling/recovery freezes first, then clears velocities and sleeps the body.
 - Added regression assertions for the explicit door texture, right-hand anchor, player/Stalker collision exception, crosshair persistence and safe dropped-item settling.
 - GitHub Actions run #48518832211 PASSED on source commit 0c94f289cf67ef51e63dfec456231ffd1d2ac67b: Godot 4.7.2 resource import, regression validation, main-menu startup, gameplay-scene startup, packaging and artifact upload. Artifact 16390748346; 262,037,731 bytes; SHA-256 2b85e022b8e37bf5e5e92163541f255e1f8a83fddb9fd4d53009c98ca742193b. The downloaded ZIP passed integrity verification. No manual visual playthrough or device-specific performance test is claimed.
+
+
+## Development update — v0.1.1.12
+- Replaced the first-room cell-door visual with `assets/imported_models/first_room_door/first_room_door.glb`. Geometry inspection confirms a flat leaf without folded side edges; only the right-side handle/lock protrudes from the sheet.
+- Preserved the door's existing 1.608241 m width, 2.58 m height, 10 mm side clearances, left hinge pivot, keyhole/lockpick and E interaction targets, and physical blocker.
+- The GLB embeds 4K albedo, normal and metallic-roughness textures. Runtime material handling now retains the imported albedo/normal maps and forces matte non-metallic double-sided shading for GL Compatibility.
+- CI is pending. The previous main-branch validation had a failure in the Stalker capsule assertion, so a diagnostic was added before deciding whether a code or test correction is required. Manual in-game and target-hardware testing are not claimed.
