@@ -284,3 +284,12 @@ Godot 4.7.2 GitHub Actions run #396 (`48491297092`) PASSED on commit `8ee5ed0abe
 - Ceiling receives plaster texture with triplanar mapping.
 - Stalker navigation sampling reduced from 5,200 to 672 cells, path refresh slowed, movement acceleration and max slide iterations reduced.
 - Persistent local resource/save caching is planned, not included in this patch.
+
+
+## 0.1.1.3 — stability and presentation
+- First-person flashlight shifted further left; beam origin follows the model position.
+- Stalker navigation grid reduced to 18×16 cells (from 28×24), with larger 0.62 m cells and frame yields during grid construction.
+- Wall-contact navigation refresh is throttled rather than forced every physics frame to prevent repeated direction changes.
+- Ceiling plaster uses triplanar mapping again.
+- Dropbox contains `/Where He Keeps You Models/player_prison_door.zip`; the runtime path already targets `assets/imported_models/player_prison_door/player_prison_door.glb`. The source archive's binary could not be inspected with the available Dropbox extraction interface, so no unsupported material repair was applied.
+- Future install-time asset caching is planned; settings/saves remain in `user://`.
