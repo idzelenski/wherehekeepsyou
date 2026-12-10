@@ -643,7 +643,7 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var restored_flashlight := spot_lights[0] as SpotLight3D
-	var flashlight_model_forward := (flashlight_visuals[0] as Node3D).global_basis.z.normalized()
+	var flashlight_model_forward := -(flashlight_visuals[0] as Node3D).global_basis.z.normalized()
 	var flashlight_beam_forward := -restored_flashlight.global_basis.z.normalized()
 	if flashlight_model_forward.dot(flashlight_beam_forward) < 0.90:
 		push_error("The visible flashlight lens and its actual beam must point in the same direction.")
@@ -651,7 +651,7 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	print("VALIDATOR_FLASHLIGHT_SETTINGS energy=", restored_flashlight.light_energy, " range=", restored_flashlight.spot_range, " angle=", restored_flashlight.spot_angle, " shadows=", restored_flashlight.shadow_enabled)
-	if absf(restored_flashlight.light_energy - 3.2) > 0.01 or absf(restored_flashlight.spot_range - 18.5) > 0.01 or absf(restored_flashlight.spot_angle - 55.0) > 0.01 or restored_flashlight.shadow_enabled:
+	if absf(restored_flashlight.light_energy - 4.2) > 0.01 or absf(restored_flashlight.spot_range - 20.0) > 0.01 or absf(restored_flashlight.spot_angle - 65.0) > 0.01 or absf(restored_flashlight.spot_attenuation - 0.55) > 0.01 or restored_flashlight.distance_fade_enabled or restored_flashlight.shadow_enabled:
 		print("VALIDATOR_FAIL flashlight-settings")
 		push_error("The flashlight must keep its 3D beam settings with the real-time shadow map disabled to prevent wall shimmer.")
 		await _cleanup_collision_test(null, game_instance)
@@ -1442,7 +1442,9 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var hidden_flashlight := live_player.get("flashlight") as SpotLight3D
+	var hidden_flashlight_fill := live_player.get("flashlight_fill") as OmniLight3D
 	var flashlight_state_before := hidden_flashlight.visible
+	var flashlight_fill_state_before := hidden_flashlight_fill.visible if hidden_flashlight_fill != null else false
 	# X toggles only the beam; F toggles only free-fly spectator mode.
 	var flashlight_key_bound := false
 	var flashlight_has_f_key := false
@@ -1458,7 +1460,7 @@ func _run_scene_collision_tests() -> void:
 			if input_event is InputEventKey and (input_event as InputEventKey).physical_keycode == KEY_F:
 				spectator_key_bound = true
 	live_player.call("_toggle_flashlight")
-	if hidden_flashlight.visible == flashlight_state_before or not flashlight_key_bound or flashlight_has_f_key or not spectator_key_bound:
+	if hidden_flashlight.visible == flashlight_state_before or hidden_flashlight_fill == null or hidden_flashlight_fill.visible == flashlight_fill_state_before or not flashlight_key_bound or flashlight_has_f_key or not spectator_key_bound:
 		push_error("The flashlight toggle or its X key binding is unavailable while hidden.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
