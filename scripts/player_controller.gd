@@ -96,14 +96,14 @@ func _build_player_body() -> void:
 		else:
 			flashlight_model.name = "FlashlightVisual"
 			flashlight_model.scale = Vector3.ONE * 0.28
-			flashlight_model.position = Vector3(-0.25, -0.24, -0.46)
+			flashlight_model.position = Vector3(-0.31, -0.25, -0.50)
 			# The imported lens faces +Z; rotate the model so it points forward (-Z).
 			flashlight_model.rotation.y = PI
 			camera.add_child(flashlight_model)
 			for mesh_node in flashlight_model.find_children("*", "MeshInstance3D", true, false):
 				(mesh_node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			# Put the beam origin at the forward tip of the visible flashlight model.
-			flashlight.position = Vector3(-0.25, -0.197, -0.624)
+			flashlight.position = Vector3(-0.31, -0.205, -0.70)
 			flashlight.rotation = Vector3.ZERO
 
 	interaction_ray = RayCast3D.new()
