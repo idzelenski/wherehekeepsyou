@@ -73,7 +73,6 @@ jobs:
           path: /tmp/package/
           if-no-files-found: error
           retention-days: 7
-# v0.1.47 release notes are included in the distributable project archive.
 
 
   package:
