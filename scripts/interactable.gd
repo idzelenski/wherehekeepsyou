@@ -32,6 +32,8 @@ var exit_position := Vector3.ZERO
 var opened := false
 var wardrobe_open := false
 var action_cooldown_until_msec: int = 0
+var item_hovered := false
+var hover_overlay_material: StandardMaterial3D
 
 func get_prompt(player) -> String:
 	match kind:
@@ -83,15 +85,11 @@ func interact(player) -> void:
 		return
 	if kind == "door" or kind == "drawer" or kind == "wardrobe":
 		var now := Time.get_ticks_msec()
-		# The hidden player must always be able to open the wardrobe from inside,
-		# even when the previous close/hide action started its cooldown moments ago.
 		var is_wardrobe_exit := kind == "wardrobe" and player != null and bool(player.get("is_hidden"))
 		if now < action_cooldown_until_msec and not is_wardrobe_exit:
 			if player != null and player.has_method("show_hint"):
 				player.show_hint("Подожди секунду перед следующим движением.")
 			return
-		# Keep the cooldown for ordinary door/drawer/wardrobe movement, but never block an exit.
-		action_cooldown_until_msec = now + 1000
 	match kind:
 		"item":
 			if not already_used:
@@ -103,15 +101,26 @@ func interact(player) -> void:
 				else:
 					queue_free()
 		"door":
+			var was_open := door_open
 			_use_door(player)
+			if door_open != was_open and player != null and player.has_method("register_toggle_action"):
+				player.register_toggle_action(self)
 		"drawer":
+			var was_open := opened
 			_open_drawer(player)
+			if opened != was_open and player != null and player.has_method("register_toggle_action"):
+				player.register_toggle_action(self)
 		"sink":
 			_toggle_sink_water(player)
 		"toilet":
 			_flush_toilet(player)
 		"wardrobe":
+			var was_open := wardrobe_open
+			var was_hidden := bool(player.get("is_hidden")) if player != null else false
 			_toggle_wardrobe(player)
+			var is_hidden_now := bool(player.get("is_hidden")) if player != null else false
+			if (wardrobe_open != was_open or is_hidden_now != was_hidden) and player != null and player.has_method("register_toggle_action"):
+				player.register_toggle_action(self)
 		"lockpick":
 			player.show_hint("Наведи точно на скважину и удерживай ПКМ с отмычкой.")
 		"fusebox":
@@ -123,6 +132,25 @@ func interact(player) -> void:
 				game_manager.complete_escape()
 			else:
 				player.show_hint("На выходе нет питания. Нужно запустить генератор.")
+
+
+func set_hovered(value: bool) -> void:
+	if kind != "item" or item_hovered == value:
+		return
+	item_hovered = value
+	if value and hover_overlay_material == null:
+		hover_overlay_material = StandardMaterial3D.new()
+		hover_overlay_material.albedo_color = Color(0.40, 1.0, 0.58, 0.26)
+		hover_overlay_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		hover_overlay_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		hover_overlay_material.emission_enabled = true
+		hover_overlay_material.emission = Color(0.10, 0.90, 0.30)
+		hover_overlay_material.emission_energy_multiplier = 0.75
+		hover_overlay_material.render_priority = 1
+	for mesh_node in find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_node as GeometryInstance3D
+		if mesh_instance != null:
+			mesh_instance.material_overlay = hover_overlay_material if value else null
 
 func _open_drawer(player) -> void:
 	opened = not opened
