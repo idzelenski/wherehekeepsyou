@@ -75,6 +75,7 @@ var loading_layer: CanvasLayer
 var loading_stage_label: Label
 var loading_percent_label: Label
 var loading_progress_bar: ProgressBar
+var loading_finished: bool = false
 
 var mat_floor: StandardMaterial3D
 var mat_wall: StandardMaterial3D
@@ -116,6 +117,7 @@ func _ready() -> void:
 	await get_tree().create_timer(0.18).timeout
 	if is_instance_valid(loading_layer):
 		loading_layer.queue_free()
+	loading_finished = true
 
 func _create_loading_screen() -> void:
 	loading_layer = CanvasLayer.new()
