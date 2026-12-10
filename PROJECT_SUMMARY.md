@@ -259,3 +259,5 @@ Earlier workflow statuses in this document are historical; this section is the c
 - Spectator lockpicking: right-click hold/update теперь выполняется до spectator early-return; отмычка работает в обоих режимах одинаково.
 
 - Display title uses the distressed Special Elite TTF from Google Fonts (Apache 2.0; license bundled beside the font). Russian UI remains on the system font for full Cyrillic coverage. The title has rare, very brief position glitches.
+
+- The `fast_stalker` modifier is displayed as neutral «Ускоренное преследование» so the menu does not name the antagonist; the GameState key is unchanged.

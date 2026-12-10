@@ -1,7 +1,7 @@
 extends Control
 const DIFFICULTIES := ["ghost", "easy", "normal", "hard", "extreme"]
 const DIFFICULTY_LABELS := ["Призрак", "Лёгкая", "Нормальная", "Сложная", "Экстремальная"]
-const MODIFIERS_INFO := [["no_hints","Без подсказок"],["dark_night","Почти полная темнота"],["one_life","Одна жизнь"],["fast_stalker","Быстрый смотритель"],["fewer_items","Меньше предметов"],["random_traps","Случайные ловушки"],["locked_hiding","Закрытые укрытия"],["time_limit","Ограниченное время"]]
+const MODIFIERS_INFO := [["no_hints","Без подсказок"],["dark_night","Почти полная темнота"],["one_life","Одна жизнь"],["fast_stalker","Ускоренное преследование"],["fewer_items","Меньше предметов"],["random_traps","Случайные ловушки"],["locked_hiding","Закрытые укрытия"],["time_limit","Ограниченное время"]]
 var difficulty_option: OptionButton
 var quality_option: OptionButton
 var resolution_option: OptionButton
