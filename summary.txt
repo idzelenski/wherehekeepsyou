@@ -1,6 +1,6 @@
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
 Latest verified legacy build: 0.1.47
-Current development version: 0.1.1.6 (Godot validation pending; see latest entry below)
+Current development version: 0.1.1.7 (Godot validation pending; see latest entry below)
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
@@ -293,9 +293,17 @@ Godot 4.7.2 GitHub Actions run #396 (48491297092) PASSED on commit 8ee5ed0abe29e
 - Runtime drop recovery now uses a dedicated `dropped_item_physics` group to identify the exact new rigid body; safe landing raycasts only use the clamped room-space candidate, preventing an out-of-bounds target from becoming the landing position.
 
 
-PATCH 0.1.1.6 — DROPPED ITEM RECOVERY
+PATCH 0.1.1.7 — DROPPED ITEM RECOVERY
 - Kept the precomputed safe landing point from the moment the item is spawned.
 - If a thrown RigidBody3D tunnels through the floor or fails to settle within the physics window, recovery now places it directly at that known surface position and freezes it. It no longer substitutes a new raycast position with a similar height but a wrong horizontal location.
 - The earlier 0.1.1.5 validation run exposed this exact failure: the dropped item was recovered at world origin (0, 0, 0) even though its intended safe landing point was (4.45, 0.18, 0). The recovery path now uses the precomputed target.
 - The new build is pending GitHub Actions validation; no manual gameplay testing is claimed.
-- Version 0.1.1.6 = development / chapter 1 / room 1 / patch 6.
+- Version 0.1.1.7 = development / chapter 1 / room 1 / patch 6.
+
+
+PATCH 0.1.1.7 — RIGID BODY INITIALIZATION ORDER
+- Dropped-item RigidBody3D is now fully configured off-tree and enters the physics world only after its spawn transform has been set.
+- The settle monitor waits one physics frame before reading contacts, preventing stale contacts from the default origin from freezing a new item at (0, 0, 0).
+- The precomputed safe landing point remains the deterministic emergency recovery location.
+- GitHub Actions validation pending; manual testing remains required.
+- Version 0.1.1.7 = development / chapter 1 / room 1 / patch 7.
