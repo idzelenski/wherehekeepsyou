@@ -381,7 +381,7 @@ func _create_cell_hinge_wall_mounts() -> void:
 	screw_material.metallic = 0.72
 	screw_material.roughness = 0.64
 	var hinge_heights: Array[float] = [0.38, 1.27, 2.16]
-	var hinge_x := CELL_DOOR_CENTER_X - CELL_DOOR_APERTURE_WIDTH * 0.5 + 0.008
+	var hinge_x := CELL_DOOR_CENTER_X - CELL_DOOR_LEAF_WIDTH * 0.5 + 0.008
 	for index in range(hinge_heights.size()):
 		var plate := MeshInstance3D.new()
 		plate.name = "CellWallHingeMount%d" % (index + 1)
@@ -436,9 +436,10 @@ func _create_cell_lockpick_door() -> void:
 	var door_width := CELL_DOOR_LEAF_WIDTH
 	var door_height := CELL_DOOR_HEIGHT
 	var aperture_left := CELL_DOOR_CENTER_X - CELL_DOOR_APERTURE_WIDTH * 0.5
+	var side_clearance := (CELL_DOOR_APERTURE_WIDTH - door_width) * 0.5
 	var body := AnimatableBody3D.new()
 	body.name = "PrisonCellDoor"
-	body.position = Vector3(aperture_left, 0.0, -4.5)
+	body.position = Vector3(aperture_left + side_clearance, 0.0, -4.5)
 	body.collision_layer = 1
 	body.collision_mask = 1
 	body.sync_to_physics = true
