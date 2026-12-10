@@ -263,3 +263,10 @@ Earlier workflow statuses in this document are historical; this section is the c
 - The `fast_stalker` modifier is displayed as neutral «Ускоренное преследование» so the menu does not name the antagonist; the GameState key is unchanged.
 
 - Final GitHub Actions run #391 (`48475913867`) passed: import, script/layout/collision validation, main menu startup, game scene startup, packaging and artifact upload. Manual visual gameplay testing was not performed.
+
+
+## Loading and performance — v0.1.1.1
+- Added a visible loading overlay with stage text and percentage.
+- Heavy imported GLB and texture resources are requested through Godot's threaded resource loader; scene construction yields between major room-building stages.
+- Full-release loading target: 5 seconds maximum. This is a target, not yet a measured result.
+- Version format: game.chapter.room.patch. Current version: 0.1.1.1. Archive filename: Where He Keeps You v0.1.1.1.zip; project folder name remains Where_He_Keeps_You.
