@@ -1,6 +1,6 @@
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
 Latest verified legacy build: 0.1.47
-Current development version: 0.1.1.7 (Godot validation pending; see latest entry below)
+Current development version: 0.1.1.8 (Godot validation pending; see latest entry below)
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
@@ -307,3 +307,14 @@ PATCH 0.1.1.7 — RIGID BODY INITIALIZATION ORDER
 - The precomputed safe landing point remains the deterministic emergency recovery location.
 - GitHub Actions validation pending; manual testing remains required.
 - Version 0.1.1.7 = development / chapter 1 / room 1 / patch 7.
+
+
+PATCH 0.1.1.8 — WALL CONTACT, DOOR ALBEDO AND ITEM PHYSICS
+- Ordinary held items are positioned clearly on the right; the flashlight and beam remain on the left.
+- The real imported prison-door GLB now binds its supplied rusty base-colour JPEG directly, rather than relying solely on the material reference returned by the GLB importer. The model remains the visible door.
+- The permanent centre dot remains on its always-processing top CanvasLayer regardless of aim target.
+- Player wall movement now allows eight slide iterations while retaining the approved 5 mm safe margin. The Stalker no longer pushes the player into wall corners; capture remains distance/attack driven.
+- Dropped-item BoxShape margins are reduced to 5 mm for the thin lockpick/card shapes. The floor watchdog recovers on the first frame a body passes below its known landing surface or leaves room bounds. Settling/recovery freezes first, then clears velocities and sleeps the body.
+- Added regression assertions for the explicit door texture, right-hand anchor, player/Stalker collision exception, crosshair persistence and safe dropped-item settling.
+- GitHub Actions validation pending; no visual playthrough or local Godot launch is claimed.
+- Version 0.1.1.8 = development / chapter 1 / room 1 / patch 8.

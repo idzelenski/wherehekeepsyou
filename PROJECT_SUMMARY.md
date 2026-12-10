@@ -1,9 +1,9 @@
-# Where He Keeps You — актуальное состояние (v0.1.1.7)
+# Where He Keeps You — актуальное состояние (v0.1.1.8)
 
 # PROJECT SUMMARY — Where He Keeps You
 
 ## Latest verified legacy build — v0.1.47 (2026-12-09)
-## Current development version — v0.1.1.7 (2026-12-10; validation pending)
+## Current development version — v0.1.1.8 (2026-12-10; validation pending)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
 The complete project source tree and assets are synchronized to GitHub main. All three supplied models are active: the four-wall starter-room shell, prison door and first-person flashlight. Godot 4.7.2 CI run #378 passed resource import, the full regression suite, main-menu startup, game-scene startup and complete project packaging/upload. The downloaded ZIP checksum matched GitHub's digest and the archive passed its integrity check.
@@ -330,3 +330,14 @@ Godot 4.7.2 GitHub Actions run #396 (`48491297092`) PASSED on commit `8ee5ed0abe
 - Dropped-item rigid bodies are fully configured off-tree and enter the physics server at their final spawn transform. The settle monitor waits for the first physics frame before reading contact data, preventing stale origin contacts from freezing objects at world origin.
 - The precomputed safe landing point remains the fallback if a body tunnels through or misses the intended surface.
 - CI validation pending; manual gameplay test is still required.
+
+
+## Patch 0.1.1.8 — wall contact, supplied door albedo and dropped-item stability
+
+- Ordinary held items are positioned clearly on the right; the flashlight and beam remain on the left.
+- The real imported prison-door GLB now binds its supplied rusty base-colour JPEG directly, rather than relying solely on the material reference returned by the GLB importer. The model remains the visible door.
+- The permanent centre dot remains on its always-processing top CanvasLayer regardless of aim target.
+- Player wall movement now allows eight slide iterations while retaining the approved 5 mm safe margin. The Stalker no longer pushes the player into wall corners; capture remains distance/attack driven.
+- Dropped-item BoxShape margins are reduced to 5 mm for the thin lockpick/card shapes. The floor watchdog recovers on the first frame a body passes below its known landing surface or leaves room bounds. Settling/recovery freezes first, then clears velocities and sleeps the body.
+- Added regression assertions for the explicit door texture, right-hand anchor, player/Stalker collision exception, crosshair persistence and safe dropped-item settling.
+- GitHub Actions validation pending; no visual playthrough or local Godot launch is claimed.

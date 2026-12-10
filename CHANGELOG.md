@@ -1,3 +1,12 @@
+## 0.1.1.8 — Wall contact, supplied prison-door albedo and item-floor physics
+- Ordinary held items are positioned clearly on the right; the flashlight and beam remain on the left.
+- The real imported prison-door GLB now binds its supplied rusty base-colour JPEG directly, rather than relying solely on the material reference returned by the GLB importer. The model remains the visible door.
+- The permanent centre dot remains on its always-processing top CanvasLayer regardless of aim target.
+- Player wall movement now allows eight slide iterations while retaining the approved 5 mm safe margin. The Stalker no longer pushes the player into wall corners; capture remains distance/attack driven.
+- Dropped-item BoxShape margins are reduced to 5 mm for the thin lockpick/card shapes. The floor watchdog recovers on the first frame a body passes below its known landing surface or leaves room bounds. Settling/recovery freezes first, then clears velocities and sleeps the body.
+- Added regression assertions for the explicit door texture, right-hand anchor, player/Stalker collision exception, crosshair persistence and safe dropped-item settling.
+- GitHub Actions validation pending; no visual playthrough or local Godot launch is claimed.
+
 # CHANGELOG
 
 ## 0.1.1.7 — Rigid-body spawn synchronization

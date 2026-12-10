@@ -48,7 +48,9 @@ func _build_player_body() -> void:
 	# Extra clearance prevents grazing through thin wall seams at oblique angles.
 	# A small margin avoids repeated depenetration while sliding along a wall.
 	safe_margin = 0.005
-	max_slides = 4
+	max_slides = 8
+	floor_snap_length = 0.18
+	floor_max_angle = deg_to_rad(48.0)
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.32
 	capsule.height = 1.85
@@ -70,7 +72,7 @@ func _build_player_body() -> void:
 	held_item_anchor = Node3D.new()
 	held_item_anchor.name = "HeldItemAnchor"
 	# Keep held objects comfortably inside the view and away from the near clip plane.
-	held_item_anchor.position = Vector3(0.36, -0.34, -0.78)
+	held_item_anchor.position = Vector3(0.42, -0.34, -0.78)
 	held_item_anchor.rotation = Vector3(deg_to_rad(-5.0), deg_to_rad(-10.0), deg_to_rad(12.0))
 	held_item_anchor.visible = false
 	camera.add_child(held_item_anchor)

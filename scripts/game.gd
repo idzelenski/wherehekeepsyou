@@ -29,6 +29,7 @@ const MODEL_SINK := "res://assets/models/user_sink.glb"
 const MODEL_CELL_WALL := "res://assets/models/prison_cell_wall.glb"
 const MODEL_STARTER_ROOM_WALLS := "res://assets/imported_models/starter_room_walls/starter_room_walls.glb"
 const MODEL_CELL_DOOR := "res://assets/imported_models/player_prison_door/player_prison_door.glb"
+const MODEL_CELL_DOOR_ALBEDO := "res://assets/imported_models/player_prison_door/player_prison_door_0.jpg"
 const CELL_DOOR_CENTER_X := -1.475964
 const CELL_DOOR_APERTURE_WIDTH := 1.628241
 const STARTER_WALLS_SCALE := Vector3(10.854938, 8.110111, 13.542193)
@@ -818,10 +819,10 @@ func _settle_dropped_item_in_drawer(body: Node3D, storage_zone: Area3D, drawer_p
 		rigid_body.set_meta("drawer_stabilizing", false)
 		return
 	var settled_transform := rigid_body.global_transform
-	rigid_body.linear_velocity = Vector3.ZERO
-	rigid_body.angular_velocity = Vector3.ZERO
 	rigid_body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	rigid_body.freeze = true
+	rigid_body.linear_velocity = Vector3.ZERO
+	rigid_body.angular_velocity = Vector3.ZERO
 	rigid_body.sleeping = true
 	rigid_body.collision_layer = 0
 	rigid_body.collision_mask = 0
@@ -1186,11 +1187,19 @@ func _apply_prison_door_materials(model: Node3D) -> void:
 		for surface_index in range(mesh_instance.mesh.get_surface_count()):
 			var source_material := mesh_instance.get_active_material(surface_index) as BaseMaterial3D
 			var readable_material := StandardMaterial3D.new()
-			if source_material != null:
+			var supplied_rust_albedo := load(MODEL_CELL_DOOR_ALBEDO) as Texture2D
+			# Godot's GLB importer can leave an embedded image detached from an active
+			# material on some render backends. Bind the real supplied base-colour map
+			# explicitly so the prison door can never degrade into a black silhouette.
+			if supplied_rust_albedo != null:
+				readable_material.albedo_texture = supplied_rust_albedo
+			elif source_material != null:
 				readable_material.albedo_texture = source_material.albedo_texture
-				readable_material.albedo_color = Color(1.0, 0.88, 0.74, source_material.albedo_color.a)
-			else:
+			if readable_material.albedo_texture == null:
+				push_error("The supplied prison-door rust albedo could not be loaded: " + MODEL_CELL_DOOR_ALBEDO)
 				readable_material.albedo_color = Color(0.46, 0.26, 0.16)
+			else:
+				readable_material.albedo_color = Color.WHITE
 			readable_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 			readable_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 			readable_material.metallic = 0.0
@@ -1199,8 +1208,9 @@ func _apply_prison_door_materials(model: Node3D) -> void:
 			readable_material.ao_enabled = false
 			readable_material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 			readable_material.emission_enabled = true
-			readable_material.emission = Color(0.13, 0.075, 0.035)
-			readable_material.emission_energy_multiplier = 1.2
+			readable_material.emission_texture = readable_material.albedo_texture
+			readable_material.emission = Color(0.22, 0.14, 0.08)
+			readable_material.emission_energy_multiplier = 0.28
 			mesh_instance.set_surface_override_material(surface_index, readable_material)
 		mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -1460,6 +1470,7 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	body.add_to_group("dropped_item_physics")
 	body.set_meta("dropped_item_title", str(area.get("title")))
 	body.set_meta("drop_target_position", end_position)
+	body.set_meta("drop_safe_position", end_position)
 	body.set_meta("drop_instance_id", body.get_instance_id())
 	body.collision_layer = 1
 	body.collision_mask = 1
@@ -1508,6 +1519,10 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 		_:
 			# Fuse remains a narrow upright cylinder-like object.
 			box.size = Vector3(0.13, 0.29, 0.13)
+	# Small props (especially the 4 cm thick lockpick) tunnel through thin
+	# floor contacts with the default 4 cm BoxShape margin. Keep the actual
+	# collision footprint while reducing the margin to a stable 5 mm.
+	box.margin = 0.005
 	shape.shape = box
 	body.add_child(shape)
 
@@ -1563,7 +1578,10 @@ func _settle_dropped_item_on_ground(body: RigidBody3D, expected_surface_position
 			return
 		if bool(body.get_meta("stored_in_drawer", false)):
 			return
-		if body.global_position.y < expected_surface_position.y - 0.08:
+		if (body.global_position.y < expected_surface_position.y - 0.015
+				or absf(body.global_position.x) > 4.55
+				or absf(body.global_position.z) > 4.05):
+			# Do not let a missed contact become a visible fall through the room.
 			_recover_dropped_item_to_surface(body, expected_surface_position)
 			return
 		if body.get_contact_count() > 0 and body.linear_velocity.length() < 0.075:
@@ -1571,10 +1589,11 @@ func _settle_dropped_item_on_ground(body: RigidBody3D, expected_surface_position
 		else:
 			stable_frames = 0
 		if stable_frames >= 5:
-			body.linear_velocity = Vector3.ZERO
-			body.angular_velocity = Vector3.ZERO
 			body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 			body.freeze = true
+			body.linear_velocity = Vector3.ZERO
+			body.angular_velocity = Vector3.ZERO
+			body.sleeping = true
 			body.set_meta("settled_on_surface", true)
 			return
 		await get_tree().physics_frame
@@ -1594,10 +1613,11 @@ func _recover_dropped_item_to_surface(body: RigidBody3D, expected_surface_positi
 		var half_height := float(body.get_meta("item_half_height", 0.04))
 		resolved_position = _resolve_item_surface_position(body.global_position, half_height * 2.0, true, body.get_rid())
 	body.global_position = resolved_position
-	body.linear_velocity = Vector3.ZERO
-	body.angular_velocity = Vector3.ZERO
 	body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	body.freeze = true
+	body.linear_velocity = Vector3.ZERO
+	body.angular_velocity = Vector3.ZERO
+	body.sleeping = true
 	body.set_meta("settled_on_surface", true)
 
 func _resolve_item_surface_position(requested_position: Vector3, item_height: float, allow_surface_above_request: bool = false, excluded_body_rid: RID = RID()) -> Vector3:

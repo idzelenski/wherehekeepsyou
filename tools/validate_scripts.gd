@@ -324,7 +324,8 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var door_material := door_mesh.get_active_material(0) as StandardMaterial3D
-	if door_material == null or door_material.albedo_texture == null or door_material.albedo_color.r < 0.95 or not door_material.emission_enabled or door_material.metallic > 0.01 or door_material.roughness < 0.90 or door_material.cull_mode != BaseMaterial3D.CULL_DISABLED:
+	var supplied_door_albedo := load("res://assets/imported_models/player_prison_door/player_prison_door_0.jpg") as Texture2D
+	if door_material == null or supplied_door_albedo == null or door_material.albedo_texture != supplied_door_albedo or door_material.albedo_color.r < 0.95 or not door_material.emission_enabled or door_material.metallic > 0.01 or door_material.roughness < 0.90 or door_material.cull_mode != BaseMaterial3D.CULL_DISABLED:
 		push_error("The imported prison door must keep its rust albedo and use readable, non-metallic, double-sided shading.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -717,8 +718,8 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	if live_player.safe_margin > 0.01:
-		push_error("Player wall sliding must use a low CharacterBody3D safe margin to prevent edge jitter.")
+	if live_player.safe_margin > 0.01 or live_player.max_slides < 8 or not live_player.get_collision_exceptions().has(live_stalker):
+		push_error("Player wall sliding must retain a small safe margin, enough slide iterations and no Stalker push-collision.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -1352,7 +1353,7 @@ func _run_scene_collision_tests() -> void:
 	var held_item_anchor := live_player.get("held_item_anchor") as Node3D
 	var held_flashlight_model := live_player.get("flashlight_model") as Node3D
 	var held_flashlight_beam := live_player.get("flashlight") as SpotLight3D
-	if held_item_anchor == null or held_item_anchor.position.x < 0.30 or held_flashlight_model == null or held_flashlight_model.position.x >= 0.0 or held_flashlight_beam == null or held_flashlight_beam.position.x >= 0.0:
+	if held_item_anchor == null or held_item_anchor.position.x < 0.38 or held_flashlight_model == null or held_flashlight_model.position.x >= 0.0 or held_flashlight_beam == null or held_flashlight_beam.position.x >= 0.0:
 		push_error("Ordinary held items must be on the right, with the flashlight alone on the left.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -1472,7 +1473,7 @@ func _run_scene_collision_tests() -> void:
 		if not is_instance_valid(hidden_drop_body) or hidden_drop_body.freeze:
 			break
 		await physics_frame
-	if not is_instance_valid(hidden_drop_body) or not hidden_drop_body.freeze or hidden_drop_body.global_position.y < -0.03:
+	if not is_instance_valid(hidden_drop_body) or not hidden_drop_body.freeze or hidden_drop_body.global_position.y < -0.01 or not bool(hidden_drop_body.get_meta("settled_on_surface", false)):
 		push_error("An item dropped inside the wardrobe fell through its floor or failed to settle.")
 		await _cleanup_collision_test(hidden_drop_body, game_instance)
 		quit(1)
