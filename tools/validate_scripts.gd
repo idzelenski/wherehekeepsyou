@@ -167,7 +167,7 @@ func _run_scene_collision_tests() -> void:
 	await physics_frame
 
 	# Only the prison cell is allowed in this phase.
-	var required_nodes := ["CellFloor", "CellCeiling", "StarterRoomWallsVisual", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletCollisionBody", "SinkCollisionBody", "PrisonWardrobe/WardrobeShellCollision", "PrisonWardrobe/WardrobeSingleDoorPhysics/WardrobeDoorInteraction", "PrisonCellDoor/PrisonDoorInteraction", "CellWallHingeMount1", "CellWallHingeMount2", "CellWallHingeMount3", "SinkInteraction", "ToiletInteraction", "CellNorthWallLeftCollision", "CellNorthWallRightCollision", "CellNorthDoorLintelCollision", "CellSouthWallCollision", "CellWestWallCollision", "CellEastWallCollision"]
+	var required_nodes := ["CellFloor", "CellCeiling", "StarterRoomWallsVisual", "PrisonCellDoor", "PrisonWardrobe", "FourRandomizedDrawers", "BedCollision", "ToiletCollisionBody", "SinkCollisionBody", "PrisonWardrobe/WardrobeShellCollision", "PrisonWardrobe/WardrobeSingleDoorPhysics/WardrobeDoorInteraction", "PrisonCellDoor/PrisonDoorInteraction", "SinkInteraction", "ToiletInteraction", "CellNorthWallLeftCollision", "CellNorthWallRightCollision", "CellNorthDoorLintelCollision", "CellSouthWallCollision", "CellWestWallCollision", "CellEastWallCollision"]
 	for required_node in required_nodes:
 		if game_instance.get_node_or_null(required_node) == null:
 			push_error("Prison room is missing required object: " + required_node)
@@ -327,8 +327,8 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 
-	# The left wall ends at the physical jamb. The opening is not narrowed; the
-	# three independent wall-side hinge plates meet both the jamb and the leaf.
+	# The left wall ends at the physical jamb. The widened opening and 6 mm leaf
+	# clearance are handled by the box wall colliders; no square hinge plates protrude.
 	var door_leaf := game_instance.get_node("PrisonCellDoor/UserPrisonDoorLeaf") as Node3D
 	if door_leaf == null or door_leaf.scale.x <= 0.0 or absf(door_leaf.rotation.y) > 0.005 or game_instance.get_node_or_null("PrisonCellDoor/PrisonDoorVisibleBacking") != null:
 		push_error("The original imported prison-door orientation/materials were not restored.")
@@ -381,8 +381,8 @@ func _run_scene_collision_tests() -> void:
 	var actual_right_clearance := aperture_right - actual_panel_right
 	var mesh_left_clearance := door_bounds.position.x - aperture_left
 	var mesh_right_clearance := aperture_right - door_bounds.end.x
-	if aperture_width < 1.60 or absf(door_center_x - aperture_center_x) > 0.01 or absf(door_bounds.size.x - leaf_width) > 0.015 or absf(mesh_left_clearance - expected_side_clearance) > 0.005 or absf(mesh_right_clearance - expected_side_clearance) > 0.005 or absf(actual_left_clearance - expected_side_clearance) > 0.005 or absf(actual_right_clearance - expected_side_clearance) > 0.005 or expected_side_clearance < 0.005 or expected_side_clearance > 0.02 or wall_meshes.is_empty():
-		push_error("The visible door leaf and its pivot must fit the measured opening with matching 10 mm side clearances.")
+	if aperture_width < 1.73 or absf(door_center_x - aperture_center_x) > 0.01 or absf(door_bounds.size.x - leaf_width) > 0.015 or absf(mesh_left_clearance - expected_side_clearance) > 0.005 or absf(mesh_right_clearance - expected_side_clearance) > 0.005 or absf(actual_left_clearance - expected_side_clearance) > 0.005 or absf(actual_right_clearance - expected_side_clearance) > 0.005 or expected_side_clearance < 0.005 or expected_side_clearance > 0.02 or wall_meshes.is_empty():
+		push_error("The visible door leaf and its pivot must fit the measured opening with matching 6 mm side clearances.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -431,17 +431,9 @@ func _run_scene_collision_tests() -> void:
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
 			return
-	for hinge_index in range(3):
-		var hinge_mount := game_instance.get_node("CellWallHingeMount%d" % (hinge_index + 1)) as MeshInstance3D
-		if hinge_mount == null:
-			push_error("A wall-side hinge mounting plate is missing.")
-			await _cleanup_collision_test(null, game_instance)
-			quit(1)
-			return
-		var mount_bounds: AABB = hinge_mount.global_transform * hinge_mount.get_aabb()
-		var expected_hinge_x := aperture_left + expected_side_clearance + 0.008
-		if absf(hinge_mount.position.x - expected_hinge_x) > 0.005 or not mount_bounds.intersects(door_bounds) or absf(mount_bounds.end.z + 4.485) > 0.004:
-			push_error("A wall-side hinge plate is not attached to the outside wall face and door-side hinge leaf.")
+	for removed_hinge_name in ["CellWallHingeMount1", "CellWallHingeMount2", "CellWallHingeMount3"]:
+		if game_instance.get_node_or_null(removed_hinge_name) != null:
+			push_error("The three protruding square hinge plates must not be present beside the prison door.")
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
 			return
@@ -651,9 +643,9 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	print("VALIDATOR_FLASHLIGHT_SETTINGS energy=", restored_flashlight.light_energy, " range=", restored_flashlight.spot_range, " angle=", restored_flashlight.spot_angle, " shadows=", restored_flashlight.shadow_enabled)
-	if absf(restored_flashlight.light_energy - 4.2) > 0.01 or absf(restored_flashlight.spot_range - 20.0) > 0.01 or absf(restored_flashlight.spot_angle - 65.0) > 0.01 or absf(restored_flashlight.spot_attenuation - 0.55) > 0.01 or restored_flashlight.distance_fade_enabled or restored_flashlight.shadow_enabled:
+	if absf(restored_flashlight.light_energy - 3.2) > 0.01 or absf(restored_flashlight.spot_range - 9.0) > 0.01 or absf(restored_flashlight.spot_angle - 40.0) > 0.01 or absf(restored_flashlight.spot_attenuation - 0.85) > 0.01 or restored_flashlight.distance_fade_enabled or restored_flashlight.shadow_enabled:
 		print("VALIDATOR_FAIL flashlight-settings")
-		push_error("The flashlight must keep its 3D beam settings with the real-time shadow map disabled to prevent wall shimmer.")
+		push_error("The flashlight must use its narrower 9 m beam, reduced cone and no real-time shadow map.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -828,8 +820,8 @@ func _run_scene_collision_tests() -> void:
 	var stalker_collision := stalker_collision_nodes[0] as CollisionShape3D if not stalker_collision_nodes.is_empty() else null
 	var stalker_capsule := stalker_collision.shape as CapsuleShape3D if stalker_collision != null else null
 	print("STALKER_CAPSULE_DIAGNOSTIC layer=", live_stalker.collision_layer, " mask=", live_stalker.collision_mask, " safe_margin=", live_stalker.safe_margin, " max_slides=", live_stalker.max_slides, " shape=", stalker_collision.shape.get_class() if stalker_collision != null and stalker_collision.shape != null else "missing", " radius=", stalker_capsule.radius if stalker_capsule != null else -1.0, " height=", stalker_capsule.height if stalker_capsule != null else -1.0)
-	if live_stalker.collision_layer != 1 or live_stalker.collision_mask != 1 or absf(live_stalker.safe_margin - 0.025) > 0.001 or live_stalker.max_slides < 8 or stalker_capsule == null or stalker_capsule.radius < 0.369 or stalker_capsule.height < 2.099:
-		push_error("Stalker must use a full-width 37 cm world-collision capsule, 25 mm safe margin and robust wall sliding.")
+	if live_stalker.collision_layer != 1 or live_stalker.collision_mask != 1 or absf(live_stalker.safe_margin - 0.025) > 0.001 or live_stalker.max_slides < 8 or stalker_capsule == null or stalker_capsule.radius < 0.419 or stalker_capsule.height < 2.099:
+		push_error("Stalker must use a full-width 42 cm world-collision capsule, 25 mm safe margin and robust wall sliding.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -869,7 +861,7 @@ func _run_scene_collision_tests() -> void:
 	live_player.set("is_hidden", saved_player_hidden)
 	live_player.set("hidden_from", saved_player_hidden_from)
 	live_stalker.set_physics_process(stalker_was_processing)
-	if stalker_wall_end_z < -4.08 or stalker_wall_end_z > -3.80:
+	if stalker_wall_end_z < -4.08 or stalker_wall_end_z > -3.72:
 		push_error("The Stalker crossed the solid north wall instead of stopping at its collision plane.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -1602,8 +1594,8 @@ func _run_scene_collision_tests() -> void:
 	var camera_for_flashlight := live_player.get("camera") as Camera3D
 	var beam_forward := -held_flashlight_beam.global_basis.z.normalized() if held_flashlight_beam != null else Vector3.ZERO
 	var camera_forward := -camera_for_flashlight.global_basis.z.normalized() if camera_for_flashlight != null else Vector3.ZERO
-	if held_item_anchor == null or held_item_anchor.position.x < 0.55 or held_flashlight_model == null or held_flashlight_model.position.x > -0.35 or held_flashlight_beam == null or held_flashlight_beam.position.x > -0.35 or absf(held_flashlight_beam.spot_range - 20.0) > 0.01 or absf(held_flashlight_beam.spot_angle - 65.0) > 0.01 or absf(held_flashlight_beam.light_energy - 4.2) > 0.01 or absf(held_flashlight_beam.spot_attenuation - 0.55) > 0.01 or beam_forward.dot(camera_forward) < 0.98 or flashlight_fill == null or absf(flashlight_fill.omni_range - 2.8) > 0.01:
-		push_error("The flashlight must point straight ahead, keep its wider reach and provide soft close-range fill.")
+	if held_item_anchor == null or held_item_anchor.position.x < 0.60 or held_item_anchor.position.y > -0.34 or held_item_anchor.position.z > -0.75 or held_item_anchor.rotation.z > deg_to_rad(-20.0) or held_flashlight_model == null or held_flashlight_model.position.x > -0.47 or held_flashlight_model.position.y > -0.35 or absf(held_flashlight_model.scale.x - 0.17) > 0.005 or held_flashlight_beam == null or held_flashlight_beam.position.x > -0.47 or absf(held_flashlight_beam.spot_range - 9.0) > 0.01 or absf(held_flashlight_beam.spot_angle - 40.0) > 0.01 or absf(held_flashlight_beam.light_energy - 3.2) > 0.01 or absf(held_flashlight_beam.spot_attenuation - 0.85) > 0.01 or beam_forward.dot(camera_forward) < 0.97 or flashlight_fill == null or absf(flashlight_fill.omni_range - 1.35) > 0.01 or absf(flashlight_fill.light_energy - 0.32) > 0.01:
+		push_error("The flashlight must be smaller and partly cropped at lower-left, its beam narrow, and held items angled in the lower-right.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -1881,8 +1873,19 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 
+	var reticle_layer := game_instance.get("crosshair_canvas_layer") as CanvasLayer
+	var reticle_dot := reticle_layer.get_node_or_null("CrosshairRoot/CrosshairDot") as Control if reticle_layer != null else null
+	var reticle_outline := reticle_layer.get_node_or_null("CrosshairRoot/CrosshairDotOutline") as Control if reticle_layer != null else null
+	game_instance.call("_show_pause")
+	var reticle_hidden_during_pause := reticle_layer != null and not reticle_layer.visible and reticle_dot != null and reticle_outline != null and not reticle_dot.is_visible_in_tree() and not reticle_outline.is_visible_in_tree()
+	game_instance.call("_resume_game")
+	if not reticle_hidden_during_pause or reticle_layer == null or not reticle_layer.visible or reticle_dot == null or not reticle_dot.is_visible_in_tree():
+		push_error("The crosshair dot and dark outline must disappear in pause and return after resume.")
+		await _cleanup_collision_test(hidden_drop_body, game_instance)
+		quit(1)
+		return
 	await _cleanup_collision_test(hidden_drop_body, game_instance)
-	print("Prison-cell validation passed: one cell, four independent drawers, exact interactions, water/audio, dark flashlight lighting, machete capture, user door and fitted collisions.")
+	print("Prison-cell validation passed: wall recovery, 42 cm Stalker collision, widened flat door without square plates, narrow cropped flashlight, diagonal held items, pause reticle, four drawers and interactions.")
 	quit(0)
 
 func _find_door_area(door_title: String) -> Area3D:

@@ -25,6 +25,8 @@ const NAV_CELLS_Z: int = 16
 const NAV_CELL_SIZE: float = 0.62
 const NAV_OFFSET_X: float = -5.6
 const NAV_OFFSET_Z: float = -4.8
+const STALKER_COLLISION_RADIUS: float = 0.42
+const STALKER_COLLISION_HEIGHT: float = 2.1
 var door_pause_timer: float = 0.0
 var capture_in_progress: bool = false
 var stationary_elapsed: float = 0.0
@@ -218,8 +220,8 @@ func _build_navigation_grid() -> void:
 	navigation_grid.update()
 
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.37
-	capsule.height = 2.1
+	capsule.radius = STALKER_COLLISION_RADIUS
+	capsule.height = STALKER_COLLISION_HEIGHT
 
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = capsule
@@ -304,8 +306,8 @@ func _navigation_destination(goal: Vector3) -> Vector3:
 
 func _find_chase_detour(goal: Vector3) -> Vector3:
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.37
-	capsule.height = 2.1
+	capsule.radius = STALKER_COLLISION_RADIUS
+	capsule.height = STALKER_COLLISION_HEIGHT
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = capsule
 	query.collision_mask = 1
@@ -397,10 +399,48 @@ func _try_open_nearby_door() -> bool:
 			return true
 	return false
 
+func _recover_from_wall_stuck() -> bool:
+	if not is_inside_tree() or get_slide_collision_count() == 0:
+		return false
+	var push_direction := Vector3.ZERO
+	for collision_index in range(get_slide_collision_count()):
+		var collision := get_slide_collision(collision_index)
+		var normal := collision.get_normal()
+		if absf(normal.y) < 0.55:
+			push_direction += normal
+	if push_direction.length_squared() < 0.01:
+		push_direction = Vector3(-velocity.x, 0.0, -velocity.z)
+	if push_direction.length_squared() < 0.01:
+		return false
+	push_direction = push_direction.normalized()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = STALKER_COLLISION_RADIUS
+	capsule.height = STALKER_COLLISION_HEIGHT
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = capsule
+	query.collision_mask = 1
+	query.exclude = [get_rid()]
+	if is_instance_valid(target):
+		query.exclude.append(target.get_rid())
+	var space_state := get_world_3d().direct_space_state
+	for push_distance in [0.08, 0.14, 0.20]:
+		var candidate := global_position + push_direction * float(push_distance)
+		query.transform = Transform3D(Basis.IDENTITY, candidate + Vector3.UP * (STALKER_COLLISION_HEIGHT * 0.5))
+		if space_state.intersect_shape(query, 1).is_empty():
+			global_position = candidate
+			velocity.x = 0.0
+			velocity.z = 0.0
+			stationary_elapsed = 0.0
+			stationary_check_position = global_position
+			temporary_patrol_active = false
+			navigation_refresh_timer = 0.0
+			return true
+	return false
+
 func _find_temporary_patrol_destination() -> bool:
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.37
-	capsule.height = 2.1
+	capsule.radius = STALKER_COLLISION_RADIUS
+	capsule.height = STALKER_COLLISION_HEIGHT
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = capsule
 	query.collision_mask = 1
@@ -562,7 +602,8 @@ func _physics_process(delta: float) -> void:
 		stationary_elapsed = 0.0
 		stationary_check_position = global_position
 	elif stationary_elapsed >= 1.15 and (state == "chase" or state == "search"):
-		# Recover from furniture corners during both direct pursuit and investigation.
+		# Separate from the actual wall contact, then commit to a clear side-step around it.
+		var recovered_from_wall := _recover_from_wall_stuck()
 		stationary_elapsed = 0.0
 		stationary_check_position = global_position
 		navigation_refresh_timer = 0.0
@@ -570,8 +611,11 @@ func _physics_process(delta: float) -> void:
 		if chase_detour.distance_to(global_position) > 0.30:
 			temporary_patrol_destination = chase_detour
 			temporary_patrol_active = true
-	elif stationary_elapsed >= 4.7 and state == "patrol":
-		# Never idle at one point for five seconds: search for a clear local route around props/walls.
+		elif recovered_from_wall:
+			_find_temporary_patrol_destination()
+	elif stationary_elapsed >= 1.8 and state == "patrol":
+		# A short watchdog prevents a patrol route from pinning the model inside a wall seam.
+		_recover_from_wall_stuck()
 		patrol_index = (patrol_index + 1) % patrol_points.size()
 		state = "patrol"
 		search_time = 0.0

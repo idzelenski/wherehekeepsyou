@@ -30,8 +30,8 @@ const MODEL_CELL_WALL := "res://assets/models/prison_cell_wall.glb"
 const MODEL_STARTER_ROOM_WALLS := "res://assets/imported_models/starter_room_walls/starter_room_walls.glb"
 const MODEL_CELL_DOOR := "res://assets/imported_models/first_room_door/first_room_door.glb"
 const CELL_DOOR_CENTER_X := -1.475964
-const CELL_DOOR_APERTURE_WIDTH := 1.628241
-const CELL_DOOR_LEAF_WIDTH := 1.608241 # 10 mm clearance on each side.
+const CELL_DOOR_APERTURE_WIDTH := 1.74
+const CELL_DOOR_LEAF_WIDTH := 1.728 # 6 mm clearance on each side.
 const CELL_DOOR_HEIGHT := 2.58 # 20 mm clearance inside the 2.60 m visual opening.
 const CELL_DOOR_THICKNESS := 0.22
 const CELL_WALL_COLLISION_THICKNESS := 0.40
@@ -332,7 +332,7 @@ func _build_prison_cell() -> void:
 
 func _create_imported_cell_walls() -> void:
 	# The supplied wall set is the visual source of truth. The door opening is measured
-	# separately from the actual door leaf: 10 mm clearance remains on each side.
+	# separately from the actual door leaf: 6 mm clearance remains on each side.
 	var packed_walls := load(MODEL_STARTER_ROOM_WALLS) as PackedScene
 	if packed_walls == null:
 		push_error("The supplied starter-room walls model could not be loaded: " + MODEL_STARTER_ROOM_WALLS)
@@ -368,40 +368,7 @@ func _create_imported_cell_walls() -> void:
 	_add_collision_only("CellSouthWallCollision", Vector3(0.0, wall_y, wall_z), Vector3(10.10, wall_height, wall_thickness))
 	_add_collision_only("CellWestWallCollision", Vector3(-5.0, wall_y, 0.0), Vector3(wall_thickness, wall_height, 9.10))
 	_add_collision_only("CellEastWallCollision", Vector3(5.0, wall_y, 0.0), Vector3(wall_thickness, wall_height, 9.10))
-	_create_cell_hinge_wall_mounts()
 
-func _create_cell_hinge_wall_mounts() -> void:
-	var plate_material := StandardMaterial3D.new()
-	plate_material.albedo_color = Color("#51483d")
-	plate_material.metallic = 0.58
-	plate_material.roughness = 0.78
-	var screw_material := StandardMaterial3D.new()
-	screw_material.albedo_color = Color("#292823")
-	screw_material.metallic = 0.72
-	screw_material.roughness = 0.64
-	var hinge_heights: Array[float] = [0.38, 1.27, 2.16]
-	var hinge_x := CELL_DOOR_CENTER_X - CELL_DOOR_LEAF_WIDTH * 0.5 + 0.008
-	for index in range(hinge_heights.size()):
-		var plate := MeshInstance3D.new()
-		plate.name = "CellWallHingeMount%d" % (index + 1)
-		var plate_mesh := BoxMesh.new()
-		plate_mesh.size = Vector3(0.24, 0.245, 0.02)
-		plate.mesh = plate_mesh
-		plate.position = Vector3(hinge_x, hinge_heights[index], -4.495)
-		plate.material_override = plate_material
-		add_child(plate)
-		for screw_y_offset in [-0.078, 0.078]:
-			var screw := MeshInstance3D.new()
-			screw.name = "CellWallHingeMountScrew%d_%s" % [index + 1, "Upper" if screw_y_offset > 0.0 else "Lower"]
-			var screw_mesh := CylinderMesh.new()
-			screw_mesh.top_radius = 0.010
-			screw_mesh.bottom_radius = 0.010
-			screw_mesh.height = 0.008
-			screw.mesh = screw_mesh
-			screw.rotation.x = PI * 0.5
-			screw.position = Vector3(hinge_x, hinge_heights[index] + screw_y_offset, -4.51)
-			screw.material_override = screw_material
-			add_child(screw)
 func _make_plaster_material(texture_name: String) -> StandardMaterial3D:
 	var wall_material := StandardMaterial3D.new()
 	# Restore visible plaster colour detail, but keep the normal map disabled and
@@ -431,7 +398,7 @@ func _add_textured_wall_panel(panel_name: String, panel_position: Vector3, panel
 
 func _create_cell_lockpick_door() -> void:
 	# The replacement is a flat steel panel with localized lock hardware on the right.
-	# Keep the pivot aligned with the separate wall-mounted hinges on the left.
+	# Keep the pivot aligned with the left edge of the flat leaf; no wall-side hinge blocks.
 	var door_width := CELL_DOOR_LEAF_WIDTH
 	var door_height := CELL_DOOR_HEIGHT
 	var aperture_left := CELL_DOOR_CENTER_X - CELL_DOOR_APERTURE_WIDTH * 0.5
@@ -452,7 +419,7 @@ func _create_cell_lockpick_door() -> void:
 		imported_door.name = "UserPrisonDoorLeaf"
 		body.add_child(imported_door)
 		# Use the full GLB bounds, including the hinge and handle geometry, so the
-		# complete supplied leaf fits the physical doorway with a 10 mm side gap.
+		# complete supplied leaf fits the slightly widened doorway with a 6 mm side gap.
 		var door_bounds := _combined_mesh_bounds(imported_door, imported_door)
 		if door_bounds.size.x <= 0.001 or door_bounds.size.y <= 0.001 or door_bounds.size.z <= 0.001:
 			push_error("The supplied prison door model has invalid mesh bounds; adding a visible safety leaf.")
@@ -1804,7 +1771,7 @@ func _spawn_stalker() -> void:
 
 	var capsule := CapsuleShape3D.new()
 	# Match the navigation capsule and keep the whole visible Stalker outside wall planes.
-	capsule.radius = 0.37
+	capsule.radius = 0.42
 	capsule.height = 2.1
 	var collision := CollisionShape3D.new()
 	collision.shape = capsule
@@ -2213,6 +2180,10 @@ func on_player_caught() -> void:
 	_show_end_screen(false)
 
 func _show_pause() -> void:
+	if is_instance_valid(crosshair_canvas_layer):
+		crosshair_canvas_layer.visible = false
+	if is_instance_valid(lockpick_ring):
+		lockpick_ring.visible = false
 	overlay.visible = true
 	overlay_title.text = "ПАУЗА"
 	overlay_message.text = "Слушай внимательно. Смотритель всё ещё где-то рядом."
@@ -2222,6 +2193,10 @@ func _show_pause() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _show_end_screen(won: bool) -> void:
+	if is_instance_valid(crosshair_canvas_layer):
+		crosshair_canvas_layer.visible = false
+	if is_instance_valid(lockpick_ring):
+		lockpick_ring.visible = false
 	if is_instance_valid(jumpscare_rect):
 		jumpscare_rect.color = Color(0.0, 0.0, 0.0, 0.0)
 	overlay.visible = true
@@ -2234,6 +2209,8 @@ func _show_end_screen(won: bool) -> void:
 
 func _resume_game() -> void:
 	get_tree().paused = false
+	if is_instance_valid(crosshair_canvas_layer):
+		crosshair_canvas_layer.visible = true
 	overlay.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 

@@ -1,6 +1,6 @@
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
 Latest verified legacy build: 0.1.47
-Current development version: 0.1.1.12 (Godot 4.7.2 CI run #48605610613 passed; manual visual testing pending)
+Current development version: 0.1.1.13 (Godot 4.7.2 CI validation pending; manual visual testing pending)
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
@@ -372,9 +372,18 @@ PATCH 0.1.1.8 — WALL CONTACT, DOOR ALBEDO AND ITEM PHYSICS
 - CI follow-up: the imported flashlight model's lens faces local +Z, so after the 180-degree yaw its world +Z axis is the forward lens direction. Corrected the flashlight/model alignment assertion to compare that axis with the SpotLight3D forward vector and added a numeric direction diagnostic.
 
 
-## Current development — 0.1.1.12
+## Completed patch — 0.1.1.12
 - Replaced the first-room prison door asset reference with `assets/imported_models/first_room_door/first_room_door.glb`, sourced from Dropbox `first_room_door.zip`.
 - Inspected the model geometry before integration: the metal leaf is flat and has no folded side lips; the only larger thickness is a localized lock/handle projection on the right. Source GLB: 2,000,000 triangles and three embedded 4096×4096 texture maps (base colour, normal, metallic-roughness).
 - The door continues to use the existing 1.608241 m leaf width, 2.58 m leaf height, left-side pivot, 10 mm side clearances, E/lockpick interactions and matching box collision. The game-side material override now reads embedded maps from the GLB rather than referring to the previous model's external JPEG.
 - Godot 4.7.2 GitHub Actions run #48605610613 PASSED on commit 4f45b001de8e4fe0d1dce65e1c79a3621a7a6a6f: resource import (including the new 2M-triangle door), GDScript and full regression validation, main-menu startup, gameplay-scene startup, complete project packaging and artifact upload. The Stalker capsule diagnostic measured radius 0.3700000 m, height 2.0999999 m, safe margin 0.025 m and eight slides; the test now allows normal float32 rounding. Artifact #16433887608, 278,094,490 bytes, SHA-256 08ec9d6d9c6572a49d835ce51cc10fb9e7a1b39b65139bd4129bb09c4f07d1ac; ZIP integrity and the single project-root folder were verified. No manual visual playthrough or target-device performance test is claimed.
 - Version 0.1.1.12 = development / chapter 1 / room 1 / patch 12.
+
+
+## Current development — 0.1.1.13
+- Corrected the Stalker's repeated wall snag: increased its world/navigation collision capsule radius from 37 cm to 42 cm, added safe slide-normal depenetration after 1.15 seconds without progress during chase/search, and shortened the patrol stuck watchdog to 1.8 seconds. The recovery tests candidate offsets with the same full capsule and will not move through a blocking surface.
+- Widened the first-room doorway aperture to 1.74 m and the flat imported door leaf to 1.728 m, retaining 6 mm side clearances and updating the matching wall collision. Removed the three protruding square hinge plates and their screws; the left-side door pivot and lock interaction remain.
+- Reduced the left-hand flashlight from 20 m / 65 degrees to 9 m / 40 degrees, lowered its energy and close-range fill, moved the visual model farther down-left, reduced its scale to 0.17 and matched its inward aim to the beam. The flashlight remains the only left-hand item.
+- Moved ordinary held items to the lower-right and rotated the viewmodel anchor 25 degrees diagonally; adjusted the lockpick's local angle to retain a clear readable silhouette.
+- Hides the crosshair dot, black outline and target ring while the pause/end overlay is shown; the reticle is restored on resume. Added corresponding runtime regressions for door plates, widened aperture, flashlight settings/model size, held-item diagonal, pause reticle and Stalker wall collision.
+- Version 0.1.1.13 = development / chapter 1 / room 1 / patch 13. CI status and artifact hash will be recorded after the GitHub Actions run. Manual playthrough and target-device visual/performance tests remain pending.
