@@ -1,0 +1,39 @@
+name: Temporary first-room-door transfer
+
+on:
+  push:
+    branches:
+      - assistant/import-first-room-door-20261210
+    paths:
+      - .github/workflows/door-asset-transfer-temp.yml
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download shared Dropbox folder
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --location --fail --retry 3 --silent --show-error \
+            'https://www.dropbox.com/scl/fo/9bv5b4rbqrr92mzs98mwv/AHga4OwI_jxK1dh2zYpSFiA?rlkey=kred4v95dynfrokz4fsgx8ogu&dl=1' \
+            --output /tmp/dropbox_models.zip
+          unzip -tq /tmp/dropbox_models.zip
+          door_path="$(unzip -Z1 /tmp/dropbox_models.zip | grep -E -m1 '(^|/)first_room_door\.zip$')"
+          test -n "$door_path"
+          unzip -p /tmp/dropbox_models.zip "$door_path" > /tmp/first_room_door.zip
+          test -s /tmp/first_room_door.zip
+          unzip -tq /tmp/first_room_door.zip
+
+      - name: Upload door source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: first-room-door-source
+          path: /tmp/first_room_door.zip
+          if-no-files-found: error
+          retention-days: 1
