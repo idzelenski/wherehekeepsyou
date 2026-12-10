@@ -153,7 +153,15 @@ func _run_scene_collision_tests() -> void:
 		return
 	var game_instance := game_scene.instantiate()
 	root.add_child(game_instance)
-	await process_frame
+	var load_wait_frames := 0
+	while not bool(game_instance.get("loading_finished")) and load_wait_frames < 3600:
+		await process_frame
+		load_wait_frames += 1
+	if not bool(game_instance.get("loading_finished")):
+		push_error("Gameplay loading did not finish within 3600 rendered frames.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 	await physics_frame
 	await physics_frame
 	await physics_frame
