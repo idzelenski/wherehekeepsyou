@@ -446,7 +446,7 @@
 - Rebuilt the main menu with procedural 3D cell visuals, flickering light, subtle camera motion, rare ambient events, generated drone audio, lightweight film post-processing and slow fade transition.
 - No antagonist image, silhouette, name, external sound or plugin is used in the menu.
 ### Validation
-- Updated CI regression checks; results pending.
+- GitHub Actions run #391 (`48475913867`) passed import, validation, main-menu startup, game-scene startup, packaging and artifact upload. Manual visual testing remains pending.
 
 ### Validation follow-up
 - Fixed door-bound calculation ordering and updated collision regression checks for the new single-shell architecture.

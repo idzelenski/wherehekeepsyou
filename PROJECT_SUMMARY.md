@@ -252,7 +252,7 @@ Earlier workflow statuses in this document are historical; this section is the c
 - Предметы после броска получают меньший импульс; шкафной бросок направлен вниз; добавлен surface-recovery fallback после ожидания контакта.
 - Спектатор использует общий обработчик E и получает обычные действия взаимодействия, включая открытие интерактивных объектов.
 - Главное меню: процедурная 3D-камера, мерцающая лампа, лёгкое движение камеры, редкие события без скримеров, сгенерированный звуковой дрон, canvas shader, hover-реакция и плавный переход в игру.
-- Сложности, модификаторы, настройки графики и `user://where_he_keeps_you.cfg` оставлены через существующий GameState API. Новые внешние ресурсы не требуются.
+- Сложности, модификаторы, настройки графики и `user://where_he_keeps_you.cfg` оставлены через существующий GameState API. Внешние 3D/звуковые ресурсы не добавлялись; единственный внешний ресурс — Special Elite TTF с Apache 2.0 и вложенной лицензией.
 
 - Follow-up after CI: add the supplied door to the scene before measuring its AABB; update regression tests to require one concave collision on the imported wall shell and forbid the obsolete box-wall layer.
 
@@ -262,4 +262,4 @@ Earlier workflow statuses in this document are historical; this section is the c
 
 - The `fast_stalker` modifier is displayed as neutral «Ускоренное преследование» so the menu does not name the antagonist; the GameState key is unchanged.
 
-- Fixed menu font-license regression check to use `FileAccess.file_exists()` for the plain-text Apache license file; added individual diagnostic values to the menu validation output.
+- Final GitHub Actions run #391 (`48475913867`) passed: import, script/layout/collision validation, main menu startup, game scene startup, packaging and artifact upload. Manual visual gameplay testing was not performed.
