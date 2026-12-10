@@ -100,15 +100,19 @@ func _build_player_body() -> void:
 			flashlight_model.name = "FlashlightVisual"
 			flashlight_model.scale = Vector3.ONE * 0.28
 			flashlight_model.position = Vector3(-0.38, -0.25, -0.50)
-			# The imported lens faces +Z; rotate the model so it points forward (-Z).
-			flashlight_model.rotation.y = PI
+			# The imported lens faces +Z. Aim both the physical model and the real beam
+			# slightly inward so the left-hand flashlight reaches the visible right hand.
 			camera.add_child(flashlight_model)
 			for mesh_node in flashlight_model.find_children("*", "MeshInstance3D", true, false):
 				(mesh_node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			# Put the beam origin at the forward tip of the visible flashlight model.
+			# Put the beam origin near the visible flashlight lens.
 			flashlight.position = Vector3(-0.22, -0.205, -0.70)
-			# Aim slightly inward so the beam also reaches the visible right-hand item.
-			flashlight.look_at(camera.to_global(Vector3(0.42, -0.22, -1.80)), Vector3.UP)
+			var flashlight_aim_target := Vector3(0.42, -0.22, -1.80)
+			flashlight.look_at(camera.to_global(flashlight_aim_target), Vector3.UP)
+			# look_at points the model's -Z axis toward its target; this GLB's lens
+			# faces +Z, so point its back toward the opposite side of the beam axis.
+			var model_back_target := flashlight_model.position - (flashlight_aim_target - flashlight.position).normalized()
+			flashlight_model.look_at(camera.to_global(model_back_target), Vector3.UP)
 
 	interaction_ray = RayCast3D.new()
 	interaction_ray.target_position = Vector3(0, 0, -2.2)
