@@ -330,4 +330,4 @@ PATCH 0.1.1.8 — WALL CONTACT, DOOR ALBEDO AND ITEM PHYSICS
 - Added a headless regression that drops a lockpick onto a temporary solid platform and verifies its actual landing position.
 - Automated Godot 4.7.2 validation and the complete project artifact are pending. Manual visual playthrough and target-device performance testing are not claimed.
 - Version 0.1.1.9 = development / chapter 1 / room 1 / patch 9.
-- Source updated on GitHub main in one commit; GitHub Actions validation and packaged ZIP still pending at the time of this note.
+- Source commit: `937d6db`; follow-up test corrections: `216feb4`, `50d99c8`; verified source HEAD at `50d99c8`. Latest GitHub Actions run #419 is still validating; packaged ZIP is pending. No manual visual playthrough or device-specific performance test is claimed.
