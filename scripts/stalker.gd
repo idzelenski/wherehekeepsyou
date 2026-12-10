@@ -10,8 +10,8 @@ var search_time := 0.0
 var gravity := 9.8
 var base_speed := 2.6
 var vision_distance := 12.0
-var acceleration := 5.5
-var turn_rate := 5.0
+var acceleration := 3.0
+var turn_rate := 3.0
 var chase_lost_sight_time := 0.0
 const CHASE_MEMORY_SECONDS := 4.5
 var visual_model: Node3D
@@ -20,11 +20,11 @@ var current_visual_animation := ""
 var navigation_grid: AStarGrid2D = AStarGrid2D.new()
 var navigation_ready: bool = false
 var navigation_refresh_timer: float = 0.0
-const NAV_CELLS_X: int = 80
-const NAV_CELLS_Z: int = 65
-const NAV_CELL_SIZE: float = 0.625
-const NAV_OFFSET_X: float = -27.5
-const NAV_OFFSET_Z: float = -10.0
+const NAV_CELLS_X: int = 28
+const NAV_CELLS_Z: int = 24
+const NAV_CELL_SIZE: float = 0.40
+const NAV_OFFSET_X: float = -5.6
+const NAV_OFFSET_Z: float = -4.8
 var door_pause_timer: float = 0.0
 var capture_in_progress: bool = false
 var stationary_elapsed: float = 0.0
@@ -182,7 +182,7 @@ func _ready() -> void:
 	floor_snap_length = 0.20
 	floor_max_angle = deg_to_rad(48.0)
 	floor_constant_speed = false
-	max_slides = 8
+	max_slides = 4
 	stationary_check_position = global_position
 	call_deferred("_build_navigation_grid")
 
@@ -510,7 +510,7 @@ func _physics_process(delta: float) -> void:
 		navigation_refresh_timer -= delta
 		if navigation_refresh_timer <= 0.0:
 			destination = _navigation_destination(destination)
-			navigation_refresh_timer = 0.22
+			navigation_refresh_timer = 0.55
 
 	var flat_direction := destination - global_position
 	flat_direction.y = 0.0
