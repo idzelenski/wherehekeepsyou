@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 0.1.1.3 — Flashlight, supplied prison door, performance
+- Moved flashlight model to the left hand and rotated the visual to face forward; kept spotlight aligned with the view.
+- Switched prison door to the existing imported `player_prison_door.glb` asset.
+- Added plaster texture to the ceiling.
+- Reduced Stalker navigation grid to 672 samples, lowered route refresh frequency and softened collision movement to reduce CPU spikes and wall jitter.
+- Persistent local resource/save caching is planned, not implemented in this patch.
+
+# CHANGELOG
+
 ## 0.1.1.2 — Async loading validation fix
 - Added an explicit loading-complete state and made the gameplay regression test wait for the asynchronous scene build before checking the prison room.
 - Increased the headless game-scene smoke-test frame budget so it does not exit during the loading phase.
