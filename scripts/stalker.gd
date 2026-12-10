@@ -20,9 +20,9 @@ var current_visual_animation := ""
 var navigation_grid: AStarGrid2D = AStarGrid2D.new()
 var navigation_ready: bool = false
 var navigation_refresh_timer: float = 0.0
-const NAV_CELLS_X: int = 28
-const NAV_CELLS_Z: int = 24
-const NAV_CELL_SIZE: float = 0.40
+const NAV_CELLS_X: int = 18
+const NAV_CELLS_Z: int = 16
+const NAV_CELL_SIZE: float = 0.62
 const NAV_OFFSET_X: float = -5.6
 const NAV_OFFSET_Z: float = -4.8
 var door_pause_timer: float = 0.0
@@ -244,6 +244,8 @@ func _build_navigation_grid() -> void:
 			query.transform = Transform3D(Basis(), Vector3(world_x, 1.05, world_z))
 			var overlaps := space_state.intersect_shape(query, 1)
 			navigation_grid.set_point_solid(cell, not overlaps.is_empty())
+		if x % 3 == 2:
+			await get_tree().process_frame
 
 	navigation_ready = true
 	navigation_refresh_timer = 0.0
@@ -510,7 +512,7 @@ func _physics_process(delta: float) -> void:
 		navigation_refresh_timer -= delta
 		if navigation_refresh_timer <= 0.0:
 			destination = _navigation_destination(destination)
-			navigation_refresh_timer = 0.55
+			navigation_refresh_timer = 0.85
 
 	var flat_direction := destination - global_position
 	flat_direction.y = 0.0
@@ -531,7 +533,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 	move_and_slide()
 	if is_on_wall():
-		navigation_refresh_timer = 0.0
+		# Do not rebuild the route every physics frame while pressed against a wall.
+		# The stationary watchdog below requests a throttled detour instead.
+		navigation_refresh_timer = maxf(navigation_refresh_timer, 0.18)
 
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	var requested_animation := "idle"
