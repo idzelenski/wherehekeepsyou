@@ -273,3 +273,6 @@ Earlier workflow statuses in this document are historical; this section is the c
 - Version format: game.chapter.room.patch. Current version: 0.1.1.2. Archive filename: Where He Keeps You v0.1.1.2.zip; project folder name remains Where_He_Keeps_You.
 
 - Patch 0.1.1.2: updated the headless regression test to wait for the async gameplay loader, preventing false failures caused by inspecting the room before construction completed.
+
+
+Godot 4.7.2 GitHub Actions run #396 (`48491297092`) PASSED on commit `8ee5ed0abe29eee6e2a683ed4e1c4c1fa3e12333`: resource import, regression validation, main-menu startup, gameplay-scene startup, packaging and upload. Artifact `16374238738` (262,026,701 bytes), SHA-256 `3262cd3adcafa170d882d048e206168fdfaec47edcfb1318846e087826cf5fd2`. Headless CI does not prove manual visual/gameplay behaviour or the 5-second target.
