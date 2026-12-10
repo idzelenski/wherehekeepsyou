@@ -47,8 +47,8 @@ func _ready() -> void:
 func _build_player_body() -> void:
 	# Extra clearance prevents grazing through thin wall seams at oblique angles.
 	# A small margin avoids repeated depenetration while sliding along a wall.
-	safe_margin = 0.005
-	max_slides = 8
+	safe_margin = 0.01
+	max_slides = 6
 	floor_snap_length = 0.18
 	floor_max_angle = deg_to_rad(48.0)
 	var capsule := CapsuleShape3D.new()
@@ -72,7 +72,7 @@ func _build_player_body() -> void:
 	held_item_anchor = Node3D.new()
 	held_item_anchor.name = "HeldItemAnchor"
 	# Keep held objects comfortably inside the view and away from the near clip plane.
-	held_item_anchor.position = Vector3(0.42, -0.34, -0.78)
+	held_item_anchor.position = Vector3(0.58, -0.34, -0.88)
 	held_item_anchor.rotation = Vector3(deg_to_rad(-5.0), deg_to_rad(-10.0), deg_to_rad(12.0))
 	held_item_anchor.visible = false
 	camera.add_child(held_item_anchor)
@@ -82,7 +82,7 @@ func _build_player_body() -> void:
 	# Restored flashlight behaviour from the earlier build.
 	flashlight.light_color = Color("#d9e8d9")
 	flashlight.light_energy = 3.2
-	flashlight.spot_range = 13.5
+	flashlight.spot_range = 15.0
 	flashlight.spot_angle = 42.0
 	# Disable the noisy real-time shadow map. The 3D spotlight still illuminates
 	# surfaces, while eliminating crawling shadow noise on distant plaster walls.
@@ -99,14 +99,14 @@ func _build_player_body() -> void:
 		else:
 			flashlight_model.name = "FlashlightVisual"
 			flashlight_model.scale = Vector3.ONE * 0.28
-			flashlight_model.position = Vector3(-0.31, -0.25, -0.50)
+			flashlight_model.position = Vector3(-0.38, -0.25, -0.50)
 			# The imported lens faces +Z; rotate the model so it points forward (-Z).
 			flashlight_model.rotation.y = PI
 			camera.add_child(flashlight_model)
 			for mesh_node in flashlight_model.find_children("*", "MeshInstance3D", true, false):
 				(mesh_node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			# Put the beam origin at the forward tip of the visible flashlight model.
-			flashlight.position = Vector3(-0.31, -0.205, -0.70)
+			flashlight.position = Vector3(-0.38, -0.205, -0.70)
 			flashlight.rotation = Vector3.ZERO
 
 	interaction_ray = RayCast3D.new()
@@ -458,6 +458,7 @@ func consume_item(item_id: String) -> bool:
 		_animate_held_item_exit()
 	return true
 
+
 func _drop_held_item(show_message: bool = true, animate_exit: bool = true) -> bool:
 	if held_item_id == "":
 		return false
@@ -470,14 +471,17 @@ func _drop_held_item(show_message: bool = true, animate_exit: bool = true) -> bo
 		forward = -global_transform.basis.z
 		origin_position = global_position
 
-	var drop_position := origin_position + forward * 0.9
-	var throw_origin := origin_position + Vector3(0.0, 1.35, 0.0) + forward * 0.42
+	# Normal drops leave the hand in front of the player and fall vertically.
+	# There is no forward/upward impulse, so the item cannot arc through a wall
+	# and then be snapped onto an unrelated surface.
+	var drop_position := origin_position + forward * 0.55
+	var throw_origin := origin_position + Vector3(0.0, 1.35, 0.0) + forward * 0.55
 	if is_hidden:
 		# Inside a hiding spot, release the item above the cabinet floor without a forward toss.
 		drop_position = origin_position + Vector3(0.0, 0.01, 0.0)
 		throw_origin = origin_position + Vector3(0.0, 0.30, 0.0)
 	elif is_instance_valid(camera):
-		throw_origin = camera.global_position + forward * 0.62
+		throw_origin = camera.global_position + forward * 0.55 + Vector3.DOWN * 0.18
 
 	if game_manager != null and game_manager.has_method("spawn_dropped_item"):
 		var resolved_position: Variant = game_manager.spawn_dropped_item(dropped_id, dropped_title, drop_position, throw_origin)
@@ -499,7 +503,6 @@ func _drop_held_item(show_message: bool = true, animate_exit: bool = true) -> bo
 	if show_message:
 		show_hint("Предмет выброшен: %s." % dropped_title)
 	return true
-
 func drop_held_item_for_capture() -> void:
 	# The world item drops from the hand, but its first-person mesh disappears immediately.
 	_drop_held_item(false, false)

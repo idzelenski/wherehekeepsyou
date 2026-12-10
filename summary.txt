@@ -318,3 +318,16 @@ PATCH 0.1.1.8 — WALL CONTACT, DOOR ALBEDO AND ITEM PHYSICS
 - Added regression assertions for the explicit door texture, right-hand anchor, player/Stalker collision exception, crosshair persistence and safe dropped-item settling.
 - GitHub Actions run #48518832211 PASSED on source commit 0c94f289cf67ef51e63dfec456231ffd1d2ac67b: Godot 4.7.2 resource import, regression validation, main-menu startup, gameplay-scene startup, packaging and artifact upload. Artifact 16390748346; 262,037,731 bytes; SHA-256 2b85e022b8e37bf5e5e92163541f255e1f8a83fddb9fd4d53009c98ca742193b. The downloaded ZIP passed integrity verification. No manual visual playthrough or device-specific performance test is claimed.
 - Version 0.1.1.8 = development / chapter 1 / room 1 / patch 8.
+
+
+## Current development — 0.1.1.9
+## 0.1.1.9 — Door fit, wall contact and natural item drops
+- Fitted the supplied prison-door GLB to the measured 1.628241 m opening: 1.608241 m leaf width, 10 mm side clearance, 2.58 m height, and matching visual/physical/interaction dimensions.
+- Updated the lintel and hinge mount transforms from the same door dimensions. The door-fit regression now rejects the previous 9.6 cm gaps and checks each side's measured clearance.
+- Increased the simple wall-box depth, overlapped the corner colliders, set a 10 mm CharacterBody safe margin and reduced the maximum slide iterations to six. Added a headless movement regression against the north wall; no imported 43k-vertex trimesh was reintroduced.
+- Moved ordinary held items farther right from the left-hand flashlight. Increased the flashlight spotlight range from 13.5 m to 15 m without enabling its noisy shadow map.
+- Removed the forward/upward drop impulse. Items now spawn at the hand position and fall vertically; settling freezes the real contact position, and emergency recovery raycasts below the item's current X/Z instead of snapping to an old predicted point.
+- Added a headless regression that drops a lockpick onto a temporary solid platform and verifies its actual landing position.
+- Automated Godot 4.7.2 validation and the complete project artifact are pending. Manual visual playthrough and target-device performance testing are not claimed.
+- Version 0.1.1.9 = development / chapter 1 / room 1 / patch 9.
+- Source updated on GitHub main in one commit; GitHub Actions validation and packaged ZIP still pending at the time of this note.

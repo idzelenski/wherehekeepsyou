@@ -63,7 +63,7 @@ jobs:
       - name: Upload complete project
         uses: actions/upload-artifact@v4
         with:
-          name: Where He Keeps You v0.1.1.7
+          name: Where He Keeps You v0.1.1.9
           path: /tmp/package/
           if-no-files-found: error
           retention-days: 7

@@ -255,9 +255,10 @@ func _run_scene_collision_tests() -> void:
 
 	var keyhole := game_instance.get_meta("cell_door_area", null) as Area3D
 	var prison_door_body := game_instance.get_node("PrisonCellDoor") as AnimatableBody3D
-	var expected_door_pivot_x := float(game_instance.get_meta("cell_door_center_x", 0.0)) + 0.718
-	if absf(prison_door_body.position.x - expected_door_pivot_x) > 0.012 or keyhole == null or keyhole.position.x >= 0.30:
-		push_error("Prison door must pivot at its actual right hinge barrels; handle/keyhole remains on the left.")
+	var leaf_width := float(game_instance.get_meta("cell_door_leaf_width", 0.0))
+	var expected_door_pivot_x := float(game_instance.get_meta("cell_door_center_x", 0.0)) + leaf_width * 0.5
+	if leaf_width < 1.60 or absf(prison_door_body.position.x - expected_door_pivot_x) > 0.005 or keyhole == null or keyhole.position.x >= 0.30:
+		push_error("Prison door pivot must track the fitted leaf width and retain its keyhole interaction.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -302,7 +303,7 @@ func _run_scene_collision_tests() -> void:
 	# The left wall ends at the physical jamb. The opening is not narrowed; the
 	# three independent wall-side hinge plates meet both the jamb and the leaf.
 	var door_leaf := game_instance.get_node("PrisonCellDoor/UserPrisonDoorLeaf") as Node3D
-	if door_leaf == null or absf(door_leaf.scale.x - 2.55) > 0.005 or absf(door_leaf.rotation.y) > 0.005 or game_instance.get_node_or_null("PrisonCellDoor/PrisonDoorVisibleBacking") != null:
+	if door_leaf == null or door_leaf.scale.x <= 0.0 or absf(door_leaf.rotation.y) > 0.005 or game_instance.get_node_or_null("PrisonCellDoor/PrisonDoorVisibleBacking") != null:
 		push_error("The original imported prison-door orientation/materials were not restored.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -330,9 +331,10 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	var door_bounds: AABB = door_mesh.global_transform * door_mesh.get_aabb()
-	if door_bounds.position.y < -0.01 or door_bounds.end.y > 2.60:
-		push_error("Imported steel door extends beyond the 2.60 m wall opening.")
+	var door_bounds: AABB = game_instance.call("_combined_mesh_bounds", door_leaf, game_instance)
+	var door_height := float(game_instance.get_meta("cell_door_height", 0.0))
+	if door_height < 2.50 or absf(door_bounds.position.y) > 0.015 or absf(door_bounds.size.y - door_height) > 0.015 or door_bounds.end.y > 2.60:
+		push_error("The complete imported steel door must fit the measured doorway height with a tight top clearance.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -346,8 +348,9 @@ func _run_scene_collision_tests() -> void:
 	var wall_meshes: Array[Node] = walls_visual.find_children("*", "MeshInstance3D", true, false)
 	if walls_visual is MeshInstance3D:
 		wall_meshes.append(walls_visual)
-	if aperture_width < 1.60 or absf(door_center_x - aperture_center_x) > 0.12 or left_clearance < -0.02 or left_clearance > 0.15 or right_clearance < -0.02 or right_clearance > 0.15 or wall_meshes.is_empty():
-		push_error("The imported wall doorway must align with the steel door, and the complete wall mesh must be present.")
+	var expected_side_clearance := (aperture_width - leaf_width) * 0.5
+	if aperture_width < 1.60 or absf(door_center_x - aperture_center_x) > 0.01 or absf(door_bounds.size.x - leaf_width) > 0.015 or absf(left_clearance - expected_side_clearance) > 0.012 or absf(right_clearance - expected_side_clearance) > 0.012 or expected_side_clearance < 0.005 or expected_side_clearance > 0.02 or wall_meshes.is_empty():
+		push_error("The imported door leaf must leave only the specified 10 mm clearance on each side of the doorway.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -360,6 +363,31 @@ func _run_scene_collision_tests() -> void:
 			await _cleanup_collision_test(null, game_instance)
 			quit(1)
 			return
+	
+	var left_jamb_body := game_instance.get_node("CellNorthWallLeftCollision") as StaticBody3D
+	var right_jamb_body := game_instance.get_node("CellNorthWallRightCollision") as StaticBody3D
+	var lintel_body := game_instance.get_node("CellNorthDoorLintelCollision") as StaticBody3D
+	var south_wall_body := game_instance.get_node("CellSouthWallCollision") as StaticBody3D
+	var west_wall_body := game_instance.get_node("CellWestWallCollision") as StaticBody3D
+	var east_wall_body := game_instance.get_node("CellEastWallCollision") as StaticBody3D
+	var left_jamb_box := (left_jamb_body.find_children("*", "CollisionShape3D", false, false)[0] as CollisionShape3D).shape as BoxShape3D
+	var right_jamb_box := (right_jamb_body.find_children("*", "CollisionShape3D", false, false)[0] as CollisionShape3D).shape as BoxShape3D
+	var lintel_box := (lintel_body.find_children("*", "CollisionShape3D", false, false)[0] as CollisionShape3D).shape as BoxShape3D
+	var south_wall_box := (south_wall_body.find_children("*", "CollisionShape3D", false, false)[0] as CollisionShape3D).shape as BoxShape3D
+	var west_wall_box := (west_wall_body.find_children("*", "CollisionShape3D", false, false)[0] as CollisionShape3D).shape as BoxShape3D
+	var east_wall_box := (east_wall_body.find_children("*", "CollisionShape3D", false, false)[0] as CollisionShape3D).shape as BoxShape3D
+	var aperture_left_edge := aperture_center_x - aperture_width * 0.5
+	var aperture_right_edge := aperture_center_x + aperture_width * 0.5
+	var actual_left_edge := left_jamb_body.position.x + left_jamb_box.size.x * 0.5
+	var actual_right_edge := right_jamb_body.position.x - right_jamb_box.size.x * 0.5
+	var expected_lintel_height := 3.25 - door_height
+	var expected_lintel_y := (3.25 + door_height) * 0.5
+	var wall_collision_thickness := float(game_instance.get_meta("cell_wall_collision_thickness", 0.0))
+	if absf(actual_left_edge - aperture_left_edge) > 0.005 or absf(actual_right_edge - aperture_right_edge) > 0.005 or absf(lintel_box.size.x - aperture_width) > 0.005 or absf(lintel_box.size.y - expected_lintel_height) > 0.01 or absf(lintel_body.position.y - expected_lintel_y) > 0.01 or wall_collision_thickness < 0.38 or left_jamb_box.size.z < wall_collision_thickness or right_jamb_box.size.z < wall_collision_thickness or south_wall_box.size.z < wall_collision_thickness or west_wall_box.size.x < wall_collision_thickness or east_wall_box.size.x < wall_collision_thickness:
+		push_error("Wall collision planes must seal the room shell and match the actual full doorway aperture.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 	if walls_visual.get_node_or_null("ImportedWallCollision") != null:
 		push_error("The expensive concave triangle-mesh wall collision must not be attached to the imported wall shell.")
 		await _cleanup_collision_test(null, game_instance)
@@ -576,7 +604,7 @@ func _run_scene_collision_tests() -> void:
 		return
 	var restored_flashlight := spot_lights[0] as SpotLight3D
 	print("VALIDATOR_FLASHLIGHT_SETTINGS energy=", restored_flashlight.light_energy, " range=", restored_flashlight.spot_range, " angle=", restored_flashlight.spot_angle, " shadows=", restored_flashlight.shadow_enabled)
-	if absf(restored_flashlight.light_energy - 3.2) > 0.01 or absf(restored_flashlight.spot_range - 13.5) > 0.01 or absf(restored_flashlight.spot_angle - 42.0) > 0.01 or restored_flashlight.shadow_enabled:
+	if absf(restored_flashlight.light_energy - 3.2) > 0.01 or absf(restored_flashlight.spot_range - 15.0) > 0.01 or absf(restored_flashlight.spot_angle - 42.0) > 0.01 or restored_flashlight.shadow_enabled:
 		print("VALIDATOR_FAIL flashlight-settings")
 		push_error("The flashlight must keep its 3D beam settings with the real-time shadow map disabled to prevent wall shimmer.")
 		await _cleanup_collision_test(null, game_instance)
@@ -718,8 +746,33 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	if live_player.safe_margin > 0.01 or live_player.max_slides < 8 or not live_player.get_collision_exceptions().has(live_stalker):
-		push_error("Player wall sliding must retain a small safe margin, enough slide iterations and no Stalker push-collision.")
+	if absf(live_player.safe_margin - 0.01) > 0.001 or live_player.max_slides < 6 or not live_player.get_collision_exceptions().has(live_stalker):
+		push_error("Player wall sliding must retain the fitted safe margin, six slide iterations and no Stalker push-collision.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	# Move the real player capsule into the north wall. It must stop before crossing
+	# the visible wall plane, without bouncing between overlapping wall colliders.
+	var saved_player_transform := live_player.global_transform
+	var saved_player_velocity := live_player.velocity
+	var stalker_was_processing := live_stalker.is_physics_processing()
+	live_stalker.set_physics_process(false)
+	live_player.global_position = Vector3(1.0, live_player.global_position.y, -3.35)
+	live_player.rotation = Vector3.ZERO
+	live_player.velocity = Vector3.ZERO
+	live_player.set("capture_locked", false)
+	live_player.set("spectator_mode", false)
+	live_player.set("is_hidden", false)
+	Input.action_press("move_forward")
+	for wall_test_frame in range(60):
+		await physics_frame
+	Input.action_release("move_forward")
+	var wall_test_end_z := live_player.global_position.z
+	live_player.global_transform = saved_player_transform
+	live_player.velocity = saved_player_velocity
+	live_stalker.set_physics_process(stalker_was_processing)
+	if wall_test_end_z < -4.02 or wall_test_end_z > -3.55:
+		push_error("Player capsule crossed the north wall plane or failed to move into the wall collision.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -1353,7 +1406,7 @@ func _run_scene_collision_tests() -> void:
 	var held_item_anchor := live_player.get("held_item_anchor") as Node3D
 	var held_flashlight_model := live_player.get("flashlight_model") as Node3D
 	var held_flashlight_beam := live_player.get("flashlight") as SpotLight3D
-	if held_item_anchor == null or held_item_anchor.position.x < 0.38 or held_flashlight_model == null or held_flashlight_model.position.x >= 0.0 or held_flashlight_beam == null or held_flashlight_beam.position.x >= 0.0:
+	if held_item_anchor == null or held_item_anchor.position.x < 0.55 or held_flashlight_model == null or held_flashlight_model.position.x > -0.35 or held_flashlight_beam == null or held_flashlight_beam.position.x > -0.35 or absf(held_flashlight_beam.spot_range - 15.0) > 0.01:
 		push_error("Ordinary held items must be on the right, with the flashlight alone on the left.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -1451,6 +1504,63 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+
+	# A normal Q-drop must fall vertically onto a real solid surface at its current X/Z.
+	live_player.set("spectator_mode", false)
+	live_player.set("is_hidden", false)
+	live_player.set("capture_locked", false)
+	live_player.set_physics_process(false)
+	live_player.collision_layer = 1
+	live_player.collision_mask = 1
+	var drop_player_shape := live_player.get("body_collision") as CollisionShape3D
+	if drop_player_shape != null:
+		drop_player_shape.disabled = false
+	live_player.global_position = Vector3(0.0, 0.03, 1.8)
+	live_player.rotation = Vector3.ZERO
+	live_stalker.set_physics_process(false)
+	var drop_platform := StaticBody3D.new()
+	drop_platform.name = "DroppedItemRegressionPlatform"
+	drop_platform.collision_layer = 1
+	drop_platform.collision_mask = 1
+	drop_platform.position = Vector3(0.0, 0.60, 1.25)
+	var drop_platform_shape := CollisionShape3D.new()
+	var drop_platform_box := BoxShape3D.new()
+	drop_platform_box.size = Vector3(0.8, 0.20, 0.8)
+	drop_platform_shape.shape = drop_platform_box
+	drop_platform.add_child(drop_platform_shape)
+	game_instance.add_child(drop_platform)
+	live_player.call("add_item", "lockpick", "Контрольный сброс на платформу")
+	var normal_drop_ok: bool = live_player.call("_drop_held_item", false, false)
+	var normal_drop_body: RigidBody3D = null
+	for dropped_node in get_nodes_in_group("dropped_item_physics"):
+		if dropped_node is RigidBody3D and str(dropped_node.get_meta("dropped_item_title", "")) == "Контрольный сброс на платформу":
+			normal_drop_body = dropped_node as RigidBody3D
+	if not normal_drop_ok or normal_drop_body == null:
+		push_error("A normal Q-drop did not create its physical rigid body.")
+		await _cleanup_collision_test(normal_drop_body, game_instance)
+		quit(1)
+		return
+	if Vector2(normal_drop_body.linear_velocity.x, normal_drop_body.linear_velocity.z).length() > 0.02 or normal_drop_body.linear_velocity.y >= 0.0:
+		push_error("A normal item drop must start with downward-only velocity and no throwing arc.")
+		await _cleanup_collision_test(normal_drop_body, game_instance)
+		quit(1)
+		return
+	for normal_drop_frame in range(180):
+		if not is_instance_valid(normal_drop_body) or normal_drop_body.freeze:
+			break
+		await physics_frame
+	var platform_top := drop_platform.position.y + drop_platform_box.size.y * 0.5
+	var expected_platform_landing_y := platform_top + 0.05 * 0.5 + 0.015
+	if not is_instance_valid(normal_drop_body) or not normal_drop_body.freeze or not bool(normal_drop_body.get_meta("settled_on_surface", false)) or absf(normal_drop_body.global_position.x - drop_platform.position.x) > 0.10 or absf(normal_drop_body.global_position.z - drop_platform.position.z) > 0.10 or absf(normal_drop_body.global_position.y - expected_platform_landing_y) > 0.08:
+		push_error("A dropped item must physically settle on the solid platform at its current X/Z, not teleport to the floor.")
+		await _cleanup_collision_test(normal_drop_body, game_instance)
+		quit(1)
+		return
+	normal_drop_body.queue_free()
+	drop_platform.queue_free()
+	await physics_frame
+	await physics_frame
+	live_player.call("add_item", "lockpick", "Отмычка для теста")
 
 	# A hidden drop starts inside the wardrobe and lands on its real floor.
 	live_player.set("spectator_mode", false)
