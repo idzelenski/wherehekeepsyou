@@ -35,7 +35,7 @@ const CELL_DOOR_APERTURE_WIDTH := 1.628241
 const CELL_DOOR_LEAF_WIDTH := 1.608241 # 10 mm clearance on each side.
 const CELL_DOOR_HEIGHT := 2.58 # 20 mm clearance inside the 2.60 m visual opening.
 const CELL_DOOR_THICKNESS := 0.22
-const CELL_WALL_COLLISION_THICKNESS := 0.38
+const CELL_WALL_COLLISION_THICKNESS := 0.40
 const STARTER_WALLS_SCALE := Vector3(10.854938, 8.110111, 13.542193)
 const STARTER_WALLS_POSITION := Vector3(0.423650, 0.0, -0.092215)
 const MODEL_TOILET_SINK := "res://assets/models/prison_toilet_sink.glb"
@@ -60,7 +60,7 @@ var objective_label: Label
 var inventory_label: Label
 var prompt_label: Label
 var interaction_prompt_panel: PanelContainer
-var crosshair_dot: ColorRect
+var crosshair_dot: Panel
 var crosshair_ring: Panel
 var crosshair_canvas_layer: CanvasLayer
 var lockpick_ring: CircularProgressControl
@@ -381,7 +381,7 @@ func _create_cell_hinge_wall_mounts() -> void:
 	screw_material.metallic = 0.72
 	screw_material.roughness = 0.64
 	var hinge_heights: Array[float] = [0.38, 1.27, 2.16]
-	var hinge_x := CELL_DOOR_CENTER_X + CELL_DOOR_LEAF_WIDTH * 0.5 - 0.008
+	var hinge_x := CELL_DOOR_CENTER_X - CELL_DOOR_APERTURE_WIDTH * 0.5 + 0.008
 	for index in range(hinge_heights.size()):
 		var plate := MeshInstance3D.new()
 		plate.name = "CellWallHingeMount%d" % (index + 1)
@@ -431,13 +431,14 @@ func _add_textured_wall_panel(panel_name: String, panel_position: Vector3, panel
 
 
 func _create_cell_lockpick_door() -> void:
-	# Fit the real supplied GLB to the measured doorway. Its visible leaf, physical
-	# blocker and interaction volume all share the same dimensions and hinge pivot.
+	# The imported model has its three visible hinge plates on its left edge and
+	# the handle/keyhole on its right. Put the actual pivot on that same left edge.
 	var door_width := CELL_DOOR_LEAF_WIDTH
 	var door_height := CELL_DOOR_HEIGHT
+	var aperture_left := CELL_DOOR_CENTER_X - CELL_DOOR_APERTURE_WIDTH * 0.5
 	var body := AnimatableBody3D.new()
 	body.name = "PrisonCellDoor"
-	body.position = Vector3(CELL_DOOR_CENTER_X + door_width * 0.5, 0.0, -4.5)
+	body.position = Vector3(aperture_left, 0.0, -4.5)
 	body.collision_layer = 1
 	body.collision_mask = 1
 	body.sync_to_physics = true
@@ -446,19 +447,22 @@ func _create_cell_lockpick_door() -> void:
 
 	var packed_door := load(MODEL_CELL_DOOR) as PackedScene
 	var imported_door := packed_door.instantiate() as Node3D if packed_door != null else null
+	var fitted_scale := Vector3.ONE
 	if imported_door != null:
 		imported_door.name = "UserPrisonDoorLeaf"
 		body.add_child(imported_door)
-		# Calculate bounds only after the actual supplied GLB is in the scene tree.
+		# Use the full GLB bounds, including the hinge and handle geometry, so the
+		# complete supplied leaf fits the physical doorway with a 10 mm side gap.
 		var door_bounds := _combined_mesh_bounds(imported_door, imported_door)
 		if door_bounds.size.x <= 0.001 or door_bounds.size.y <= 0.001 or door_bounds.size.z <= 0.001:
 			push_error("The supplied prison door model has invalid mesh bounds; adding a visible safety leaf.")
 			imported_door.queue_free()
 			_create_prison_door_safety_visual(body, door_width, door_height)
 		else:
-			var fitted_scale := Vector3(door_width / door_bounds.size.x, door_height / door_bounds.size.y, CELL_DOOR_THICKNESS / door_bounds.size.z)
+			fitted_scale = Vector3(door_width / door_bounds.size.x, door_height / door_bounds.size.y, CELL_DOOR_THICKNESS / door_bounds.size.z)
 			imported_door.scale = fitted_scale
-			imported_door.position = Vector3(-door_width * 0.5 - door_bounds.get_center().x * fitted_scale.x, -door_bounds.position.y * fitted_scale.y, 0.0)
+			# Align the model's actual left hinge edge with the AnimatableBody pivot.
+			imported_door.position = Vector3(-door_bounds.position.x * fitted_scale.x, -door_bounds.position.y * fitted_scale.y, 0.0)
 			_apply_prison_door_materials(imported_door)
 	else:
 		push_error("The prison door model could not be loaded: " + MODEL_CELL_DOOR + "; adding a visible safety leaf.")
@@ -469,7 +473,7 @@ func _create_cell_lockpick_door() -> void:
 	var blocker_shape := BoxShape3D.new()
 	blocker_shape.size = Vector3(door_width, door_height, CELL_DOOR_THICKNESS)
 	blocker.shape = blocker_shape
-	blocker.position = Vector3(-door_width * 0.5, door_height * 0.5, 0.0)
+	blocker.position = Vector3(door_width * 0.5, door_height * 0.5, 0.0)
 	body.add_child(blocker)
 
 	var door_area := Area3D.new()
@@ -477,7 +481,7 @@ func _create_cell_lockpick_door() -> void:
 	door_area.name = "PrisonDoorInteraction"
 	door_area.add_to_group("stalker_door")
 	door_area.set_meta("door_title", "Тюремная дверь")
-	door_area.position = Vector3(-door_width * 0.5, door_height * 0.5, CELL_DOOR_THICKNESS * 0.5 + 0.005)
+	door_area.position = Vector3(door_width * 0.5, door_height * 0.5, CELL_DOOR_THICKNESS * 0.5 + 0.005)
 	door_area.collision_layer = 2
 	door_area.collision_mask = 0
 	door_area.set("kind", "door")
@@ -489,19 +493,20 @@ func _create_cell_lockpick_door() -> void:
 	door_area.set("game_manager", self)
 	body.add_child(door_area)
 	var door_target := CollisionShape3D.new()
-	# A vertical cylinder is invariant to the door's Y rotation. The target therefore
-	# remains selectable from the front, side and after the leaf has swung open.
+	# A vertical cylinder is invariant to yaw, so the main door remains selectable
+	# from the front, back and sides throughout its opening animation.
 	var door_target_volume := CylinderShape3D.new()
 	door_target_volume.radius = door_width * 0.56
 	door_target_volume.height = door_height * 0.96
 	door_target.shape = door_target_volume
 	door_area.add_child(door_target)
 
-	# The exact small target remains on the handle/keyhole side of the supplied leaf.
+	# The keyhole is on the right-hand handle side and uses a sphere so that a ray
+	# from either face or an oblique direction can select it.
 	var keyhole_area := Area3D.new()
 	keyhole_area.set_script(INTERACTABLE_SCRIPT)
 	keyhole_area.name = "ExactKeyholeInteraction"
-	keyhole_area.position = Vector3(-door_width * 0.29, 1.12, CELL_DOOR_THICKNESS * 0.5 + 0.04)
+	keyhole_area.position = Vector3(door_width * 0.72, 1.12, 0.0)
 	keyhole_area.collision_layer = 2
 	keyhole_area.collision_mask = 0
 	keyhole_area.set("kind", "lockpick")
@@ -513,17 +518,19 @@ func _create_cell_lockpick_door() -> void:
 	keyhole_area.set("game_manager", self)
 	body.add_child(keyhole_area)
 	var keyhole_target := CollisionShape3D.new()
-	var keyhole_box := BoxShape3D.new()
-	keyhole_box.size = Vector3(0.105, 0.16, 0.055)
-	keyhole_target.shape = keyhole_box
+	var keyhole_sphere := SphereShape3D.new()
+	keyhole_sphere.radius = 0.22
+	keyhole_target.shape = keyhole_sphere
 	keyhole_area.add_child(keyhole_target)
 
 	set_meta("cell_door_center_x", CELL_DOOR_CENTER_X)
 	set_meta("cell_door_leaf_width", CELL_DOOR_LEAF_WIDTH)
 	set_meta("cell_door_height", CELL_DOOR_HEIGHT)
 	set_meta("cell_wall_collision_thickness", CELL_WALL_COLLISION_THICKNESS)
+	set_meta("cell_door_pivot_side", "left")
 	set_meta("cell_door_area", keyhole_area)
 	set_meta("cell_door_interaction", door_area)
+
 func _create_prison_door_safety_visual(body: AnimatableBody3D, door_width: float, door_height: float) -> void:
 	# Last-resort visual only: the real player_prison_door.glb is preferred above.
 	# This prevents a missing/failed import from ever leaving an empty black doorway.
@@ -1600,13 +1607,32 @@ func _recover_dropped_item_to_surface(body: RigidBody3D) -> void:
 		return
 	var half_height := float(body.get_meta("item_half_height", 0.04))
 	var current_position := body.global_position
-	# Preserve its horizontal position and find the real solid surface below it.
-	var resolved_position := _resolve_item_surface_position(
-		Vector3(current_position.x, maxf(current_position.y, 0.0), current_position.z),
-		half_height * 2.0,
-		true,
-		body.get_rid()
-	)
+	var safe_x := clampf(current_position.x, -4.45, 4.45)
+	var safe_z := clampf(current_position.z, -3.95, 3.95)
+	# Recovery is only for a body that has fallen out of the room. Query from
+	# immediately below its current bottom, never from above it: a raised bed or
+	# table must not be allowed to pull the prop upward.
+	var resolved_position := Vector3(safe_x, half_height + 0.015, safe_z)
+	var world := get_world_3d()
+	if world != null:
+		var excluded: Array[RID] = [body.get_rid()]
+		if player != null and is_instance_valid(player):
+			excluded.append(player.get_rid())
+		if stalker != null and is_instance_valid(stalker):
+			excluded.append(stalker.get_rid())
+		var query := PhysicsRayQueryParameters3D.create(
+			Vector3(safe_x, maxf(current_position.y - half_height + 0.05, 0.05), safe_z),
+			Vector3(safe_x, -0.18, safe_z),
+			1
+		)
+		query.exclude = excluded
+		var hit := world.direct_space_state.intersect_ray(query)
+		if not hit.is_empty():
+			var normal: Vector3 = hit.get("normal", Vector3.ZERO)
+			var surface: Vector3 = hit.get("position", Vector3.ZERO)
+			var current_bottom := current_position.y - half_height
+			if normal.y >= 0.65 and surface.y <= current_bottom + 0.05 and surface.y >= -0.18:
+				resolved_position.y = surface.y + half_height + 0.015
 	body.global_position = resolved_position
 	body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	body.freeze = true
@@ -1846,24 +1872,30 @@ func _build_hud() -> void:
 	crosshair_ring.add_theme_stylebox_override("panel", ring_style)
 	crosshair_root.add_child(crosshair_ring)
 
-	var crosshair_outline := ColorRect.new()
+	var var crosshair_outline := Panel.new()
 	crosshair_outline.name = "CrosshairDotOutline"
 	crosshair_outline.set_anchors_preset(Control.PRESET_CENTER)
 	crosshair_outline.position = Vector2(-4.0, -4.0)
 	crosshair_outline.size = Vector2(8.0, 8.0)
-	crosshair_outline.color = Color(0.0, 0.0, 0.0, 0.95)
 	crosshair_outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var outline_circle_style := StyleBoxFlat.new()
+	outline_circle_style.bg_color = Color(0.0, 0.0, 0.0, 0.95)
+	outline_circle_style.set_corner_radius_all(4)
+	crosshair_outline.add_theme_stylebox_override("panel", outline_circle_style)
 	crosshair_root.add_child(crosshair_outline)
 
-	crosshair_dot = ColorRect.new()
+	crosshair_dot = Panel.new()
 	crosshair_dot.name = "CrosshairDot"
 	crosshair_dot.set_anchors_preset(Control.PRESET_CENTER)
 	crosshair_dot.position = Vector2(-2.5, -2.5)
 	crosshair_dot.size = Vector2(5.0, 5.0)
-	crosshair_dot.color = Color.WHITE
 	crosshair_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	crosshair_dot.z_index = 2
 	crosshair_dot.visible = true
+	var dot_circle_style := StyleBoxFlat.new()
+	dot_circle_style.bg_color = Color.WHITE
+	dot_circle_style.set_corner_radius_all(3)
+	crosshair_dot.add_theme_stylebox_override("panel", dot_circle_style)
 	crosshair_root.add_child(crosshair_dot)
 
 	lockpick_ring = CircularProgressControl.new()
@@ -1996,6 +2028,9 @@ func _process(delta: float) -> void:
 	# Interaction targeting is only needed for the on-screen prompt, not every rendered frame.
 	# Refresh it at 12.5 Hz; actual E/lockpick actions still re-query immediately.
 	interaction_prompt_refresh_timer -= delta
+	if player.is_hidden:
+		# Keep the wardrobe target and prompt live immediately while hiding.
+		interaction_prompt_refresh_timer = 0.0
 	if interaction_prompt_refresh_timer <= 0.0:
 		cached_interaction_prompt = player.get_interaction_prompt()
 		interaction_prompt_refresh_timer = 0.08
@@ -2005,8 +2040,8 @@ func _process(delta: float) -> void:
 	interaction_prompt_panel.visible = has_aim_target
 	# A small neutral aiming dot stays on screen at all times, including while hiding.
 	crosshair_dot.visible = true
-	crosshair_ring.visible = has_aim_target and not player.is_hidden
-	lockpick_ring.visible = player.lockpick_target != null and not player.is_hidden
+	crosshair_ring.visible = has_aim_target
+	lockpick_ring.visible = player.lockpick_target != null
 	lockpick_ring.progress = player.lockpick_progress
 	lockpick_ring.queue_redraw()
 	stamina_bar.value = player.stamina
