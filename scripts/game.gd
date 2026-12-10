@@ -1559,7 +1559,6 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	body.linear_velocity = Vector3.ZERO
 	body.angular_velocity = Vector3.ZERO
 	body.sleeping = false
-	body.wake_up()
 	area.monitoring = true
 	area.collision_layer = 2
 	call_deferred("_settle_dropped_item_on_ground", body, end_position)
@@ -1577,7 +1576,6 @@ func _settle_dropped_item_on_ground(body: RigidBody3D, _expected_surface_positio
 		return
 	body.can_sleep = false
 	body.sleeping = false
-	body.wake_up()
 	var stable_frames := 0
 	for frame_index in range(180):
 		if not is_instance_valid(body):
