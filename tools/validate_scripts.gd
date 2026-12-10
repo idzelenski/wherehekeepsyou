@@ -381,7 +381,9 @@ func _run_scene_collision_tests() -> void:
 	var actual_panel_right := actual_panel_left + leaf_width
 	var actual_left_clearance := actual_panel_left - aperture_left
 	var actual_right_clearance := aperture_right - actual_panel_right
-	if aperture_width < 1.60 or absf(door_center_x - aperture_center_x) > 0.01 or absf(door_bounds.position.x - aperture_left) > 0.015 or absf(door_bounds.end.x - aperture_right) > 0.015 or absf(door_bounds.size.x - leaf_width) > 0.015 or absf(actual_left_clearance - expected_side_clearance) > 0.005 or absf(actual_right_clearance - expected_side_clearance) > 0.005 or expected_side_clearance < 0.005 or expected_side_clearance > 0.02 or wall_meshes.is_empty():
+	var mesh_left_clearance := door_bounds.position.x - aperture_left
+	var mesh_right_clearance := aperture_right - door_bounds.end.x
+	if aperture_width < 1.60 or absf(door_center_x - aperture_center_x) > 0.01 or absf(door_bounds.size.x - leaf_width) > 0.015 or absf(mesh_left_clearance - expected_side_clearance) > 0.005 or absf(mesh_right_clearance - expected_side_clearance) > 0.005 or absf(actual_left_clearance - expected_side_clearance) > 0.005 or absf(actual_right_clearance - expected_side_clearance) > 0.005 or expected_side_clearance < 0.005 or expected_side_clearance > 0.02 or wall_meshes.is_empty():
 		push_error("The visible door leaf and its pivot must fit the measured opening with matching 10 mm side clearances.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -439,7 +441,7 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 		var mount_bounds: AABB = hinge_mount.global_transform * hinge_mount.get_aabb()
-		var expected_hinge_x := aperture_left + 0.008
+		var expected_hinge_x := aperture_left + expected_side_clearance + 0.008
 		if absf(hinge_mount.position.x - expected_hinge_x) > 0.005 or not mount_bounds.intersects(door_bounds) or absf(mount_bounds.end.z + 4.485) > 0.004:
 			push_error("A wall-side hinge plate is not attached to the outside wall face and door-side hinge leaf.")
 			await _cleanup_collision_test(null, game_instance)
