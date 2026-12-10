@@ -28,8 +28,7 @@ const MODEL_TOILET := "res://assets/models/user_toilet.glb"
 const MODEL_SINK := "res://assets/models/user_sink.glb"
 const MODEL_CELL_WALL := "res://assets/models/prison_cell_wall.glb"
 const MODEL_STARTER_ROOM_WALLS := "res://assets/imported_models/starter_room_walls/starter_room_walls.glb"
-const MODEL_CELL_DOOR := "res://assets/imported_models/player_prison_door/player_prison_door.glb"
-const MODEL_CELL_DOOR_ALBEDO := "res://assets/imported_models/player_prison_door/player_prison_door_0.jpg"
+const MODEL_CELL_DOOR := "res://assets/imported_models/first_room_door/first_room_door.glb"
 const CELL_DOOR_CENTER_X := -1.475964
 const CELL_DOOR_APERTURE_WIDTH := 1.628241
 const CELL_DOOR_LEAF_WIDTH := 1.608241 # 10 mm clearance on each side.
@@ -431,8 +430,8 @@ func _add_textured_wall_panel(panel_name: String, panel_position: Vector3, panel
 
 
 func _create_cell_lockpick_door() -> void:
-	# The imported model has its three visible hinge plates on its left edge and
-	# the handle/keyhole on its right. Put the actual pivot on that same left edge.
+	# The replacement is a flat steel panel with localized lock hardware on the right.
+	# Keep the pivot aligned with the separate wall-mounted hinges on the left.
 	var door_width := CELL_DOOR_LEAF_WIDTH
 	var door_height := CELL_DOOR_HEIGHT
 	var aperture_left := CELL_DOOR_CENTER_X - CELL_DOOR_APERTURE_WIDTH * 0.5
@@ -533,7 +532,7 @@ func _create_cell_lockpick_door() -> void:
 	set_meta("cell_door_interaction", door_area)
 
 func _create_prison_door_safety_visual(body: AnimatableBody3D, door_width: float, door_height: float) -> void:
-	# Last-resort visual only: the real player_prison_door.glb is preferred above.
+	# Last-resort visual only: the real first_room_door.glb is preferred above.
 	# This prevents a missing/failed import from ever leaving an empty black doorway.
 	var leaf := MeshInstance3D.new()
 	leaf.name = "PrisonDoorSafetyVisual"
@@ -1187,31 +1186,30 @@ func _apply_double_sided_surfaces(model: Node3D) -> void:
 				mesh_instance.set_surface_override_material(surface_index, two_sided)
 
 func _apply_prison_door_materials(model: Node3D) -> void:
-	# Preserve the rust albedo embedded in player_prison_door.glb, but remove the
-	# metallic/normal-map response that renders the door nearly black in GL Compatibility.
+	# Preserve the replacement GLB's embedded rust albedo and normal detail.
+	# Override only the fully metallic response that can turn the door black in GL Compatibility.
 	var meshes: Array[Node] = model.find_children("*", "MeshInstance3D", true, false)
 	if model is MeshInstance3D:
 		meshes.append(model)
 	if meshes.is_empty():
-		push_error("The supplied prison door contains no MeshInstance3D surfaces.")
+		push_error("The supplied first-room door contains no MeshInstance3D surfaces.")
 		return
 	for mesh_node in meshes:
 		var mesh_instance := mesh_node as MeshInstance3D
 		if mesh_instance.mesh == null:
 			continue
 		for surface_index in range(mesh_instance.mesh.get_surface_count()):
-			var source_material := mesh_instance.get_active_material(surface_index) as BaseMaterial3D
+			var source_material := mesh_instance.get_active_material(surface_index) as StandardMaterial3D
 			var readable_material := StandardMaterial3D.new()
-			var supplied_rust_albedo := load(MODEL_CELL_DOOR_ALBEDO) as Texture2D
-			# Godot's GLB importer can leave an embedded image detached from an active
-			# material on some render backends. Bind the real supplied base-colour map
-			# explicitly so the prison door can never degrade into a black silhouette.
-			if supplied_rust_albedo != null:
-				readable_material.albedo_texture = supplied_rust_albedo
-			elif source_material != null:
+			if source_material != null:
 				readable_material.albedo_texture = source_material.albedo_texture
+				readable_material.normal_texture = source_material.normal_texture
+				readable_material.normal_enabled = source_material.normal_enabled and source_material.normal_texture != null
+				readable_material.normal_scale = source_material.normal_scale
+				readable_material.roughness_texture = source_material.roughness_texture
+				readable_material.roughness_texture_channel = source_material.roughness_texture_channel
 			if readable_material.albedo_texture == null:
-				push_error("The supplied prison-door rust albedo could not be loaded: " + MODEL_CELL_DOOR_ALBEDO)
+				push_error("The first-room door GLB did not import its embedded base-colour texture.")
 				readable_material.albedo_color = Color(0.46, 0.26, 0.16)
 			else:
 				readable_material.albedo_color = Color.WHITE
@@ -1219,7 +1217,6 @@ func _apply_prison_door_materials(model: Node3D) -> void:
 			readable_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 			readable_material.metallic = 0.0
 			readable_material.roughness = 1.0
-			readable_material.normal_enabled = false
 			readable_material.ao_enabled = false
 			readable_material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 			readable_material.emission_enabled = true
