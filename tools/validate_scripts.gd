@@ -352,7 +352,8 @@ func _run_scene_collision_tests() -> void:
 		return
 	for wall_collision_name in ["CellNorthWallLeftCollision", "CellNorthWallRightCollision", "CellNorthDoorLintelCollision", "CellSouthWallCollision", "CellWestWallCollision", "CellEastWallCollision"]:
 		var wall_body := game_instance.get_node_or_null(wall_collision_name) as StaticBody3D
-		var wall_shape := wall_body.get_node_or_null("CollisionShape3D") as CollisionShape3D if wall_body != null else null
+		var wall_shapes: Array[Node] = wall_body.find_children("*", "CollisionShape3D", false, false) if wall_body != null else []
+		var wall_shape := wall_shapes[0] as CollisionShape3D if not wall_shapes.is_empty() else null
 		if wall_shape == null or not (wall_shape.shape is BoxShape3D) or wall_body.collision_layer != 1 or wall_body.collision_mask != 1:
 			push_error("Wall collision %s must be a simple, enabled box to avoid triangle-mesh snagging." % wall_collision_name)
 			await _cleanup_collision_test(null, game_instance)
