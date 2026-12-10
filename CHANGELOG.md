@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 0.1.1.6 — Deterministic dropped-item recovery
+- Fixed the regression where an item could fall through the floor and then be snapped to world origin. The recovery path now uses the safe landing position calculated before the throw and freezes the rigid body there.
+- Retained right-hand ordinary item placement, left-hand flashlight, the supplied textured prison-door model, permanent crosshair, and low-cost wall collision from 0.1.1.5.
+- GitHub Actions validation pending; no manual gameplay test is claimed.
+
+
 ## 0.1.1.5 — Hand positions, prison door, permanent crosshair and physics stability
 - Returned all ordinary held props to the right-hand position; the flashlight and its beam stay on the left.
 - Applied the GLB-embedded rust albedo directly to all surfaces of `player_prison_door.glb`, with matte double-sided shading. A textured safety leaf is used only if the real GLB cannot be loaded.
