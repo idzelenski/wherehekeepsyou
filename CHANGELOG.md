@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 0.1.1.7 — Rigid-body spawn synchronization
+- Fixed the initialization order for thrown items: each RigidBody3D now enters the physics world only after its correct spawn transform and collision children are configured.
+- The settling coroutine waits for the first physics frame before reading contact state, preventing stale contacts at world origin from freezing new drops at (0, 0, 0).
+- Emergency recovery still uses the safe landing point calculated before the throw.
+- GitHub Actions validation pending; no manual gameplay testing is claimed.
+
+
 ## 0.1.1.6 — Deterministic dropped-item recovery
 - Fixed the regression where an item could fall through the floor and then be snapped to world origin. The recovery path now uses the safe landing position calculated before the throw and freezes the rigid body there.
 - Retained right-hand ordinary item placement, left-hand flashlight, the supplied textured prison-door model, permanent crosshair, and low-cost wall collision from 0.1.1.5.
