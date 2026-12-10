@@ -117,7 +117,10 @@ func _test_settings_page_layout() -> bool:
 	var post_process := menu.find_child("FilmPostProcess", true, false) as ColorRect
 	var ambience := menu.find_child("ProceduralCellAmbience", true, false) as AudioStreamPlayer
 	var display_title := menu.get("_title_label") as Label
-	var passed := settings_panel.custom_minimum_size.y >= 560.0 and settings_scroll.size.y >= 160.0 and atmosphere_viewport != null and post_process != null and ambience != null and ambience.stream is AudioStreamGenerator and display_title != null and display_title.has_theme_font_override("font") and ResourceLoader.exists("res://assets/fonts/SpecialElite-LICENSE.txt")
+	var title_font_ready := display_title != null and display_title.has_theme_font_override("font")
+	var font_license_ready := FileAccess.file_exists("res://assets/fonts/SpecialElite-LICENSE.txt")
+	var passed := settings_panel.custom_minimum_size.y >= 560.0 and settings_scroll.size.y >= 160.0 and atmosphere_viewport != null and post_process != null and ambience != null and ambience.stream is AudioStreamGenerator and title_font_ready and font_license_ready
+	print("MENU_ATMOSPHERE_CHECK settings=", settings_panel.custom_minimum_size.y >= 560.0 and settings_scroll.size.y >= 160.0, " viewport=", atmosphere_viewport != null, " post=", post_process != null, " audio=", ambience != null and ambience.stream is AudioStreamGenerator, " font=", title_font_ready, " license=", font_license_ready)
 	if not passed:
 		push_error("Menu must retain usable settings and build its 3D cell, post-process and procedural ambience.")
 	menu.queue_free()

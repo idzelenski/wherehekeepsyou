@@ -261,3 +261,5 @@ Earlier workflow statuses in this document are historical; this section is the c
 - Display title uses the distressed Special Elite TTF from Google Fonts (Apache 2.0; license bundled beside the font). Russian UI remains on the system font for full Cyrillic coverage. The title has rare, very brief position glitches.
 
 - The `fast_stalker` modifier is displayed as neutral «Ускоренное преследование» so the menu does not name the antagonist; the GameState key is unchanged.
+
+- Fixed menu font-license regression check to use `FileAccess.file_exists()` for the plain-text Apache license file; added individual diagnostic values to the menu validation output.

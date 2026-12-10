@@ -457,3 +457,5 @@
 - Added Special Elite Regular (Astigmatic, Apache 2.0) for the English title; bundled `assets/fonts/SpecialElite-LICENSE.txt`.
 
 - Renamed the menu label for `fast_stalker` to «Ускоренное преследование» without changing its setting key.
+
+- Corrected the menu regression check for the plain-text font license file.
