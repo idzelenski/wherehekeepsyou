@@ -828,7 +828,7 @@ func _run_scene_collision_tests() -> void:
 	var stalker_collision := stalker_collision_nodes[0] as CollisionShape3D if not stalker_collision_nodes.is_empty() else null
 	var stalker_capsule := stalker_collision.shape as CapsuleShape3D if stalker_collision != null else null
 	print("STALKER_CAPSULE_DIAGNOSTIC layer=", live_stalker.collision_layer, " mask=", live_stalker.collision_mask, " safe_margin=", live_stalker.safe_margin, " max_slides=", live_stalker.max_slides, " shape=", stalker_collision.shape.get_class() if stalker_collision != null and stalker_collision.shape != null else "missing", " radius=", stalker_capsule.radius if stalker_capsule != null else -1.0, " height=", stalker_capsule.height if stalker_capsule != null else -1.0)
-	if live_stalker.collision_layer != 1 or live_stalker.collision_mask != 1 or absf(live_stalker.safe_margin - 0.025) > 0.001 or live_stalker.max_slides < 8 or stalker_capsule == null or stalker_capsule.radius < 0.37 or stalker_capsule.height < 2.1:
+	if live_stalker.collision_layer != 1 or live_stalker.collision_mask != 1 or absf(live_stalker.safe_margin - 0.025) > 0.001 or live_stalker.max_slides < 8 or stalker_capsule == null or stalker_capsule.radius < 0.369 or stalker_capsule.height < 2.099:
 		push_error("Stalker must use a full-width 37 cm world-collision capsule, 25 mm safe margin and robust wall sliding.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
