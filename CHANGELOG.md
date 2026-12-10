@@ -1,3 +1,5 @@
+- Removed the duplicate `_recover_dropped_item_to_surface()` declaration that caused Godot parse error at line 1617; kept the current-position raycast recovery implementation. All function names in `scripts/game.gd` were checked for duplicates.
+
 ## 0.1.1.9 — Door fit, wall contact and natural item drops
 - Fitted the supplied prison-door GLB to the measured 1.628241 m opening: 1.608241 m leaf width, 10 mm side clearance, 2.58 m height, and matching visual/physical/interaction dimensions.
 - Updated the lintel and hinge mount transforms from the same door dimensions. The door-fit regression now rejects the previous 9.6 cm gaps and checks each side's measured clearance.
