@@ -1743,6 +1743,10 @@ func _spawn_stalker() -> void:
 	stalker.position = Vector3(0.0, 0.0, -1.6)
 	stalker.set("patrol_points", [Vector3(-1.0, 0.0, -1.1), Vector3(1.0, 0.0, -1.1), Vector3(0.0, 0.0, 1.2)])
 	add_child(stalker)
+	# Player and Stalker must not physically push one another into nearby walls.
+	# Capture is resolved by the Stalker's attack logic, not rigid-body pushing.
+	stalker.add_collision_exception_with(player)
+	player.add_collision_exception_with(stalker)
 	stalker.set("target", player)
 	stalker.set("game_manager", self)
 	player.noise_emitted.connect(stalker.hear_noise)
