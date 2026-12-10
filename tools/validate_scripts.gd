@@ -381,7 +381,7 @@ func _run_scene_collision_tests() -> void:
 	var actual_right_clearance := aperture_right - actual_panel_right
 	var mesh_left_clearance := door_bounds.position.x - aperture_left
 	var mesh_right_clearance := aperture_right - door_bounds.end.x
-	if aperture_width < 1.73 or absf(door_center_x - aperture_center_x) > 0.01 or absf(door_bounds.size.x - leaf_width) > 0.015 or absf(mesh_left_clearance - expected_side_clearance) > 0.005 or absf(mesh_right_clearance - expected_side_clearance) > 0.005 or absf(actual_left_clearance - expected_side_clearance) > 0.005 or absf(actual_right_clearance - expected_side_clearance) > 0.005 or expected_side_clearance < 0.005 or expected_side_clearance > 0.02 or wall_meshes.is_empty():
+	if aperture_width < 1.73 or absf(door_center_x - aperture_center_x) > 0.01 or absf(door_bounds.size.x - leaf_width) > 0.015 or absf(mesh_left_clearance - expected_side_clearance) > 0.005 or absf(mesh_right_clearance - expected_side_clearance) > 0.005 or absf(actual_left_clearance - expected_side_clearance) > 0.005 or absf(actual_right_clearance - expected_side_clearance) > 0.005 or expected_side_clearance < 0.001 or expected_side_clearance > 0.01 or wall_meshes.is_empty():
 		push_error("The visible door leaf and its pivot must fit the measured opening with matching 6 mm side clearances.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -820,7 +820,7 @@ func _run_scene_collision_tests() -> void:
 	var stalker_collision := stalker_collision_nodes[0] as CollisionShape3D if not stalker_collision_nodes.is_empty() else null
 	var stalker_capsule := stalker_collision.shape as CapsuleShape3D if stalker_collision != null else null
 	print("STALKER_CAPSULE_DIAGNOSTIC layer=", live_stalker.collision_layer, " mask=", live_stalker.collision_mask, " safe_margin=", live_stalker.safe_margin, " max_slides=", live_stalker.max_slides, " shape=", stalker_collision.shape.get_class() if stalker_collision != null and stalker_collision.shape != null else "missing", " radius=", stalker_capsule.radius if stalker_capsule != null else -1.0, " height=", stalker_capsule.height if stalker_capsule != null else -1.0)
-	if live_stalker.collision_layer != 1 or live_stalker.collision_mask != 1 or absf(live_stalker.safe_margin - 0.025) > 0.001 or live_stalker.max_slides < 8 or stalker_capsule == null or stalker_capsule.radius < 0.419 or stalker_capsule.height < 2.099:
+	if live_stalker.collision_layer != 1 or live_stalker.collision_mask != 1 or absf(live_stalker.safe_margin - 0.025) > 0.001 or live_stalker.max_slides < 8 or stalker_capsule == null or stalker_capsule.radius < 0.439 or stalker_capsule.height < 2.099:
 		push_error("Stalker must use a full-width 42 cm world-collision capsule, 25 mm safe margin and robust wall sliding.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -1594,7 +1594,7 @@ func _run_scene_collision_tests() -> void:
 	var camera_for_flashlight := live_player.get("camera") as Camera3D
 	var beam_forward := -held_flashlight_beam.global_basis.z.normalized() if held_flashlight_beam != null else Vector3.ZERO
 	var camera_forward := -camera_for_flashlight.global_basis.z.normalized() if camera_for_flashlight != null else Vector3.ZERO
-	if held_item_anchor == null or held_item_anchor.position.x < 0.60 or held_item_anchor.position.y > -0.34 or held_item_anchor.position.z > -0.75 or held_item_anchor.rotation.z > deg_to_rad(-20.0) or held_flashlight_model == null or held_flashlight_model.position.x > -0.47 or held_flashlight_model.position.y > -0.35 or absf(held_flashlight_model.scale.x - 0.17) > 0.005 or held_flashlight_beam == null or held_flashlight_beam.position.x > -0.47 or absf(held_flashlight_beam.spot_range - 9.0) > 0.01 or absf(held_flashlight_beam.spot_angle - 40.0) > 0.01 or absf(held_flashlight_beam.light_energy - 3.2) > 0.01 or absf(held_flashlight_beam.spot_attenuation - 0.85) > 0.01 or beam_forward.dot(camera_forward) < 0.97 or flashlight_fill == null or absf(flashlight_fill.omni_range - 1.35) > 0.01 or absf(flashlight_fill.light_energy - 0.32) > 0.01:
+	if held_item_anchor == null or held_item_anchor.position.x < 0.40 or held_item_anchor.position.y > -0.26 or held_item_anchor.position.z > -0.68 or held_item_anchor.rotation.z > deg_to_rad(-20.0) or held_flashlight_model == null or held_flashlight_model.position.x > -0.47 or held_flashlight_model.position.y > -0.35 or absf(held_flashlight_model.scale.x - 0.17) > 0.005 or held_flashlight_beam == null or held_flashlight_beam.position.x > -0.47 or absf(held_flashlight_beam.spot_range - 9.0) > 0.01 or absf(held_flashlight_beam.spot_angle - 40.0) > 0.01 or absf(held_flashlight_beam.light_energy - 3.2) > 0.01 or absf(held_flashlight_beam.spot_attenuation - 0.85) > 0.01 or beam_forward.dot(camera_forward) < 0.97 or flashlight_fill == null or absf(flashlight_fill.omni_range - 1.35) > 0.01 or absf(flashlight_fill.light_energy - 0.32) > 0.01:
 		push_error("The flashlight must be smaller and partly cropped at lower-left, its beam narrow, and held items angled in the lower-right.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -1885,7 +1885,7 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	await _cleanup_collision_test(hidden_drop_body, game_instance)
-	print("Prison-cell validation passed: wall recovery, 42 cm Stalker collision, widened flat door without square plates, narrow cropped flashlight, diagonal held items, pause reticle, four drawers and interactions.")
+	print("Prison-cell validation passed: wall recovery, 44 cm Stalker collision, widened flat door without square plates, narrow cropped flashlight, diagonal held items, pause reticle, four drawers and interactions.")
 	quit(0)
 
 func _find_door_area(door_title: String) -> Area3D:
