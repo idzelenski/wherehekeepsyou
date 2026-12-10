@@ -638,6 +638,13 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	var restored_flashlight := spot_lights[0] as SpotLight3D
+	var flashlight_model_forward := (flashlight_visuals[0] as Node3D).global_basis.z.normalized()
+	var flashlight_beam_forward := -restored_flashlight.global_basis.z.normalized()
+	if flashlight_model_forward.dot(flashlight_beam_forward) < 0.90:
+		push_error("The visible flashlight lens and its actual beam must point in the same direction.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 	print("VALIDATOR_FLASHLIGHT_SETTINGS energy=", restored_flashlight.light_energy, " range=", restored_flashlight.spot_range, " angle=", restored_flashlight.spot_angle, " shadows=", restored_flashlight.shadow_enabled)
 	if absf(restored_flashlight.light_energy - 3.2) > 0.01 or absf(restored_flashlight.spot_range - 18.5) > 0.01 or absf(restored_flashlight.spot_angle - 55.0) > 0.01 or restored_flashlight.shadow_enabled:
 		print("VALIDATOR_FAIL flashlight-settings")
