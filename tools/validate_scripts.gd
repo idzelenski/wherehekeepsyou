@@ -1060,10 +1060,12 @@ func _run_scene_collision_tests() -> void:
 	impact_probe.queue_free()
 
 	# A real Q-style drop must stop moving and remain still after touching the floor.
-	var drop_count_before_test := get_nodes_in_group("dropped_item_physics").size()
 	var expected_drop_position: Vector3 = game_instance.call("spawn_dropped_item", "fuse", "Проверка физики", Vector3(5.15, 0.0, 0.0), Vector3(5.35, 1.35, 0.42))
-	var dropped_bodies_after_spawn := get_nodes_in_group("dropped_item_physics")
-	var settled_test_body: RigidBody3D = dropped_bodies_after_spawn.back() as RigidBody3D if dropped_bodies_after_spawn.size() > drop_count_before_test else null
+	var settled_test_body: RigidBody3D = null
+	for dropped_node in get_nodes_in_group("dropped_item_physics"):
+		if dropped_node is RigidBody3D and str(dropped_node.get_meta("dropped_item_title", "")) == "Проверка физики" and dropped_node.get_meta("drop_target_position", Vector3.ZERO) == expected_drop_position:
+			settled_test_body = dropped_node as RigidBody3D
+			break
 	if settled_test_body == null or not settled_test_body.lock_rotation:
 		push_error("Dropped props must use a stable, rotation-locked rigid body.")
 		await _cleanup_collision_test(null, game_instance)
@@ -1457,8 +1459,10 @@ func _run_scene_collision_tests() -> void:
 	wardrobe_interaction.set_meta("entry_was_seen", false)
 	wardrobe_interaction.set("wardrobe_open", false)
 	var hidden_dropped: bool = live_player.call("_drop_held_item", false, false)
-	var hidden_dropped_bodies := get_nodes_in_group("dropped_item_physics")
-	var hidden_drop_body: RigidBody3D = hidden_dropped_bodies.back() as RigidBody3D if not hidden_dropped_bodies.is_empty() else null
+	var hidden_drop_body: RigidBody3D = null
+	for dropped_node in get_nodes_in_group("dropped_item_physics"):
+		if dropped_node is RigidBody3D and str(dropped_node.get_meta("dropped_item_title", "")) == "Отмычка для теста":
+			hidden_drop_body = dropped_node as RigidBody3D
 	if not hidden_dropped or hidden_drop_body == null or absf(hidden_drop_body.global_position.x - wardrobe_body.global_position.x) > 0.8 or absf(hidden_drop_body.global_position.z - wardrobe_body.global_position.z) > 0.8:
 		push_error("A hidden player must drop items inside the wardrobe instead of through a wall.")
 		await _cleanup_collision_test(hidden_drop_body, game_instance)

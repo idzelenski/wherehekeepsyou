@@ -1458,6 +1458,9 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 	var body := RigidBody3D.new()
 	body.name = "DroppedItemPhysics"
 	body.add_to_group("dropped_item_physics")
+	body.set_meta("dropped_item_title", str(area.get("title")))
+	body.set_meta("drop_target_position", end_position)
+	body.set_meta("drop_instance_id", body.get_instance_id())
 	body.collision_layer = 1
 	body.collision_mask = 1
 	match str(area.get("item_id")):

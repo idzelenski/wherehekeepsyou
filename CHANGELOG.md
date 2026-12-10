@@ -519,3 +519,5 @@
 - GitHub Actions run #396 (`48491297092`) passed all steps: import, regression validation, main menu, gameplay scene, package and artifact upload.
 - Artifact: `Where He Keeps You v0.1.1.2`, ID `16374238738`; SHA-256 `3262cd3adcafa170d882d048e206168fdfaec47edcfb1318846e087826cf5fd2`.
 - The async loading completion state is now awaited by the regression test. Manual testing on the user's PC remains necessary; the 5-second full-release goal is not yet measured.
+
+- The dropped-item headless test now identifies each rigid body by its own item title and exact landing target metadata, eliminating false positives from older physics bodies in the same scene.
