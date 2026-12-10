@@ -758,7 +758,7 @@ func _run_scene_collision_tests() -> void:
 	var saved_player_velocity := live_player.velocity
 	var stalker_was_processing := live_stalker.is_physics_processing()
 	live_stalker.set_physics_process(false)
-	live_player.global_position = Vector3(1.0, live_player.global_position.y, -3.35)
+	live_player.global_position = Vector3(2.5, live_player.global_position.y, -3.35)
 	live_player.rotation = Vector3.ZERO
 	live_player.velocity = Vector3.ZERO
 	live_player.set("capture_locked", false)
