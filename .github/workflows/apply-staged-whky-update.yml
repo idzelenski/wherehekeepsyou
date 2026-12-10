@@ -4,6 +4,7 @@ on:
     branches: ["fix/whky-v0.1.1.13"]
     paths:
       - ".github/workflows/apply-staged-whky-update.yml"
+      - ".github/workflows/godot-validation.yml"
 permissions:
   contents: write
 jobs:
