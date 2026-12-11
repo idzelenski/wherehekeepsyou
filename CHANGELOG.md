@@ -1,5 +1,5 @@
 ## 0.1.1.15 — New prison door and flashlight, wardrobe drop and inspection
-- Replaced the old first-room door with the user's `player_prison_door_v3.glb`; the leaf is fitted to the full 1.74 m × 2.60 m doorway instead of preserving the visible clearance gaps.
+- Replaced the old first-room door with the user's `player_prison_door_v3.glb`; the 1.738 m × 2.598 m leaf is fitted inside the 1.74 m × 2.60 m doorway with only 1 mm nominal side and 2 mm top clearance.
 - Replaced the first-person flashlight model with `new_flashlight.glb`; retained the existing 9 m / 40° light beam and disabled viewmodel mesh shadows.
 - Added a solid interior floor collision to the wardrobe so dropped items land inside the cabinet and remain retrievable.
 - The Stalker now navigates to a stand-off point at the wardrobe front, opens the real door, faces the cabinet and pauses for 1.05 seconds to inspect hidden-item noise before capture.
