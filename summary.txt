@@ -8,7 +8,7 @@ Release 0.1.1.15 changes:
 
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
 Latest verified legacy build: 0.1.47
-Current development version: 0.1.1.15 (Godot 4.7.2 validation pending; manual visual testing pending)
+Current development version: 0.1.1.15 (Godot 4.7.2 CI run #500 passed; manual visual testing on the target laptop pending)
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
