@@ -8,7 +8,7 @@ const WALK_SPEED := 3.7
 const SPRINT_SPEED := 5.1
 const CROUCH_SPEED := 2.1
 const MOUSE_SENSITIVITY := 0.0022
-const MODEL_FIRST_PERSON_FLASHLIGHT := "res://assets/imported_models/flashlight/flashlight.glb"
+const MODEL_FIRST_PERSON_FLASHLIGHT := "res://assets/imported_models/new_flashlight/new_flashlight.glb"
 
 var camera: Camera3D
 var head: Node3D
