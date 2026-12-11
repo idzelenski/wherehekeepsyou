@@ -69,7 +69,7 @@ jobs:
       - name: Upload complete project
         uses: actions/upload-artifact@v4
         with:
-          name: Where He Keeps You v0.1.1.14
+          name: Where He Keeps You v0.1.1.15
           path: /tmp/package/
           if-no-files-found: error
           retention-days: 7
@@ -99,7 +99,7 @@ jobs:
       - name: Upload complete project ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Where He Keeps You v0.1.1.14 COMPLETE PROJECT
+          name: Where He Keeps You v0.1.1.15 COMPLETE PROJECT
           path: /tmp/package/
           if-no-files-found: error
           retention-days: 7
