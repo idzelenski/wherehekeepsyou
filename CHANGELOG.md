@@ -1,3 +1,11 @@
+## 0.1.1.15 — New prison door and flashlight, wardrobe drop and inspection
+- Replaced the old first-room door with the user's `player_prison_door_v3.glb`; the leaf is fitted to the full 1.74 m × 2.60 m doorway instead of preserving the visible clearance gaps.
+- Replaced the first-person flashlight model with `new_flashlight.glb`; retained the existing 9 m / 40° light beam and disabled viewmodel mesh shadows.
+- Added a solid interior floor collision to the wardrobe so dropped items land inside the cabinet and remain retrievable.
+- The Stalker now navigates to a stand-off point at the wardrobe front, opens the real door, faces the cabinet and pauses for 1.05 seconds to inspect hidden-item noise before capture.
+- Added regression tests for new model resources, full door fit, wardrobe base collision, an item dropped/settled inside the wardrobe, and Stalker sound detection.
+- Both new models contain ~2 million triangles and three embedded maps; target-device performance is not yet verified.
+
 ## 0.1.1.13 — Stalker wall recovery, compact flashlight and first-person viewmodels
 - Increased the Stalker's physical/navigation capsule to 42 cm and added safe contact-normal recovery for stationary wall snags. Chase/search recovery starts after 1.15 seconds without progress; patrol recovery starts after 1.8 seconds.
 - Widened the cell doorway aperture to 1.74 m and the flat door leaf to 1.728 m, preserving 6 mm side clearances. Removed the three protruding square hinge plates and their screws while retaining the left-side pivot and lockpick interaction.
