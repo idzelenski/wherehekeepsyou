@@ -31,8 +31,11 @@ const MODEL_STARTER_ROOM_WALLS := "res://assets/imported_models/starter_room_wal
 const MODEL_CELL_DOOR := "res://assets/imported_models/player_prison_door_v3/player_prison_door_v3.glb"
 const CELL_DOOR_CENTER_X := -1.475964
 const CELL_DOOR_APERTURE_WIDTH := 1.74
-const CELL_DOOR_LEAF_WIDTH := 1.738 # 1 mm nominal clearance on each side avoids mesh clipping while hiding visible gaps.
-const CELL_DOOR_HEIGHT := 2.598 # 2 mm top clearance inside the 2.60 m opening.
+const CELL_DOOR_LEAF_WIDTH := 1.738 # Physical collision keeps 1 mm clearance per side inside the 1.74 m aperture.
+const CELL_DOOR_HEIGHT := 2.598 # Physical collision height.
+const CELL_DOOR_VISUAL_WIDTH := 1.752 # The visible leaf overlaps each jamb by 6 mm to hide small gaps.
+const CELL_DOOR_VISUAL_HEIGHT := 2.608 # The visible mesh overlaps the lintel by 8 mm.
+const CELL_DOOR_CLOSED_Z := -4.485 # Move the leaf 1.5 cm toward the room (+Z) from the wall centre.
 const CELL_DOOR_THICKNESS := 0.22
 const CELL_WALL_COLLISION_THICKNESS := 0.40
 const STARTER_WALLS_SCALE := Vector3(10.854938, 8.110111, 13.542193)
@@ -405,7 +408,7 @@ func _create_cell_lockpick_door() -> void:
 	var side_clearance := (CELL_DOOR_APERTURE_WIDTH - door_width) * 0.5
 	var body := AnimatableBody3D.new()
 	body.name = "PrisonCellDoor"
-	body.position = Vector3(aperture_left + side_clearance, 0.0, -4.5)
+	body.position = Vector3(aperture_left + side_clearance, 0.0, CELL_DOOR_CLOSED_Z)
 	body.collision_layer = 1
 	body.collision_mask = 1
 	body.sync_to_physics = true
@@ -426,10 +429,12 @@ func _create_cell_lockpick_door() -> void:
 			imported_door.queue_free()
 			_create_prison_door_safety_visual(body, door_width, door_height)
 		else:
-			fitted_scale = Vector3(door_width / door_bounds.size.x, door_height / door_bounds.size.y, CELL_DOOR_THICKNESS / door_bounds.size.z)
+			var visual_overhang_x := (CELL_DOOR_VISUAL_WIDTH - door_width) * 0.5
+			fitted_scale = Vector3(CELL_DOOR_VISUAL_WIDTH / door_bounds.size.x, CELL_DOOR_VISUAL_HEIGHT / door_bounds.size.y, CELL_DOOR_THICKNESS / door_bounds.size.z)
 			imported_door.scale = fitted_scale
-			# Align the model's actual left hinge edge with the AnimatableBody pivot.
-			imported_door.position = Vector3(-door_bounds.position.x * fitted_scale.x, -door_bounds.position.y * fitted_scale.y, 0.0)
+			# Keep the collision leaf fitted to the clear opening; only the visible mesh
+			# overlaps the jambs slightly so thin daylight gaps are hidden.
+			imported_door.position = Vector3(-door_bounds.position.x * fitted_scale.x - visual_overhang_x, -door_bounds.position.y * fitted_scale.y, 0.0)
 			_apply_prison_door_materials(imported_door)
 	else:
 		push_error("The prison door model could not be loaded: " + MODEL_CELL_DOOR + "; adding a visible safety leaf.")
@@ -473,7 +478,7 @@ func _create_cell_lockpick_door() -> void:
 	var keyhole_area := Area3D.new()
 	keyhole_area.set_script(INTERACTABLE_SCRIPT)
 	keyhole_area.name = "ExactKeyholeInteraction"
-	keyhole_area.position = Vector3(door_width * 0.84, 1.30, 0.0)
+	keyhole_area.position = Vector3(CELL_DOOR_VISUAL_WIDTH * 0.90, 1.20, CELL_DOOR_THICKNESS * 0.5 + 0.01)
 	keyhole_area.collision_layer = 4
 	keyhole_area.collision_mask = 0
 	keyhole_area.set("kind", "lockpick")
@@ -486,7 +491,7 @@ func _create_cell_lockpick_door() -> void:
 	body.add_child(keyhole_area)
 	var keyhole_target := CollisionShape3D.new()
 	var keyhole_sphere := SphereShape3D.new()
-	keyhole_sphere.radius = 0.22
+	keyhole_sphere.radius = 0.07
 	keyhole_target.shape = keyhole_sphere
 	keyhole_area.add_child(keyhole_target)
 
@@ -494,6 +499,11 @@ func _create_cell_lockpick_door() -> void:
 	set_meta("cell_door_aperture_width", CELL_DOOR_APERTURE_WIDTH)
 	set_meta("cell_door_leaf_width", CELL_DOOR_LEAF_WIDTH)
 	set_meta("cell_door_height", CELL_DOOR_HEIGHT)
+	set_meta("cell_door_visual_width", CELL_DOOR_VISUAL_WIDTH)
+	set_meta("cell_door_visual_height", CELL_DOOR_VISUAL_HEIGHT)
+	set_meta("cell_door_position_z", CELL_DOOR_CLOSED_Z)
+	set_meta("cell_door_thickness", CELL_DOOR_THICKNESS)
+	set_meta("cell_keyhole_local_position", keyhole_area.position)
 	set_meta("cell_wall_collision_thickness", CELL_WALL_COLLISION_THICKNESS)
 	set_meta("cell_door_pivot_side", "left")
 	set_meta("cell_door_area", keyhole_area)
