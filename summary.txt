@@ -1,6 +1,14 @@
+Release 0.1.1.15 changes:
+- Replaced the first-room cell door with the user's `player_prison_door_v3.glb` (~2.0M triangles, three embedded texture maps); fit the measured door leaf to the full 1.74 m × 2.60 m aperture to remove the remaining visible gaps. The supplied model has no side hinge blocks.
+- Replaced the first-person flashlight with `new_flashlight.glb` from Dropbox (~2.0M triangles, three embedded texture maps); updated its preload and regression import path.
+- Added a raised, solid interior base collider to the wardrobe. Dropped items now have a real surface to land on inside the cabinet and remain retrievable rather than falling through.
+- Revised Stalker wardrobe investigation: after hearing a hidden drop or seeing entry, he approaches the cabinet front from outside, opens the real door, stops clear of the cabinet, faces it and waits 1.05 seconds to inspect before capture.
+- Added regression checks for the exact door fit, imported models, wardrobe floor collider, hidden dropped-item settling and Stalker hearing the impact inside the wardrobe.
+- Both imported models are high density; performance on the target Vega 8 laptop remains unverified.
+
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
 Latest verified legacy build: 0.1.47
-Current development version: 0.1.1.13 (Godot 4.7.2 CI run #48627689652 passed; manual visual testing pending)
+Current development version: 0.1.1.15 (Godot 4.7.2 validation pending; manual visual testing pending)
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
