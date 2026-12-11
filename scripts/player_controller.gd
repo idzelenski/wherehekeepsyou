@@ -119,7 +119,7 @@ func _build_player_body() -> void:
 				(mesh_node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			flashlight_model.rotation = Vector3(0.0, PI - deg_to_rad(10.0), 0.0)
 			# The smaller model's lens is at the forward end of its +Z source mesh after the 170-degree yaw.
-			flashlight.position = Vector3(-0.524, -0.50, -0.571)
+			flashlight.position = Vector3(-0.524, -0.405, -0.571)
 			flashlight.rotation = Vector3(0.0, deg_to_rad(-10.0), 0.0)
 
 	# Soft close-range illumination prevents nearby walls/wardrobe from going black.
