@@ -10,7 +10,7 @@
 # PROJECT SUMMARY — Where He Keeps You
 
 ## Latest verified legacy build — v0.1.47 (2026-12-09)
-## Current development version — v0.1.1.15 (Godot 4.7.2 CI pending; manual gameplay/device tests pending)
+## Current development version — v0.1.1.15 (Godot 4.7.2 CI run #500 passed; manual gameplay/device tests pending)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
 The current patch integrates the user's `player_prison_door_v3.glb` and `new_flashlight.glb`, closes the prison door fit to the full doorway, adds an actual interior collision floor inside the wardrobe, and revises the Stalker's approach/inspection behaviour for hidden dropped-item noise. Both new supplied models are ~2 million triangles with three embedded texture maps each; performance on the target Vega 8 laptop remains unverified.
@@ -22,7 +22,7 @@ Branch main is the authoritative current project, not just a patch or ZIP pointe
 - Prison door: replaced with `player_prison_door_v3.glb`; fitted to 1.738 m × 2.598 m in the 1.74 m × 2.60 m aperture, leaving 1 mm nominal side and 2 mm top clearance.
 - Flashlight: replaced first-person mesh with `new_flashlight.glb`; beam parameters are retained while the new model is imported and preloaded.
 - Held items: lower-right diagonal viewmodel (25-degree anchor roll) with adjusted lockpick pose.
-- UI: crosshair dot/outline/target ring hidden on pause/end screens, restored on resume. Godot 4.7.2 regression validation adds checks for the hidden wardrobe drop, impact noise and exact door aperture. CI is pending; manual gameplay/device testing remains pending.
+- UI: crosshair dot/outline/target ring hidden on pause/end screens, restored on resume. Godot 4.7.2 CI run #500 passed resource import, regression validation (including the hidden wardrobe drop and impact noise), main-menu startup, gameplay-scene startup and complete project packaging. Manual gameplay/device testing remains pending.
 
 ## GitHub source synchronization — COMPLETE
 
