@@ -110,15 +110,16 @@ func _build_player_body() -> void:
 			push_error("The supplied flashlight scene has no Node3D root.")
 		else:
 			flashlight_model.name = "FlashlightVisual"
-			flashlight_model.scale = Vector3.ONE * 0.17
-			# Keep only the front portion in view, cropped naturally by the lower-left screen edge.
-			flashlight_model.position = Vector3(-0.50, -0.40, -0.48)
+			flashlight_model.scale = Vector3.ONE * 0.10
+			# Keep the flashlight compact and low in the lower-left, without the oversized barrel filling the view.
+			flashlight_model.position = Vector3(-0.54, -0.52, -0.48)
 			# The imported lens faces +Z. Its slight inward yaw matches the narrowed beam.
 			camera.add_child(flashlight_model)
 			for mesh_node in flashlight_model.find_children("*", "MeshInstance3D", true, false):
 				(mesh_node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			flashlight_model.rotation = Vector3(0.0, PI - deg_to_rad(10.0), 0.0)
-			flashlight.position = Vector3(-0.50, -0.34, -0.67)
+			# The smaller model's lens is at the forward end of its +Z source mesh after the 170-degree yaw.
+			flashlight.position = Vector3(-0.524, -0.50, -0.571)
 			flashlight.rotation = Vector3(0.0, deg_to_rad(-10.0), 0.0)
 
 	# Soft close-range illumination prevents nearby walls/wardrobe from going black.
