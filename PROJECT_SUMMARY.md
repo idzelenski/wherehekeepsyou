@@ -1,6 +1,6 @@
 ## Release 0.1.1.15 — 2026-12-11
 
-- New user-supplied prison door: `assets/imported_models/player_prison_door_v3/player_prison_door_v3.glb`; exact full doorway fit, embedded materials preserved.
+- New user-supplied prison door: `assets/imported_models/player_prison_door_v3/player_prison_door_v3.glb`; near-full doorway fit with 1 mm nominal side clearance and 2 mm top clearance, embedded materials preserved.
 - New user-supplied flashlight: `assets/imported_models/new_flashlight/new_flashlight.glb`; first-person viewmodel reference and preload updated.
 - Wardrobe base collision raised into the cabinet to provide a real interior landing surface for dropped props.
 - Stalker approaches the wardrobe from the front, opens it, remains outside the physical shell and inspects the source of hidden noise before capture.
@@ -19,7 +19,7 @@ Branch main is the authoritative current project, not just a patch or ZIP pointe
 
 ## Current patch — 0.1.1.15
 - Stalker: investigates hidden wardrobe noise by approaching the front, opening the leaf, stopping outside the cabinet and inspecting for 1.05 seconds before capture.
-- Prison door: replaced with `player_prison_door_v3.glb`; exact 1.74 m × 2.60 m fit eliminates deliberate side/top/bottom clearances.
+- Prison door: replaced with `player_prison_door_v3.glb`; fitted to 1.738 m × 2.598 m in the 1.74 m × 2.60 m aperture, leaving 1 mm nominal side and 2 mm top clearance.
 - Flashlight: replaced first-person mesh with `new_flashlight.glb`; beam parameters are retained while the new model is imported and preloaded.
 - Held items: lower-right diagonal viewmodel (25-degree anchor roll) with adjusted lockpick pose.
 - UI: crosshair dot/outline/target ring hidden on pause/end screens, restored on resume. Godot 4.7.2 regression validation adds checks for the hidden wardrobe drop, impact noise and exact door aperture. CI is pending; manual gameplay/device testing remains pending.
