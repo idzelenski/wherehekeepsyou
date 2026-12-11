@@ -28,11 +28,11 @@ const MODEL_TOILET := "res://assets/models/user_toilet.glb"
 const MODEL_SINK := "res://assets/models/user_sink.glb"
 const MODEL_CELL_WALL := "res://assets/models/prison_cell_wall.glb"
 const MODEL_STARTER_ROOM_WALLS := "res://assets/imported_models/starter_room_walls/starter_room_walls.glb"
-const MODEL_CELL_DOOR := "res://assets/imported_models/first_room_door/first_room_door.glb"
+const MODEL_CELL_DOOR := "res://assets/imported_models/player_prison_door_v3/player_prison_door_v3.glb"
 const CELL_DOOR_CENTER_X := -1.475964
 const CELL_DOOR_APERTURE_WIDTH := 1.74
-const CELL_DOOR_LEAF_WIDTH := 1.728 # 6 mm clearance on each side.
-const CELL_DOOR_HEIGHT := 2.58 # 20 mm clearance inside the 2.60 m visual opening.
+const CELL_DOOR_LEAF_WIDTH := 1.738 # 1 mm nominal clearance on each side avoids mesh clipping while hiding visible gaps.
+const CELL_DOOR_HEIGHT := 2.598 # 2 mm top clearance inside the 2.60 m opening.
 const CELL_DOOR_THICKNESS := 0.22
 const CELL_WALL_COLLISION_THICKNESS := 0.40
 const STARTER_WALLS_SCALE := Vector3(10.854938, 8.110111, 13.542193)
@@ -183,7 +183,7 @@ func _preload_game_resources() -> void:
 		MODEL_STARTER_ROOM_WALLS, MODEL_CELL_DOOR, MODEL_BED, MODEL_TOILET,
 		MODEL_SINK, MODEL_USER_WARDROBE_BODY, MODEL_WARDROBE_DOOR,
 		MODEL_DRAWER_CHEST, MODEL_DRAWER, MODEL_HAUNTED_PORTRAIT,
-		MODEL_STALKER, MODEL_MACHETE, "res://assets/imported_models/flashlight/flashlight.glb",
+		MODEL_STALKER, MODEL_MACHETE, "res://assets/imported_models/new_flashlight/new_flashlight.glb",
 		"res://assets/textures/wood_floor_color.jpg",
 		"res://assets/textures/wood_floor_normal.jpg",
 		"res://assets/textures/concrete_color.jpg",
@@ -397,8 +397,8 @@ func _add_textured_wall_panel(panel_name: String, panel_position: Vector3, panel
 
 
 func _create_cell_lockpick_door() -> void:
-	# The replacement is a flat steel panel with localized lock hardware on the right.
-	# Keep the pivot aligned with the left edge of the flat leaf; no wall-side hinge blocks.
+	# The supplied v3 prison door is one flat, hinge-free door asset.
+	# Keep the pivot at its left edge and fit its visible bounds exactly to the opening.
 	var door_width := CELL_DOOR_LEAF_WIDTH
 	var door_height := CELL_DOOR_HEIGHT
 	var aperture_left := CELL_DOOR_CENTER_X - CELL_DOOR_APERTURE_WIDTH * 0.5
@@ -418,8 +418,8 @@ func _create_cell_lockpick_door() -> void:
 	if imported_door != null:
 		imported_door.name = "UserPrisonDoorLeaf"
 		body.add_child(imported_door)
-		# Use the full GLB bounds, including the hinge and handle geometry, so the
-		# complete supplied leaf fits the slightly widened doorway with a 6 mm side gap.
+		# Fit the complete supplied door mesh bounds to the exact aperture, including
+		# the upper barred inspection opening and the handle hardware.
 		var door_bounds := _combined_mesh_bounds(imported_door, imported_door)
 		if door_bounds.size.x <= 0.001 or door_bounds.size.y <= 0.001 or door_bounds.size.z <= 0.001:
 			push_error("The supplied prison door model has invalid mesh bounds; adding a visible safety leaf.")
@@ -491,6 +491,7 @@ func _create_cell_lockpick_door() -> void:
 	keyhole_area.add_child(keyhole_target)
 
 	set_meta("cell_door_center_x", CELL_DOOR_CENTER_X)
+	set_meta("cell_door_aperture_width", CELL_DOOR_APERTURE_WIDTH)
 	set_meta("cell_door_leaf_width", CELL_DOOR_LEAF_WIDTH)
 	set_meta("cell_door_height", CELL_DOOR_HEIGHT)
 	set_meta("cell_wall_collision_thickness", CELL_WALL_COLLISION_THICKNESS)
@@ -556,8 +557,13 @@ func _create_prison_wardrobe(position: Vector3) -> void:
 	var top_panel_thickness := 0.025
 	_add_collision_shape(shell_body, Vector3(0.0, body_height - top_panel_thickness * 0.5, 0.06), Vector3(body_width, top_panel_thickness, body_depth))
 	# The floor already provides the bottom collision; keep the cabinet base collider below floor level.
-	var bottom_panel_thickness := 0.03
-	_add_collision_shape(shell_body, Vector3(0.0, -bottom_panel_thickness * 0.5, 0.06), Vector3(body_width, bottom_panel_thickness, body_depth))
+	var bottom_panel_thickness := 0.04
+	var interior_floor := _add_collision_shape(
+		shell_body,
+		Vector3(0.0, 0.015, 0.06),
+		Vector3(body_width - wall_thickness * 2.0, bottom_panel_thickness, body_depth - wall_thickness)
+	)
+	interior_floor.name = "WardrobeInteriorFloorCollision"
 
 	# One separate hinged door keeps the three horizontal sight slits from the supplied model.
 	var packed_door := load(MODEL_WARDROBE_DOOR) as PackedScene
@@ -1343,8 +1349,10 @@ func spawn_dropped_item(item_id: String, item_title: String, world_position: Vec
 	var hidden_drop: bool = is_instance_valid(player) and player.get("is_hidden") == true
 	if hidden_drop:
 		# Drop straight down inside the wardrobe, not through its back wall.
-		world_position = player.global_position + Vector3(0.0, 0.01, 0.0)
-		throw_origin = player.global_position + Vector3(0.0, 0.30, 0.0)
+		world_position = player.global_position + Vector3(0.0, 0.20, 0.0)
+		# Start well clear of the cabinet base; zero horizontal impulse lets it settle
+		# visibly on the cell floor inside the wardrobe.
+		throw_origin = player.global_position + Vector3(0.0, 0.52, 0.0)
 	var animate_throw := throw_origin != Vector3.ZERO
 	return _create_item(to_local(world_position), item_id, item_title, _item_glow_color(item_id), throw_origin, animate_throw, hidden_drop)
 
@@ -1464,8 +1472,8 @@ func _animate_thrown_item(area: Area3D, visual_root: Node3D, start_position: Vec
 			body.mass = 0.34
 		_:
 			body.mass = 0.18
-	body.linear_damp = 2.8
-	body.angular_damp = 14.0
+	body.linear_damp = 8.0 if gentle_drop else 2.8
+	body.angular_damp = 20.0 if gentle_drop else 14.0
 	body.lock_rotation = true
 	body.collision_priority = 2.0
 	body.continuous_cd = true
@@ -1771,7 +1779,7 @@ func _spawn_stalker() -> void:
 
 	var capsule := CapsuleShape3D.new()
 	# Match the navigation capsule and keep the whole visible Stalker outside wall planes.
-	capsule.radius = 0.42
+	capsule.radius = 0.44
 	capsule.height = 2.1
 	var collision := CollisionShape3D.new()
 	collision.shape = capsule

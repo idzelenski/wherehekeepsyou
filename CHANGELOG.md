@@ -1,3 +1,11 @@
+## 0.1.1.15 — New prison door and flashlight, wardrobe drop and inspection
+- Replaced the old first-room door with the user's `player_prison_door_v3.glb`; the 1.738 m × 2.598 m leaf is fitted inside the 1.74 m × 2.60 m doorway with only 1 mm nominal side and 2 mm top clearance.
+- Replaced the first-person flashlight model with `new_flashlight.glb`; retained the existing 9 m / 40° light beam and disabled viewmodel mesh shadows.
+- Added a solid interior floor collision to the wardrobe so dropped items land inside the cabinet and remain retrievable.
+- The Stalker now navigates to a stand-off point at the wardrobe front, opens the real door, faces the cabinet and pauses for 1.05 seconds to inspect hidden-item noise before capture.
+- Added regression tests for new model resources, full door fit, wardrobe base collision, an item dropped/settled inside the wardrobe, and Stalker sound detection.
+- Both new models contain ~2 million triangles and three embedded maps; target-device performance is not yet verified.
+
 ## 0.1.1.13 — Stalker wall recovery, compact flashlight and first-person viewmodels
 - Increased the Stalker's physical/navigation capsule to 42 cm and added safe contact-normal recovery for stationary wall snags. Chase/search recovery starts after 1.15 seconds without progress; patrol recovery starts after 1.8 seconds.
 - Widened the cell doorway aperture to 1.74 m and the flat door leaf to 1.728 m, preserving 6 mm side clearances. Removed the three protruding square hinge plates and their screws while retaining the left-side pivot and lockpick interaction.
@@ -598,3 +606,11 @@
 - The async loading completion state is now awaited by the regression test. Manual testing on the user's PC remains necessary; the 5-second full-release goal is not yet measured.
 
 - The dropped-item headless test now identifies each rigid body by its own item title and exact landing target metadata, eliminating false positives from older physics bodies in the same scene.
+
+
+## 0.1.1.14 — Stalker wall clearance, door fit and wardrobe item drops
+- Increased Stalker capsule radius to 44 cm to keep the visible model clear of wall surfaces.
+- Increased door leaf to 1.736 m × 2.596 m, leaving approximately 2 mm around the 1.74 m × 2.60 m opening.
+- Moved the right-hand held-item anchor inward/upward so the held item remains visible in first person.
+- Raised hidden wardrobe item spawn height, strengthened gentle-drop damping, and extended the Stalker's post-opening inspection pause to 0.70 seconds.
+- Updated regression checks. CI pending; no manual visual/device test claimed.

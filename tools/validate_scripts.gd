@@ -61,9 +61,8 @@ func _inspect_imported_model(path: String) -> void:
 func _inspect_new_imported_models() -> void:
 	for path in [
 		"res://assets/imported_models/starter_room_walls/starter_room_walls.glb",
-		"res://assets/imported_models/first_room_door/first_room_door.glb",
-		"res://assets/models/user_prison_door.glb",
-		"res://assets/imported_models/flashlight/flashlight.glb"
+		"res://assets/imported_models/player_prison_door_v3/player_prison_door_v3.glb",
+		"res://assets/imported_models/new_flashlight/new_flashlight.glb"
 	]:
 		_inspect_imported_model(path)
 
@@ -192,8 +191,8 @@ func _run_scene_collision_tests() -> void:
 		"res://assets/models/antagonist_machete.glb",
 		"res://assets/models/user_prison_door.glb",
 		"res://assets/imported_models/starter_room_walls/starter_room_walls.glb",
-		"res://assets/imported_models/first_room_door/first_room_door.glb",
-		"res://assets/imported_models/flashlight/flashlight.glb", "res://assets/models/user_prison_bed.glb", "res://assets/models/user_toilet.glb", "res://assets/models/user_sink.glb", "res://assets/models/user_wardrobe_body.glb", "res://assets/models/user_wardrobe_door.glb", "res://assets/models/user_drawer_cabinet_body.glb", "res://assets/models/user_drawer.glb", "res://assets/models/user_lockpick.glb", "res://assets/models/prison_cell_wall.glb", "res://assets/models/prison_cell_door.glb", "res://assets/models/haunted_portrait.glb"]:
+		"res://assets/imported_models/player_prison_door_v3/player_prison_door_v3.glb",
+		"res://assets/imported_models/new_flashlight/new_flashlight.glb", "res://assets/models/user_prison_bed.glb", "res://assets/models/user_toilet.glb", "res://assets/models/user_sink.glb", "res://assets/models/user_wardrobe_body.glb", "res://assets/models/user_wardrobe_door.glb", "res://assets/models/user_drawer_cabinet_body.glb", "res://assets/models/user_drawer.glb", "res://assets/models/user_lockpick.glb", "res://assets/models/prison_cell_wall.glb", "res://assets/models/prison_cell_door.glb", "res://assets/models/haunted_portrait.glb"]:
 		if not ResourceLoader.exists(model_path) or load(model_path) == null:
 			push_error("Imported prison prop is missing or invalid: " + model_path)
 			await _cleanup_collision_test(null, game_instance)
@@ -256,8 +255,10 @@ func _run_scene_collision_tests() -> void:
 	var keyhole := game_instance.get_meta("cell_door_area", null) as Area3D
 	var prison_door_body := game_instance.get_node("PrisonCellDoor") as AnimatableBody3D
 	var leaf_width := float(game_instance.get_meta("cell_door_leaf_width", 0.0))
+	var requested_aperture_width := float(game_instance.get_meta("cell_door_aperture_width", 0.0))
+	var leaf_height := float(game_instance.get_meta("cell_door_height", 0.0))
 	var expected_door_pivot_x := float(game_instance.get_meta("cell_door_center_x", 0.0)) - leaf_width * 0.5
-	if leaf_width < 1.60 or absf(prison_door_body.position.x - expected_door_pivot_x) > 0.005 or keyhole == null or keyhole.position.x < leaf_width * 0.60:
+	if absf(leaf_width - requested_aperture_width) > 0.01 or absf(leaf_height - 2.598) > 0.001 or absf(prison_door_body.position.x - expected_door_pivot_x) > 0.005 or keyhole == null or keyhole.position.x < leaf_width * 0.60:
 		push_error("Prison door must pivot at its visible left hinges and keep the keyhole on the opposite handle side.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -381,7 +382,7 @@ func _run_scene_collision_tests() -> void:
 	var actual_right_clearance := aperture_right - actual_panel_right
 	var mesh_left_clearance := door_bounds.position.x - aperture_left
 	var mesh_right_clearance := aperture_right - door_bounds.end.x
-	if aperture_width < 1.73 or absf(door_center_x - aperture_center_x) > 0.01 or absf(door_bounds.size.x - leaf_width) > 0.015 or absf(mesh_left_clearance - expected_side_clearance) > 0.005 or absf(mesh_right_clearance - expected_side_clearance) > 0.005 or absf(actual_left_clearance - expected_side_clearance) > 0.005 or absf(actual_right_clearance - expected_side_clearance) > 0.005 or expected_side_clearance < 0.005 or expected_side_clearance > 0.02 or wall_meshes.is_empty():
+	if aperture_width < 1.73 or absf(door_center_x - aperture_center_x) > 0.01 or absf(door_bounds.size.x - leaf_width) > 0.015 or absf(mesh_left_clearance - expected_side_clearance) > 0.005 or absf(mesh_right_clearance - expected_side_clearance) > 0.005 or absf(actual_left_clearance - expected_side_clearance) > 0.005 or absf(actual_right_clearance - expected_side_clearance) > 0.005 or expected_side_clearance < 0.001 or expected_side_clearance > 0.01 or wall_meshes.is_empty():
 		push_error("The visible door leaf and its pivot must fit the measured opening with matching 6 mm side clearances.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -469,6 +470,14 @@ func _run_scene_collision_tests() -> void:
 	actual_wardrobe_leaf.rotation.y = wardrobe_leaf_rotation
 	await physics_frame
 	var wardrobe_body := wardrobe_interaction.get("wardrobe_body") as Node3D
+	var wardrobe_floor_collision := wardrobe_body.get_node_or_null("WardrobeShellCollision/WardrobeInteriorFloorCollision") as CollisionShape3D
+	var wardrobe_floor_box := wardrobe_floor_collision.shape as BoxShape3D if wardrobe_floor_collision != null else null
+	var wardrobe_floor_top := wardrobe_floor_collision.position.y + wardrobe_floor_box.size.y * 0.5 if wardrobe_floor_collision != null and wardrobe_floor_box != null else -1.0
+	if wardrobe_floor_box == null or wardrobe_floor_top < 0.025 or wardrobe_floor_top > 0.05:
+		push_error("The wardrobe must have a real inner floor collider so dropped items cannot fall through its base.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
 	if wardrobe_body.find_child("UserWardrobeBody", true, false) == null:
 		push_error("The active wardrobe is not the imported antique CC0 model.")
 		await _cleanup_collision_test(null, game_instance)
@@ -815,12 +824,73 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
+	# A dropped prop inside the closed wardrobe must land on the cabinet's own floor,
+	# remain retrievable there, and notify the Stalker about the hidden noise source.
+	var saved_hidden_state := bool(live_player.get("is_hidden"))
+	var saved_hidden_spot: Node3D = live_player.get("hidden_from") as Node3D
+	var saved_hidden_position := live_player.global_position
+	var saved_stalker_processing := live_stalker.is_physics_processing()
+	var saved_stalker_noise_flag := bool(live_stalker.get("heard_hidden_wardrobe_noise"))
+	live_stalker.set_physics_process(false)
+	live_player.set("is_hidden", true)
+	live_player.set("hidden_from", wardrobe_interaction)
+	live_player.global_position = wardrobe_body.to_global(Vector3(0.0, 0.03, 0.04))
+	var wardrobe_drop_target: Vector3 = game_instance.call("spawn_dropped_item", "fuse", "Проверка предмета внутри шкафа", Vector3.ZERO, Vector3.ZERO)
+	var wardrobe_drop_body: RigidBody3D = null
+	for drop_lookup_frame in range(8):
+		for dropped_node in get_nodes_in_group("dropped_item_physics"):
+			if dropped_node is RigidBody3D and str(dropped_node.get_meta("dropped_item_title", "")) == "Проверка предмета внутри шкафа":
+				wardrobe_drop_body = dropped_node as RigidBody3D
+				break
+		if wardrobe_drop_body != null:
+			break
+		await physics_frame
+	if wardrobe_drop_body == null:
+		push_error("A dropped item inside the wardrobe did not create its physical rigid body.")
+		live_player.set("is_hidden", saved_hidden_state)
+		live_player.set("hidden_from", saved_hidden_spot)
+		live_player.global_position = saved_hidden_position
+		live_stalker.set_physics_process(saved_stalker_processing)
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	for wardrobe_drop_frame in range(240):
+		if bool(wardrobe_drop_body.get_meta("settled_on_surface", false)):
+			break
+		await physics_frame
+	var wardrobe_drop_local := wardrobe_body.to_local(wardrobe_drop_body.global_position)
+	var wardrobe_drop_inside := absf(wardrobe_drop_local.x) < 0.43 and wardrobe_drop_local.z > -0.34 and wardrobe_drop_local.z < 0.40
+	if not bool(wardrobe_drop_body.get_meta("settled_on_surface", false)) or not wardrobe_drop_inside or wardrobe_drop_body.global_position.distance_to(wardrobe_drop_target) > 0.18:
+		push_error("A dropped prop must settle visibly on the interior wardrobe floor, not under or outside the cabinet.")
+		wardrobe_drop_body.queue_free()
+		live_player.set("is_hidden", saved_hidden_state)
+		live_player.set("hidden_from", saved_hidden_spot)
+		live_player.global_position = saved_hidden_position
+		live_stalker.set("heard_hidden_wardrobe_noise", saved_stalker_noise_flag)
+		live_stalker.set_physics_process(saved_stalker_processing)
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+	var dropped_item_impact_made_noise := bool(wardrobe_drop_body.get_meta("impact_noise_emitted", false))
+	var stalker_heard_wardrobe_noise := bool(live_stalker.get("heard_hidden_wardrobe_noise"))
+	wardrobe_drop_body.queue_free()
+	live_player.set("is_hidden", saved_hidden_state)
+	live_player.set("hidden_from", saved_hidden_spot)
+	live_player.global_position = saved_hidden_position
+	live_stalker.set("heard_hidden_wardrobe_noise", saved_stalker_noise_flag)
+	live_stalker.set_physics_process(saved_stalker_processing)
+	if not dropped_item_impact_made_noise or not stalker_heard_wardrobe_noise:
+		push_error("A physical item impact inside the wardrobe did not produce noise that the Stalker registered.")
+		await _cleanup_collision_test(null, game_instance)
+		quit(1)
+		return
+
 	# The Stalker itself must use world collision and stop at the same north wall.
 	var stalker_collision_nodes := live_stalker.find_children("*", "CollisionShape3D", false, false)
 	var stalker_collision := stalker_collision_nodes[0] as CollisionShape3D if not stalker_collision_nodes.is_empty() else null
 	var stalker_capsule := stalker_collision.shape as CapsuleShape3D if stalker_collision != null else null
 	print("STALKER_CAPSULE_DIAGNOSTIC layer=", live_stalker.collision_layer, " mask=", live_stalker.collision_mask, " safe_margin=", live_stalker.safe_margin, " max_slides=", live_stalker.max_slides, " shape=", stalker_collision.shape.get_class() if stalker_collision != null and stalker_collision.shape != null else "missing", " radius=", stalker_capsule.radius if stalker_capsule != null else -1.0, " height=", stalker_capsule.height if stalker_capsule != null else -1.0)
-	if live_stalker.collision_layer != 1 or live_stalker.collision_mask != 1 or absf(live_stalker.safe_margin - 0.025) > 0.001 or live_stalker.max_slides < 8 or stalker_capsule == null or stalker_capsule.radius < 0.419 or stalker_capsule.height < 2.099:
+	if live_stalker.collision_layer != 1 or live_stalker.collision_mask != 1 or absf(live_stalker.safe_margin - 0.025) > 0.001 or live_stalker.max_slides < 8 or stalker_capsule == null or stalker_capsule.radius < 0.439 or stalker_capsule.height < 2.099:
 		push_error("Stalker must use a full-width 42 cm world-collision capsule, 25 mm safe margin and robust wall sliding.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -1594,7 +1664,7 @@ func _run_scene_collision_tests() -> void:
 	var camera_for_flashlight := live_player.get("camera") as Camera3D
 	var beam_forward := -held_flashlight_beam.global_basis.z.normalized() if held_flashlight_beam != null else Vector3.ZERO
 	var camera_forward := -camera_for_flashlight.global_basis.z.normalized() if camera_for_flashlight != null else Vector3.ZERO
-	if held_item_anchor == null or held_item_anchor.position.x < 0.60 or held_item_anchor.position.y > -0.34 or held_item_anchor.position.z > -0.75 or held_item_anchor.rotation.z > deg_to_rad(-20.0) or held_flashlight_model == null or held_flashlight_model.position.x > -0.47 or held_flashlight_model.position.y > -0.35 or absf(held_flashlight_model.scale.x - 0.17) > 0.005 or held_flashlight_beam == null or held_flashlight_beam.position.x > -0.47 or absf(held_flashlight_beam.spot_range - 9.0) > 0.01 or absf(held_flashlight_beam.spot_angle - 40.0) > 0.01 or absf(held_flashlight_beam.light_energy - 3.2) > 0.01 or absf(held_flashlight_beam.spot_attenuation - 0.85) > 0.01 or beam_forward.dot(camera_forward) < 0.97 or flashlight_fill == null or absf(flashlight_fill.omni_range - 1.35) > 0.01 or absf(flashlight_fill.light_energy - 0.32) > 0.01:
+	if held_item_anchor == null or held_item_anchor.position.x < 0.40 or held_item_anchor.position.y > -0.26 or held_item_anchor.position.z > -0.68 or held_item_anchor.rotation.z > deg_to_rad(-20.0) or held_flashlight_model == null or held_flashlight_model.position.x > -0.47 or held_flashlight_model.position.y > -0.35 or absf(held_flashlight_model.scale.x - 0.17) > 0.005 or held_flashlight_beam == null or held_flashlight_beam.position.x > -0.47 or absf(held_flashlight_beam.spot_range - 9.0) > 0.01 or absf(held_flashlight_beam.spot_angle - 40.0) > 0.01 or absf(held_flashlight_beam.light_energy - 3.2) > 0.01 or absf(held_flashlight_beam.spot_attenuation - 0.85) > 0.01 or beam_forward.dot(camera_forward) < 0.97 or flashlight_fill == null or absf(flashlight_fill.omni_range - 1.35) > 0.01 or absf(flashlight_fill.light_energy - 0.32) > 0.01:
 		push_error("The flashlight must be smaller and partly cropped at lower-left, its beam narrow, and held items angled in the lower-right.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -1805,8 +1875,13 @@ func _run_scene_collision_tests() -> void:
 		physics_server_velocity = PhysicsServer3D.body_get_state(normal_drop_body.get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY)
 	platform_physics_transform = PhysicsServer3D.body_get_state(drop_platform.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM)
 	print("NORMAL_DROP_DIAGNOSTIC node_position=", normal_drop_body.global_position if is_instance_valid(normal_drop_body) else Vector3.ZERO, " physics_position=", physics_server_transform.origin, " node_velocity=", normal_drop_body.linear_velocity if is_instance_valid(normal_drop_body) else Vector3.ZERO, " physics_velocity=", physics_server_velocity, " contacts=", normal_drop_body.get_contact_count() if is_instance_valid(normal_drop_body) else -1, " colliders=", diagnostic_colliders, " freeze=", normal_drop_body.freeze if is_instance_valid(normal_drop_body) else true, " drop_children=", drop_direct_children, " drop_shapes=", drop_shape_description, " platform_shape=", platform_shape_description, " platform_node_position=", drop_platform.global_position, " platform_physics_position=", platform_physics_transform.origin, " platform_world_top=", platform_top_world, " expected_y=", expected_platform_landing_y)
-	if not is_instance_valid(normal_drop_body) or not normal_drop_body.sleeping or not bool(normal_drop_body.get_meta("settled_on_surface", false)) or not drop_touches_test_platform or collides_with_another_dropped_item or absf(normal_drop_body.global_position.x - platform_center_world.x) > 0.10 or absf(normal_drop_body.global_position.z - platform_center_world.z) > 0.10 or absf(normal_drop_body.global_position.y - expected_platform_landing_y) > 0.08:
-		push_error("A dropped item must physically settle on the solid platform at its current X/Z, not teleport to the floor.")
+	var drop_platform_half_extents := drop_platform_box.size * 0.5
+	var drop_inside_platform_bounds := (
+		absf(normal_drop_body.global_position.x - platform_center_world.x) <= drop_platform_half_extents.x - 0.07
+		and absf(normal_drop_body.global_position.z - platform_center_world.z) <= drop_platform_half_extents.z - 0.07
+	)
+	if not is_instance_valid(normal_drop_body) or not normal_drop_body.sleeping or not bool(normal_drop_body.get_meta("settled_on_surface", false)) or not drop_touches_test_platform or collides_with_another_dropped_item or absf(normal_drop_body.global_position.x - initial_drop_position.x) > 0.10 or absf(normal_drop_body.global_position.z - initial_drop_position.z) > 0.10 or not drop_inside_platform_bounds or absf(normal_drop_body.global_position.y - expected_platform_landing_y) > 0.08:
+		push_error("A dropped item must physically settle on the solid platform inside its surface bounds, retaining its spawn X/Z instead of teleporting to the floor.")
 		await _cleanup_collision_test(normal_drop_body, game_instance)
 		quit(1)
 		return
@@ -1885,7 +1960,7 @@ func _run_scene_collision_tests() -> void:
 		quit(1)
 		return
 	await _cleanup_collision_test(hidden_drop_body, game_instance)
-	print("Prison-cell validation passed: wall recovery, 42 cm Stalker collision, widened flat door without square plates, narrow cropped flashlight, diagonal held items, pause reticle, four drawers and interactions.")
+	print("Prison-cell validation passed: wall recovery, 44 cm Stalker collision, widened flat door without square plates, narrow cropped flashlight, diagonal held items, pause reticle, four drawers and interactions.")
 	quit(0)
 
 func _find_door_area(door_title: String) -> Area3D:

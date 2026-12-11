@@ -25,7 +25,7 @@ const NAV_CELLS_Z: int = 16
 const NAV_CELL_SIZE: float = 0.62
 const NAV_OFFSET_X: float = -5.6
 const NAV_OFFSET_Z: float = -4.8
-const STALKER_COLLISION_RADIUS: float = 0.42
+const STALKER_COLLISION_RADIUS: float = 0.44
 const STALKER_COLLISION_HEIGHT: float = 2.1
 var door_pause_timer: float = 0.0
 var capture_in_progress: bool = false
@@ -34,6 +34,7 @@ var stationary_check_position: Vector3 = Vector3.ZERO
 var temporary_patrol_destination: Vector3 = Vector3.ZERO
 var temporary_patrol_active: bool = false
 var heard_hidden_wardrobe_noise: bool = false
+var wardrobe_inspection_active: bool = false
 
 func _target_is_hidden() -> bool:
 	if not is_instance_valid(target):
@@ -478,6 +479,16 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _target_is_hidden():
 		heard_hidden_wardrobe_noise = false
+	if wardrobe_inspection_active:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		if not is_on_floor():
+			velocity.y -= gravity * delta
+		else:
+			velocity.y = 0.0
+		move_and_slide()
+		_update_visual_animation("idle")
+		return
 	if door_pause_timer > 0.0:
 		door_pause_timer = maxf(door_pause_timer - delta, 0.0)
 		velocity = Vector3.ZERO
@@ -492,21 +503,47 @@ func _physics_process(delta: float) -> void:
 	var current_hiding_spot: Node3D = target.get("hidden_from") as Node3D if _target_is_hidden() else null
 	if not ghost_mode and current_hiding_spot != null and (bool(current_hiding_spot.get_meta("entry_was_seen", false)) or heard_hidden_wardrobe_noise):
 		var hiding_spot: Node = current_hiding_spot
-		var hiding_position: Vector3 = hiding_spot.global_position
-		var to_wardrobe := hiding_position - global_position
-		to_wardrobe.y = 0.0
-		if to_wardrobe.length() < 1.85:
-			# Open the real wardrobe leaf before capture, including when the player
-			# closes it on the same frame the Stalker reaches the cabinet.
-			if not hiding_spot.get("wardrobe_open") and hiding_spot.has_method("open_wardrobe_for_stalker"):
+		var wardrobe_body := hiding_spot.get("wardrobe_body") as Node3D
+		if is_instance_valid(wardrobe_body):
+			# Approach the front of the cabinet, not its centre. This keeps the capsule
+			# outside the shell while the Stalker opens the door and investigates.
+			var outward := wardrobe_body.global_basis.z
+			outward.y = 0.0
+			if outward.length_squared() < 0.01:
+				outward = Vector3.LEFT
+			outward = outward.normalized()
+			var door_front := wardrobe_body.global_position + outward * 0.50
+			var inspection_position := wardrobe_body.global_position + outward * 1.40
+			inspection_position.y = global_position.y
+			var to_door := door_front - global_position
+			to_door.y = 0.0
+			if to_door.length() < 1.85 and not bool(hiding_spot.get("wardrobe_open")) and hiding_spot.has_method("open_wardrobe_for_stalker"):
 				hiding_spot.open_wardrobe_for_stalker()
-			if to_wardrobe.length() < 1.25:
-				await get_tree().create_timer(0.28).timeout
-				if is_instance_valid(target) and target.is_hidden:
+			var to_inspection := inspection_position - global_position
+			to_inspection.y = 0.0
+			if to_inspection.length() < 0.32:
+				# Stop in front of the opened door, turn toward it, and deliberately inspect
+				# the source of the noise before the capture is allowed to begin.
+				velocity.x = 0.0
+				velocity.z = 0.0
+				var look_direction := door_front - global_position
+				look_direction.y = 0.0
+				if look_direction.length_squared() > 0.01:
+					var look_basis := Basis.looking_at(look_direction.normalized(), Vector3.UP)
+					global_transform.basis = global_transform.basis.slerp(look_basis, clampf(turn_rate * delta, 0.0, 1.0)).orthonormalized()
+				wardrobe_inspection_active = true
+				_update_visual_animation("idle")
+				await get_tree().create_timer(1.05).timeout
+				if is_instance_valid(target) and _target_is_hidden():
 					_begin_attack_and_capture()
+				wardrobe_inspection_active = false
 				return
-		state = "chase"
-		last_known_position = hiding_position
+			state = "chase"
+			temporary_patrol_active = false
+			last_known_position = inspection_position
+		else:
+			state = "search"
+			last_known_position = hiding_spot.global_position
 	elif sees_player:
 		# A fresh sighting supersedes any stale furniture detour.
 		temporary_patrol_active = false
