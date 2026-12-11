@@ -5,7 +5,7 @@
 - Visible prison-door mesh is 1.752 m × 2.608 m, overlapping the jambs by 6 mm and lintel by 8 mm. Physical blocker remains 1.738 m × 2.598 m.
 - Door is moved 1.5 cm toward the cell interior (+Z).
 - Lockpick target is moved to the handle-side keyhole position on the room-facing surface and narrowed to a 7 cm radius.
-- Automated validation is updated; CI and manual gameplay/device testing remain pending.
+- Godot 4.7.2 CI run #514 PASSED: resource import, regression validation, main-menu startup, gameplay-scene startup and complete-project packaging. Manual gameplay and Vega 8 performance tests remain pending. Manual gameplay/device testing remains pending.
 
 ## Release 0.1.1.15 — 2026-12-11
 
@@ -19,7 +19,7 @@
 # PROJECT SUMMARY — Where He Keeps You
 
 ## Latest verified legacy build — v0.1.47 (2026-12-09)
-## Current development version — v0.1.1.16 (Godot 4.7.2 CI pending; manual gameplay/device tests pending)
+## Current development version — v0.1.1.16 (Godot 4.7.2 CI run #514 passed; manual gameplay/device tests pending)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
 The current patch uses the user's updated `player_prison_door_v3.glb` and `new_flashlight.glb` files (49,872 and 47,140 triangles respectively). It reduces and repositions the first-person flashlight, enlarges the visible door mesh while retaining the existing collision fit, moves the door 1.5 cm toward the room and aligns a smaller lockpick target to the handle-side keyhole. The wardrobe landing floor and Stalker hidden-noise investigation from 0.1.1.15 remain in place. Manual visual and Vega 8 performance testing remain unverified.
@@ -34,7 +34,7 @@ Branch main is the authoritative current project, not just a patch or ZIP pointe
 - Lockpick: moved the aim target to the handle-side keyhole on the room-facing surface and reduced its radius to 7 cm.
 - Wardrobe: the interior landing collider remains in place; dropped items can settle inside the cabinet.
 - Stalker: investigates hidden wardrobe noise by approaching the front, opening the leaf, stopping outside the cabinet and inspecting for 1.05 seconds before capture.
-- Held items/UI: lower-right diagonal hand viewmodel retained; permanent crosshair behaviour retained. Godot 4.7.2 validation and manual gameplay/device testing remain pending.
+- Held items/UI: lower-right diagonal hand viewmodel retained; permanent crosshair behaviour retained. Godot 4.7.2 CI run #514 passed resource import, regression validation, main-menu startup, gameplay-scene startup and complete-project packaging. Manual gameplay/device testing remains pending.
 
 ## GitHub source synchronization — COMPLETE
 

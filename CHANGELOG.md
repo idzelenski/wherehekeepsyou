@@ -5,7 +5,7 @@
 - Moved the door 1.5 cm toward the room (+Z).
 - Repositioned the keyhole target to the right/lower handle-side location on the room-facing door surface and tightened its interaction sphere from 22 cm to 7 cm radius.
 - Updated regression validation for model geometry, flashlight/beam placement, door fit/collision and direct keyhole aim.
-- Godot 4.7.2 CI and manual gameplay/device checks pending.
+- Godot 4.7.2 CI run #514 passed resource import, regression validation, main-menu startup, gameplay-scene startup and complete-project packaging. Manual gameplay/device checks remain pending.
 
 ## 0.1.1.15 — New prison door and flashlight, wardrobe drop and inspection
 - Replaced the old first-room door with the user's `player_prison_door_v3.glb`; the 1.738 m × 2.598 m leaf is fitted inside the 1.74 m × 2.60 m doorway with only 1 mm nominal side and 2 mm top clearance.

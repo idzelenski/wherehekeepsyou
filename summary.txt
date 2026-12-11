@@ -5,7 +5,7 @@ Release 0.1.1.16 changes:
 - Shifted the closed door 1.5 cm toward the room (+Z) from the wall centre.
 - Moved the keyhole target to the handle side and slightly down, onto the room-facing side of the door. Reduced its sphere radius from 22 cm to 7 cm so lockpicking requires much more accurate direct aiming.
 - Updated Godot regression checks for the reduced flashlight, its spotlight/lens alignment, the enlarged visible door mesh, physical collider clearance, room-side offset, and the precise keyhole target.
-- Godot 4.7.2 CI validation for 0.1.1.16 is pending; no manual visual playthrough or target-laptop FPS test is claimed.
+- Godot 4.7.2 CI run #514 PASSED: resource import, regression validation, main-menu startup, gameplay-scene startup and complete-project packaging. Manual gameplay and Vega 8 performance tests remain pending. No manual visual playthrough or target-laptop FPS test is claimed.
 
 Release 0.1.1.15 changes:
 - Replaced the first-room cell door with the user's `player_prison_door_v3.glb` (~2.0M triangles, three embedded texture maps); fit the measured door leaf to 1.738 m × 2.598 m in the 1.74 m × 2.60 m aperture, leaving only 1 mm nominal side clearance and 2 mm top clearance. The supplied model has no side hinge blocks. The physical door collider retains a minimal 1 mm clearance per side to avoid clipping.
@@ -17,7 +17,7 @@ Release 0.1.1.15 changes:
 
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
 Latest verified legacy build: 0.1.47
-Current development version: 0.1.1.16 (Godot 4.7.2 validation pending; manual visual testing and Vega 8 performance testing pending)
+Current development version: 0.1.1.16 (Godot 4.7.2 CI run #514 passed; manual visual testing and Vega 8 performance testing pending)
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
