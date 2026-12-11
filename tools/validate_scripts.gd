@@ -258,7 +258,7 @@ func _run_scene_collision_tests() -> void:
 	var requested_aperture_width := float(game_instance.get_meta("cell_door_aperture_width", 0.0))
 	var leaf_height := float(game_instance.get_meta("cell_door_height", 0.0))
 	var expected_door_pivot_x := float(game_instance.get_meta("cell_door_center_x", 0.0)) - leaf_width * 0.5
-	if absf(leaf_width - requested_aperture_width) > 0.01 or absf(leaf_height - 2.598) > 0.001 or absf(prison_door_body.position.x - expected_door_pivot_x) > 0.005 or keyhole == null or keyhole.position.x < leaf_width * 0.60:
+	if absf(leaf_width - requested_aperture_width) > 0.01 or absf(leaf_height - 2.598) > 0.001 or absf(prison_door_body.position.x - expected_door_pivot_x) > 0.005 or absf(prison_door_body.position.z - float(game_instance.get_meta("cell_door_position_z", -4.485))) > 0.001 or keyhole == null or keyhole.position.x < leaf_width * 0.60:
 		push_error("Prison door must pivot at its visible left hinges and keep the keyhole on the opposite handle side.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -303,8 +303,10 @@ func _run_scene_collision_tests() -> void:
 	var keyhole_shapes := keyhole.find_children("*", "CollisionShape3D", true, false)
 	var keyhole_collision := keyhole_shapes[0] as CollisionShape3D if not keyhole_shapes.is_empty() else null
 	var keyhole_sphere := keyhole_collision.shape as SphereShape3D if keyhole_collision != null else null
-	if keyhole_sphere == null or keyhole_sphere.radius < 0.18 or keyhole.collision_layer != 4 or absf(keyhole.global_position.z + 4.5) > 0.02:
-		push_error("The keyhole target must be a generous sphere centred through the door thickness.")
+	var expected_keyhole_z := float(game_instance.get_meta("cell_door_position_z", -4.485)) + float(game_instance.get_meta("cell_door_thickness", 0.22)) * 0.5 + 0.01
+	var expected_keyhole_x := float(game_instance.get_meta("cell_door_visual_width", 1.752)) * 0.90
+	if keyhole_sphere == null or keyhole_sphere.radius < 0.065 or keyhole_sphere.radius > 0.075 or keyhole.collision_layer != 4 or absf(keyhole.global_position.z - expected_keyhole_z) > 0.005 or absf(keyhole.position.x - expected_keyhole_x) > 0.005 or absf(keyhole.position.y - 1.20) > 0.005:
+		push_error("The keyhole target must be a small sphere on the room-facing surface, aligned to the real lock position.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -328,8 +330,8 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 
-	# The left wall ends at the physical jamb. The widened opening and 6 mm leaf
-	# clearance are handled by the box wall colliders; no square hinge plates protrude.
+	# The left wall ends at the physical jamb. The physical door collider keeps 1 mm
+	# side clearance; the visible leaf overlaps the opening slightly to hide gaps.
 	var door_leaf := game_instance.get_node("PrisonCellDoor/UserPrisonDoorLeaf") as Node3D
 	if door_leaf == null or door_leaf.scale.x <= 0.0 or absf(door_leaf.rotation.y) > 0.005 or game_instance.get_node_or_null("PrisonCellDoor/PrisonDoorVisibleBacking") != null:
 		push_error("The original imported prison-door orientation/materials were not restored.")
@@ -360,7 +362,8 @@ func _run_scene_collision_tests() -> void:
 		return
 	var door_bounds: AABB = game_instance.call("_combined_mesh_bounds", door_leaf, game_instance)
 	var door_height := float(game_instance.get_meta("cell_door_height", 0.0))
-	if door_height < 2.50 or absf(door_bounds.position.y) > 0.015 or absf(door_bounds.size.y - door_height) > 0.015 or door_bounds.end.y > 2.60:
+	var visual_door_height := float(game_instance.get_meta("cell_door_visual_height", 2.608))
+	if door_height < 2.50 or absf(door_bounds.position.y) > 0.015 or absf(door_bounds.size.y - visual_door_height) > 0.015 or door_bounds.end.y > visual_door_height + 0.005:
 		push_error("The complete imported steel door must fit the measured doorway height with a tight top clearance.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -376,14 +379,16 @@ func _run_scene_collision_tests() -> void:
 	if walls_visual is MeshInstance3D:
 		wall_meshes.append(walls_visual)
 	var expected_side_clearance := (aperture_width - leaf_width) * 0.5
+	var visual_door_width := float(game_instance.get_meta("cell_door_visual_width", 1.752))
+	var expected_visual_overlap := (visual_door_width - aperture_width) * 0.5
 	var actual_panel_left := prison_door_body.position.x
 	var actual_panel_right := actual_panel_left + leaf_width
 	var actual_left_clearance := actual_panel_left - aperture_left
 	var actual_right_clearance := aperture_right - actual_panel_right
-	var mesh_left_clearance := door_bounds.position.x - aperture_left
-	var mesh_right_clearance := aperture_right - door_bounds.end.x
-	if aperture_width < 1.73 or absf(door_center_x - aperture_center_x) > 0.01 or absf(door_bounds.size.x - leaf_width) > 0.015 or absf(mesh_left_clearance - expected_side_clearance) > 0.005 or absf(mesh_right_clearance - expected_side_clearance) > 0.005 or absf(actual_left_clearance - expected_side_clearance) > 0.005 or absf(actual_right_clearance - expected_side_clearance) > 0.005 or expected_side_clearance < 0.001 or expected_side_clearance > 0.01 or wall_meshes.is_empty():
-		push_error("The visible door leaf and its pivot must fit the measured opening with matching 6 mm side clearances.")
+	var actual_visual_left_overlap := aperture_left - door_bounds.position.x
+	var actual_visual_right_overlap := door_bounds.end.x - aperture_right
+	if aperture_width < 1.73 or absf(door_center_x - aperture_center_x) > 0.01 or absf(door_bounds.size.x - visual_door_width) > 0.015 or absf(actual_visual_left_overlap - expected_visual_overlap) > 0.005 or absf(actual_visual_right_overlap - expected_visual_overlap) > 0.005 or absf(actual_left_clearance - expected_side_clearance) > 0.005 or absf(actual_right_clearance - expected_side_clearance) > 0.005 or expected_side_clearance < 0.001 or expected_side_clearance > 0.01 or expected_visual_overlap < 0.004 or expected_visual_overlap > 0.01 or wall_meshes.is_empty():
+		push_error("The visible leaf must overlap each jamb by about 6 mm while its physical collider keeps 1 mm clearance.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
@@ -1664,7 +1669,7 @@ func _run_scene_collision_tests() -> void:
 	var camera_for_flashlight := live_player.get("camera") as Camera3D
 	var beam_forward := -held_flashlight_beam.global_basis.z.normalized() if held_flashlight_beam != null else Vector3.ZERO
 	var camera_forward := -camera_for_flashlight.global_basis.z.normalized() if camera_for_flashlight != null else Vector3.ZERO
-	if held_item_anchor == null or held_item_anchor.position.x < 0.40 or held_item_anchor.position.y > -0.26 or held_item_anchor.position.z > -0.68 or held_item_anchor.rotation.z > deg_to_rad(-20.0) or held_flashlight_model == null or held_flashlight_model.position.x > -0.47 or held_flashlight_model.position.y > -0.35 or absf(held_flashlight_model.scale.x - 0.17) > 0.005 or held_flashlight_beam == null or held_flashlight_beam.position.x > -0.47 or absf(held_flashlight_beam.spot_range - 9.0) > 0.01 or absf(held_flashlight_beam.spot_angle - 40.0) > 0.01 or absf(held_flashlight_beam.light_energy - 3.2) > 0.01 or absf(held_flashlight_beam.spot_attenuation - 0.85) > 0.01 or beam_forward.dot(camera_forward) < 0.97 or flashlight_fill == null or absf(flashlight_fill.omni_range - 1.35) > 0.01 or absf(flashlight_fill.light_energy - 0.32) > 0.01:
+	if held_item_anchor == null or held_item_anchor.position.x < 0.40 or held_item_anchor.position.y > -0.26 or held_item_anchor.position.z > -0.68 or held_item_anchor.rotation.z > deg_to_rad(-20.0) or held_flashlight_model == null or held_flashlight_model.position.x > -0.53 or held_flashlight_model.position.y > -0.50 or absf(held_flashlight_model.scale.x - 0.10) > 0.005 or held_flashlight_beam == null or held_flashlight_beam.position.x > -0.50 or held_flashlight_beam.position.distance_to(Vector3(-0.524, -0.50, -0.571)) > 0.01 or absf(held_flashlight_beam.spot_range - 9.0) > 0.01 or absf(held_flashlight_beam.spot_angle - 40.0) > 0.01 or absf(held_flashlight_beam.light_energy - 3.2) > 0.01 or absf(held_flashlight_beam.spot_attenuation - 0.85) > 0.01 or beam_forward.dot(camera_forward) < 0.97 or flashlight_fill == null or absf(flashlight_fill.omni_range - 1.35) > 0.01 or absf(flashlight_fill.light_energy - 0.32) > 0.01:
 		push_error("The flashlight must be smaller and partly cropped at lower-left, its beam narrow, and held items angled in the lower-right.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
