@@ -871,8 +871,7 @@ func _run_scene_collision_tests() -> void:
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	live_stalker.set("heard_hidden_wardrobe_noise", false)
-	live_stalker.call("hear_noise", wardrobe_drop_body.global_position, 8.0)
+	var dropped_item_impact_made_noise := bool(wardrobe_drop_body.get_meta("impact_noise_emitted", false))
 	var stalker_heard_wardrobe_noise := bool(live_stalker.get("heard_hidden_wardrobe_noise"))
 	wardrobe_drop_body.queue_free()
 	live_player.set("is_hidden", saved_hidden_state)
@@ -880,8 +879,8 @@ func _run_scene_collision_tests() -> void:
 	live_player.global_position = saved_hidden_position
 	live_stalker.set("heard_hidden_wardrobe_noise", saved_stalker_noise_flag)
 	live_stalker.set_physics_process(saved_stalker_processing)
-	if not stalker_heard_wardrobe_noise:
-		push_error("The Stalker did not register a noise made inside the closed wardrobe.")
+	if not dropped_item_impact_made_noise or not stalker_heard_wardrobe_noise:
+		push_error("A physical item impact inside the wardrobe did not produce noise that the Stalker registered.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
