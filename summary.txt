@@ -1,3 +1,12 @@
+Release 0.1.1.16 changes:
+- Replaced the previous ~2M-triangle models with the new Dropbox files under the same names. Verified GLB geometry: flashlight 47,140 triangles; prison door 49,872 triangles. Each has one mesh primitive, one material and three embedded images.
+- Reduced first-person flashlight scale from 0.17 to 0.10 and moved it farther down/left so the barrel no longer dominates the lower part of the view. Repositioned the 9 m / 40° spotlight origin at the smaller model's lens; beam settings and shadows remain unchanged.
+- Enlarged only the visible prison-door mesh to 1.752 m × 2.608 m, overlapping both jambs by 6 mm and the lintel by 8 mm. The physical collision leaf remains 1.738 m × 2.598 m with 1 mm side clearance, avoiding a collision change in the doorway.
+- Shifted the closed door 1.5 cm toward the room (+Z) from the wall centre.
+- Moved the keyhole target to the handle side and slightly down, onto the room-facing side of the door. Reduced its sphere radius from 22 cm to 7 cm so lockpicking requires much more accurate direct aiming.
+- Updated Godot regression checks for the reduced flashlight, its spotlight/lens alignment, the enlarged visible door mesh, physical collider clearance, room-side offset, and the precise keyhole target.
+- Godot 4.7.2 CI validation for 0.1.1.16 is pending; no manual visual playthrough or target-laptop FPS test is claimed.
+
 Release 0.1.1.15 changes:
 - Replaced the first-room cell door with the user's `player_prison_door_v3.glb` (~2.0M triangles, three embedded texture maps); fit the measured door leaf to 1.738 m × 2.598 m in the 1.74 m × 2.60 m aperture, leaving only 1 mm nominal side clearance and 2 mm top clearance. The supplied model has no side hinge blocks. The physical door collider retains a minimal 1 mm clearance per side to avoid clipping.
 - Replaced the first-person flashlight with `new_flashlight.glb` from Dropbox (~2.0M triangles, three embedded texture maps); updated its preload and regression import path.
@@ -8,7 +17,7 @@ Release 0.1.1.15 changes:
 
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
 Latest verified legacy build: 0.1.47
-Current development version: 0.1.1.15 (Godot 4.7.2 CI run #500 passed; manual visual testing on the target laptop pending)
+Current development version: 0.1.1.16 (Godot 4.7.2 validation pending; manual visual testing and Vega 8 performance testing pending)
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main
