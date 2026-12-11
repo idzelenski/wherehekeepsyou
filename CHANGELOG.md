@@ -1,3 +1,12 @@
+## 0.1.1.16 — 50k models, compact flashlight and precise keyhole
+- Replaced the ~2M-triangle flashlight and prison-door GLBs with the new Dropbox versions: 47,140 and 49,872 triangles respectively (verified from GLB index accessors). Both contain one mesh primitive, one material and three embedded images.
+- Reduced the held flashlight from 0.17 to 0.10 scale, moved it lower/left, and moved the existing 9 m / 40° spotlight to the model's lens.
+- Enlarged only the visible door leaf to 1.752 m × 2.608 m, overlapping the 1.74 m aperture by 6 mm at each side and 8 mm at the lintel. Physical collision stays 1.738 m × 2.598 m.
+- Moved the door 1.5 cm toward the room (+Z).
+- Repositioned the keyhole target to the right/lower handle-side location on the room-facing door surface and tightened its interaction sphere from 22 cm to 7 cm radius.
+- Updated regression validation for model geometry, flashlight/beam placement, door fit/collision and direct keyhole aim.
+- Godot 4.7.2 CI and manual gameplay/device checks pending.
+
 ## 0.1.1.15 — New prison door and flashlight, wardrobe drop and inspection
 - Replaced the old first-room door with the user's `player_prison_door_v3.glb`; the 1.738 m × 2.598 m leaf is fitted inside the 1.74 m × 2.60 m doorway with only 1 mm nominal side and 2 mm top clearance.
 - Replaced the first-person flashlight model with `new_flashlight.glb`; retained the existing 9 m / 40° light beam and disabled viewmodel mesh shadows.
