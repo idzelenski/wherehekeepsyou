@@ -1,5 +1,5 @@
 Release 0.1.1.15 changes:
-- Replaced the first-room cell door with the user's `player_prison_door_v3.glb` (~2.0M triangles, three embedded texture maps); fit the measured door leaf to the full 1.74 m × 2.60 m aperture to remove the remaining visible gaps. The supplied model has no side hinge blocks.
+- Replaced the first-room cell door with the user's `player_prison_door_v3.glb` (~2.0M triangles, three embedded texture maps); fit the measured door leaf to 1.738 m × 2.598 m in the 1.74 m × 2.60 m aperture, leaving only 1 mm nominal side clearance and 2 mm top clearance. The supplied model has no side hinge blocks. The physical door collider retains a minimal 1 mm clearance per side to avoid clipping.
 - Replaced the first-person flashlight with `new_flashlight.glb` from Dropbox (~2.0M triangles, three embedded texture maps); updated its preload and regression import path.
 - Added a raised, solid interior base collider to the wardrobe. Dropped items now have a real surface to land on inside the cabinet and remain retrievable rather than falling through.
 - Revised Stalker wardrobe investigation: after hearing a hidden drop or seeing entry, he approaches the cabinet front from outside, opens the real door, stops at a 1.4 m front stand-off point beyond the collision shell, faces it and waits 1.05 seconds to inspect before capture.
