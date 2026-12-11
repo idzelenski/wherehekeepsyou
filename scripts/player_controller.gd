@@ -112,7 +112,7 @@ func _build_player_body() -> void:
 			flashlight_model.name = "FlashlightVisual"
 			flashlight_model.scale = Vector3.ONE * 0.10
 			# Keep the flashlight compact and low in the lower-left, without the oversized barrel filling the view.
-			flashlight_model.position = Vector3(-0.54, -0.52, -0.48)
+			flashlight_model.position = Vector3(-0.54, -0.44, -0.48)
 			# The imported lens faces +Z. Its slight inward yaw matches the narrowed beam.
 			camera.add_child(flashlight_model)
 			for mesh_node in flashlight_model.find_children("*", "MeshInstance3D", true, false):
