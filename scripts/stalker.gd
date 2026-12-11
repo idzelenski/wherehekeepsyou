@@ -513,7 +513,7 @@ func _physics_process(delta: float) -> void:
 				outward = Vector3.LEFT
 			outward = outward.normalized()
 			var door_front := wardrobe_body.global_position + outward * 0.50
-			var inspection_position := wardrobe_body.global_position + outward * 1.25
+			var inspection_position := wardrobe_body.global_position + outward * 1.40
 			inspection_position.y = global_position.y
 			var to_door := door_front - global_position
 			to_door.y = 0.0
@@ -521,7 +521,7 @@ func _physics_process(delta: float) -> void:
 				hiding_spot.open_wardrobe_for_stalker()
 			var to_inspection := inspection_position - global_position
 			to_inspection.y = 0.0
-			if to_inspection.length() < 0.42:
+			if to_inspection.length() < 0.32:
 				# Stop in front of the opened door, turn toward it, and deliberately inspect
 				# the source of the noise before the capture is allowed to begin.
 				velocity.x = 0.0
