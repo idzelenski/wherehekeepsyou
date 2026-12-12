@@ -1,3 +1,10 @@
+Release 0.1.1.17 changes:
+- Corrected the separate lockpick target to sit below the handle on the latch side of the door (90% of visible width, 0.96 m high). The keyhole raycast still uses its own priority physics layer and the sphere radius remains 7 cm.
+- Increased the visible door to 1.80 m × 2.64 m. Its visual mesh now overlaps the jambs by 30 mm and is centered vertically with 21 mm overlap at the floor line and lintel. Physical collision stays 1.738 m × 2.598 m; the wall opening and gameplay collision are unchanged.
+- Removed all Stalker machete attachment/loading logic. His supplied character mesh, rig and animations remain unchanged; both hands are currently empty. A future electroshock prop will be a separate later addition.
+- Added regression assertions for the new keyhole point, larger visual door coverage and the unarmed Stalker.
+- Godot 4.7.2 CI validation/package is pending. No manual visual playthrough or device-specific performance result is claimed.
+
 Release 0.1.1.16 changes:
 - Replaced the previous ~2M-triangle models with the new Dropbox files under the same names. Verified GLB geometry: flashlight 47,140 triangles; prison door 49,872 triangles. Each has one mesh primitive, one material and three embedded images.
 - Reduced first-person flashlight scale from 0.17 to 0.10 and moved it farther down/left so the barrel no longer dominates the lower part of the view. Repositioned the 9 m / 40° spotlight origin at the smaller model's lens; beam settings and shadows remain unchanged.
@@ -17,7 +24,7 @@ Release 0.1.1.15 changes:
 
 WHERE HE KEEPS YOU — CURRENT PROJECT SUMMARY
 Latest verified legacy build: 0.1.47
-Current development version: 0.1.1.16 (Godot 4.7.2 CI run #514 passed; manual visual testing and Vega 8 performance testing pending)
+Current development version: 0.1.1.17 (CI pending; manual visual testing and Vega 8 performance testing pending)
 Engine: Godot 4.7.2, GDScript, GL Compatibility renderer.
 GitHub: https://github.com/idzelenski/wherehekeepsyou
 Branch: main

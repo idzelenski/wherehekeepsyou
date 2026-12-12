@@ -1,3 +1,10 @@
+## 0.1.1.17 — Keyhole target, sealed door edges and unarmed Stalker
+- Corrected the dedicated lockpick target: it is now positioned lower on the latch side of the door (90% of visible leaf width, 0.96 m above its base), separately from the handle target. The keyhole-only raycast layer remains higher priority than the broad E interaction.
+- Increased the visible door leaf to 1.80 m × 2.64 m while leaving the physical blocker and doorway aperture unchanged. The visual mesh now overlaps each jamb by 30 mm and extends 21 mm beyond both the floor line and lintel to conceal remaining daylight gaps.
+- Removed the machete attachment and all runtime loading/placement logic from the Stalker. His original character mesh, skeleton and animations remain unchanged; he currently carries no weapon. A future electroshock device can be added separately.
+- Updated regressions for the lower keyhole target, the larger visual overlap, and the Stalker's empty hands.
+- Godot 4.7.2 validation and packaging are pending; manual in-game and target-hardware testing are not claimed.
+
 ## 0.1.1.16 — 50k models, compact flashlight and precise keyhole
 - Replaced the ~2M-triangle flashlight and prison-door GLBs with the new Dropbox versions: 47,140 and 49,872 triangles respectively (verified from GLB index accessors). Both contain one mesh primitive, one material and three embedded images.
 - Reduced the held flashlight from 0.17 to 0.10 scale, moved it lower/left, and moved the existing 9 m / 40° spotlight to the model's lens.

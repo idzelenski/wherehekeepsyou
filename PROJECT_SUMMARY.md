@@ -1,3 +1,10 @@
+## Release 0.1.1.17 — 2026-12-12
+
+- Moved the lockpick-only interaction target lower on the latch side of the prison door (x = 90% of the visible door width, y = 0.96 m); it no longer reuses the handle-height target.
+- Increased the visible door to 1.80 m × 2.64 m and shifted it vertically to overlap the floor line and lintel by 21 mm each, and each side jamb by 30 mm. Physical blocker remains 1.738 m × 2.598 m and the doorway opening is unchanged.
+- Removed the separate machete model attachment from the Stalker. The character model and animation clips remain intact; his hands are empty until the future electroshock prop is designed.
+- Updated automated checks for keyhole alignment, door coverage and empty Stalker hands. CI pending; manual gameplay/device testing not performed.
+
 ## Release 0.1.1.16 — 2026-12-11
 
 - Updated Dropbox flashlight and door GLBs are committed to the project. Verified counts: 47,140 flashlight triangles and 49,872 prison-door triangles; each uses one mesh primitive, one material and three embedded images.
@@ -14,19 +21,19 @@
 - Wardrobe base collision raised into the cabinet to provide a real interior landing surface for dropped props.
 - Stalker approaches the wardrobe from the front, opens it, remains outside the physical shell and inspects the source of hidden noise before capture.
 
-# Where He Keeps You — актуальное состояние (v0.1.1.16)
+# Where He Keeps You — актуальное состояние (v0.1.1.17)
 
 # PROJECT SUMMARY — Where He Keeps You
 
 ## Latest verified legacy build — v0.1.47 (2026-12-09)
-## Current development version — v0.1.1.16 (Godot 4.7.2 CI run #514 passed; manual gameplay/device tests pending)
+## Current development version — v0.1.1.17 (CI pending; manual gameplay/device tests pending)
 Base archive (0.1.35) SHA-256: 82c6c9b25cf08cfc113b24cebc8d6e8290a45eca40972853f3e769c2c21718cc.
 Current project ZIP: https://github.com/idzelenski/wherehekeepsyou/archive/refs/heads/main.zip.
-The current patch uses the user's updated `player_prison_door_v3.glb` and `new_flashlight.glb` files (49,872 and 47,140 triangles respectively). It reduces and repositions the first-person flashlight, enlarges the visible door mesh while retaining the existing collision fit, moves the door 1.5 cm toward the room and aligns a smaller lockpick target to the handle-side keyhole. The wardrobe landing floor and Stalker hidden-noise investigation from 0.1.1.15 remain in place. Manual visual and Vega 8 performance testing remain unverified.
+The previous patch introduced the user's 50k-triangle door and flashlight models. This patch further increases the visible door overlap, corrects the keyhole aim point and removes the Stalker's machete attachment. The wardrobe landing floor and hidden-noise investigation remain in place. Manual visual and Vega 8 performance testing remain unverified.
 Repository: https://github.com/idzelenski/wherehekeepsyou
 Branch main is the authoritative current project, not just a patch or ZIP pointer.
 
-## Current patch — 0.1.1.16
+## Previous patch — 0.1.1.16
 - Models: the latest Dropbox GLBs are committed under the existing paths; measured counts are 47,140 flashlight triangles and 49,872 door triangles.
 - Flashlight: reduced to 0.10 scale, moved down/left and aligned the 9 m / 40° spotlight origin with the front lens; model shadows remain disabled.
 - Prison door: visible mesh enlarged to 1.752 m × 2.608 m, overlapping both jambs by 6 mm and the lintel by 8 mm. Physical leaf/collider remains 1.738 m × 2.598 m with 1 mm side clearance.
