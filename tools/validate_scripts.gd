@@ -188,7 +188,6 @@ func _run_scene_collision_tests() -> void:
 			return
 
 	for model_path in ["res://assets/models/user_antagonist.glb",
-		"res://assets/models/antagonist_machete.glb",
 		"res://assets/models/user_prison_door.glb",
 		"res://assets/imported_models/starter_room_walls/starter_room_walls.glb",
 		"res://assets/imported_models/player_prison_door_v3/player_prison_door_v3.glb",
@@ -304,8 +303,8 @@ func _run_scene_collision_tests() -> void:
 	var keyhole_collision := keyhole_shapes[0] as CollisionShape3D if not keyhole_shapes.is_empty() else null
 	var keyhole_sphere := keyhole_collision.shape as SphereShape3D if keyhole_collision != null else null
 	var expected_keyhole_z := float(game_instance.get_meta("cell_door_position_z", -4.485)) + float(game_instance.get_meta("cell_door_thickness", 0.22)) * 0.5 + 0.01
-	var expected_keyhole_x := float(game_instance.get_meta("cell_door_visual_width", 1.752)) * 0.90
-	if keyhole_sphere == null or keyhole_sphere.radius < 0.065 or keyhole_sphere.radius > 0.075 or keyhole.collision_layer != 4 or absf(keyhole.global_position.z - expected_keyhole_z) > 0.005 or absf(keyhole.position.x - expected_keyhole_x) > 0.005 or absf(keyhole.position.y - 1.20) > 0.005:
+	var expected_keyhole_x := float(game_instance.get_meta("cell_door_visual_width", 1.80)) * 0.90
+	if keyhole_sphere == null or keyhole_sphere.radius < 0.065 or keyhole_sphere.radius > 0.075 or keyhole.collision_layer != 4 or absf(keyhole.global_position.z - expected_keyhole_z) > 0.005 or absf(keyhole.position.x - expected_keyhole_x) > 0.005 or absf(keyhole.position.y - 0.96) > 0.005:
 		push_error("The keyhole target must be a small sphere on the room-facing surface, aligned to the real lock position.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -362,8 +361,9 @@ func _run_scene_collision_tests() -> void:
 		return
 	var door_bounds: AABB = game_instance.call("_combined_mesh_bounds", door_leaf, game_instance)
 	var door_height := float(game_instance.get_meta("cell_door_height", 0.0))
-	var visual_door_height := float(game_instance.get_meta("cell_door_visual_height", 2.608))
-	if door_height < 2.50 or absf(door_bounds.position.y) > 0.015 or absf(door_bounds.size.y - visual_door_height) > 0.015 or door_bounds.end.y > visual_door_height + 0.005:
+	var visual_door_height := float(game_instance.get_meta("cell_door_visual_height", 2.64))
+	var expected_vertical_overhang := (visual_door_height - door_height) * 0.5
+	if door_height < 2.50 or absf(door_bounds.position.y + expected_vertical_overhang) > 0.005 or absf(door_bounds.size.y - visual_door_height) > 0.015 or absf(door_bounds.end.y - (door_height + expected_vertical_overhang)) > 0.005:
 		push_error("The complete imported steel door must fit the measured doorway height with a tight top clearance.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -379,7 +379,7 @@ func _run_scene_collision_tests() -> void:
 	if walls_visual is MeshInstance3D:
 		wall_meshes.append(walls_visual)
 	var expected_side_clearance := (aperture_width - leaf_width) * 0.5
-	var visual_door_width := float(game_instance.get_meta("cell_door_visual_width", 1.752))
+	var visual_door_width := float(game_instance.get_meta("cell_door_visual_width", 1.80))
 	var expected_visual_overlap := (visual_door_width - aperture_width) * 0.5
 	var actual_panel_left := prison_door_body.position.x
 	var actual_panel_right := actual_panel_left + leaf_width
@@ -387,7 +387,7 @@ func _run_scene_collision_tests() -> void:
 	var actual_right_clearance := aperture_right - actual_panel_right
 	var actual_visual_left_overlap := aperture_left - door_bounds.position.x
 	var actual_visual_right_overlap := door_bounds.end.x - aperture_right
-	if aperture_width < 1.73 or absf(door_center_x - aperture_center_x) > 0.01 or absf(door_bounds.size.x - visual_door_width) > 0.015 or absf(actual_visual_left_overlap - expected_visual_overlap) > 0.005 or absf(actual_visual_right_overlap - expected_visual_overlap) > 0.005 or absf(actual_left_clearance - expected_side_clearance) > 0.005 or absf(actual_right_clearance - expected_side_clearance) > 0.005 or expected_side_clearance < 0.001 or expected_side_clearance > 0.01 or expected_visual_overlap < 0.004 or expected_visual_overlap > 0.01 or wall_meshes.is_empty():
+	if aperture_width < 1.73 or absf(door_center_x - aperture_center_x) > 0.01 or absf(door_bounds.size.x - visual_door_width) > 0.015 or absf(actual_visual_left_overlap - expected_visual_overlap) > 0.005 or absf(actual_visual_right_overlap - expected_visual_overlap) > 0.005 or absf(actual_left_clearance - expected_side_clearance) > 0.005 or absf(actual_right_clearance - expected_side_clearance) > 0.005 or expected_side_clearance < 0.001 or expected_side_clearance > 0.01 or expected_visual_overlap < 0.025 or expected_visual_overlap > 0.04 or wall_meshes.is_empty():
 		push_error("The visible leaf must overlap each jamb by about 6 mm while its physical collider keeps 1 mm clearance.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
@@ -977,38 +977,12 @@ func _run_scene_collision_tests() -> void:
 			quit(1)
 			return
 	var stalker_visual := live_stalker.get("visual_model") as Node3D
-	var stalker_skeletons: Array[Node] = stalker_visual.find_children("*", "Skeleton3D", true, false) if stalker_visual != null else []
-	if stalker_skeletons.is_empty():
-		push_error("The live antagonist has no skeleton for its held machete.")
+	if stalker_visual == null or stalker_visual.find_child("AntagonistMacheteAttachment", true, false) != null or stalker_visual.find_child("AntagonistMachete", true, false) != null:
+		push_error("The antagonist must have empty hands; no machete or weapon attachment may be present.")
 		await _cleanup_collision_test(null, game_instance)
 		quit(1)
 		return
-	var machete_attachment := (stalker_skeletons[0] as Skeleton3D).find_child("AntagonistMacheteAttachment", true, false) as BoneAttachment3D
-	if machete_attachment == null or machete_attachment.bone_name != "RightHand" or machete_attachment.bone_idx != (stalker_skeletons[0] as Skeleton3D).find_bone("RightHand"):
-		push_error("The machete is not attached to the antagonist's right-hand bone.")
-		await _cleanup_collision_test(null, game_instance)
-		quit(1)
-		return
-	var machete_node := machete_attachment.get_node_or_null("AntagonistMachete") as Node3D
-	if machete_node == null:
-		push_error("The right hand is missing its machete model.")
-		await _cleanup_collision_test(null, game_instance)
-		quit(1)
-		return
-	var machete_axis := machete_node.transform.basis.x.normalized()
-	var machete_grip_position := machete_node.position + machete_node.transform.basis * Vector3(-0.40, 0.092, 0.0)
-	if machete_axis.y > -0.10 or machete_axis.z > -0.75 or machete_node.position.length() > 0.40 or machete_grip_position.distance_to(Vector3(0.012, 0.085, 0.045)) > 0.005 or absf(machete_node.scale.x - 0.32) > 0.005:
-		push_error("Machete grip must sit in the right palm with the blade pointing down and slightly forward.")
-	var machete_meshes: Array[Node] = machete_node.find_children("*", "MeshInstance3D", true, false)
-	if machete_meshes.is_empty() and machete_node is GeometryInstance3D:
-		machete_meshes.append(machete_node)
-	for machete_mesh_node in machete_meshes:
-		if (machete_mesh_node as GeometryInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
-			push_error("The antagonist machete must not cast flashlight shadows.")
-			await _cleanup_collision_test(null, game_instance)
-			quit(1)
-			return
-	print("VALIDATOR_STEP machete-shadow-pass")
+	print("VALIDATOR_STEP stalker-empty-hands-pass")
 	for user_model in [stalker_visual, game_instance.get_node("ImportedCellBed"), game_instance.get_node("ToiletVisual"), game_instance.get_node("SinkVisual"), game_instance.get_node("PrisonWardrobe/UserWardrobeBody"), game_instance.get_node("FourRandomizedDrawers/UserDrawerCabinetBody"), game_instance.get_node("PrisonCellDoor/UserPrisonDoorLeaf")]:
 		var user_meshes: Array[Node] = user_model.find_children("*", "MeshInstance3D", true, false)
 		if user_model is MeshInstance3D:
@@ -1977,7 +1951,6 @@ func _find_door_area(door_title: String) -> Area3D:
 func _test_imported_models() -> bool:
 	var asset_paths: Array[String] = [
 		"res://assets/models/user_antagonist.glb",
-		"res://assets/models/antagonist_machete.glb",
 		"res://assets/models/user_prison_door.glb",
 		"res://assets/models/user_prison_bed.glb",
 		"res://assets/models/user_toilet.glb",
