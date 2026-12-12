@@ -33,10 +33,11 @@ const CELL_DOOR_CENTER_X := -1.475964
 const CELL_DOOR_APERTURE_WIDTH := 1.74
 const CELL_DOOR_LEAF_WIDTH := 1.738 # Physical collision keeps 1 mm clearance per side inside the 1.74 m aperture.
 const CELL_DOOR_HEIGHT := 2.598 # Physical collision height.
-const CELL_DOOR_VISUAL_WIDTH := 1.752 # The visible leaf overlaps each jamb by 6 mm to hide small gaps.
-const CELL_DOOR_VISUAL_HEIGHT := 2.608 # The visible mesh overlaps the lintel by 8 mm.
+const CELL_DOOR_VISUAL_WIDTH := 1.80 # The visible leaf overlaps each jamb by 30 mm to hide small gaps.
+const CELL_DOOR_VISUAL_HEIGHT := 2.64 # The visible leaf overlaps the opening by 21 mm at both top and bottom.
 const CELL_DOOR_CLOSED_Z := -4.485 # Move the leaf 1.5 cm toward the room (+Z) from the wall centre.
 const CELL_DOOR_THICKNESS := 0.22
+const CELL_DOOR_KEYHOLE_POSITION := Vector3(CELL_DOOR_VISUAL_WIDTH * 0.90, 0.96, CELL_DOOR_THICKNESS * 0.5 + 0.01)
 const CELL_WALL_COLLISION_THICKNESS := 0.40
 const STARTER_WALLS_SCALE := Vector3(10.854938, 8.110111, 13.542193)
 const STARTER_WALLS_POSITION := Vector3(0.423650, 0.0, -0.092215)
@@ -48,12 +49,10 @@ const MODEL_LOUVERED_DOOR := "res://assets/models/louvered_utility_door.glb"
 const MODEL_DRAWER_CHEST := "res://assets/models/user_drawer_cabinet_body.glb"
 const MODEL_DRAWER := "res://assets/models/user_drawer.glb"
 const MODEL_LOCKPICK := "res://assets/models/user_lockpick.glb"
-const MODEL_MACHETE := "res://assets/models/antagonist_machete.glb"
 const MODEL_HAUNTED_PORTRAIT := "res://assets/models/haunted_portrait.glb"
 
 var player
 var stalker
-var stalker_machete: Node3D
 var lockpick_spawned: bool = false
 var exit_powered := false
 var archive_access_unlocked := false
@@ -186,7 +185,7 @@ func _preload_game_resources() -> void:
 		MODEL_STARTER_ROOM_WALLS, MODEL_CELL_DOOR, MODEL_BED, MODEL_TOILET,
 		MODEL_SINK, MODEL_USER_WARDROBE_BODY, MODEL_WARDROBE_DOOR,
 		MODEL_DRAWER_CHEST, MODEL_DRAWER, MODEL_HAUNTED_PORTRAIT,
-		MODEL_STALKER, MODEL_MACHETE, "res://assets/imported_models/new_flashlight/new_flashlight.glb",
+		MODEL_STALKER, "res://assets/imported_models/new_flashlight/new_flashlight.glb",
 		"res://assets/textures/wood_floor_color.jpg",
 		"res://assets/textures/wood_floor_normal.jpg",
 		"res://assets/textures/concrete_color.jpg",
@@ -430,11 +429,16 @@ func _create_cell_lockpick_door() -> void:
 			_create_prison_door_safety_visual(body, door_width, door_height)
 		else:
 			var visual_overhang_x := (CELL_DOOR_VISUAL_WIDTH - door_width) * 0.5
+			var visual_overhang_y := (CELL_DOOR_VISUAL_HEIGHT - door_height) * 0.5
 			fitted_scale = Vector3(CELL_DOOR_VISUAL_WIDTH / door_bounds.size.x, CELL_DOOR_VISUAL_HEIGHT / door_bounds.size.y, CELL_DOOR_THICKNESS / door_bounds.size.z)
 			imported_door.scale = fitted_scale
-			# Keep the collision leaf fitted to the clear opening; only the visible mesh
-			# overlaps the jambs slightly so thin daylight gaps are hidden.
-			imported_door.position = Vector3(-door_bounds.position.x * fitted_scale.x - visual_overhang_x, -door_bounds.position.y * fitted_scale.y, 0.0)
+			# Keep physical collision fitted to the clear opening. The visible mesh
+			# deliberately overlaps both jambs and the floor/lintel to cover daylight seams.
+			imported_door.position = Vector3(
+				-door_bounds.position.x * fitted_scale.x - visual_overhang_x,
+				-door_bounds.position.y * fitted_scale.y - visual_overhang_y,
+				0.0
+			)
 			_apply_prison_door_materials(imported_door)
 	else:
 		push_error("The prison door model could not be loaded: " + MODEL_CELL_DOOR + "; adding a visible safety leaf.")
@@ -478,7 +482,7 @@ func _create_cell_lockpick_door() -> void:
 	var keyhole_area := Area3D.new()
 	keyhole_area.set_script(INTERACTABLE_SCRIPT)
 	keyhole_area.name = "ExactKeyholeInteraction"
-	keyhole_area.position = Vector3(CELL_DOOR_VISUAL_WIDTH * 0.90, 1.20, CELL_DOOR_THICKNESS * 0.5 + 0.01)
+	keyhole_area.position = CELL_DOOR_KEYHOLE_POSITION
 	keyhole_area.collision_layer = 4
 	keyhole_area.collision_mask = 0
 	keyhole_area.set("kind", "lockpick")
@@ -1803,49 +1807,6 @@ func _spawn_stalker() -> void:
 		return
 	stalker_model.position.y = -0.025
 	stalker.call("set_visual_model", stalker_model)
-	_attach_machete_to_stalker(stalker_model)
-
-func _attach_machete_to_stalker(model: Node3D) -> void:
-	var skeleton_nodes := model.find_children("*", "Skeleton3D", true, false)
-	if skeleton_nodes.is_empty():
-		push_error("The antagonist's generated rig has no Skeleton3D for the machete attachment.")
-		return
-	var skeleton := skeleton_nodes[0] as Skeleton3D
-	if skeleton.find_bone("RightHand") < 0:
-		push_error("The antagonist rig is missing its RightHand bone.")
-		return
-	var attachment := BoneAttachment3D.new()
-	attachment.name = "AntagonistMacheteAttachment"
-	attachment.bone_name = "RightHand"
-	attachment.bone_idx = skeleton.find_bone("RightHand")
-	skeleton.add_child(attachment)
-	var machete_scene := load(MODEL_MACHETE) as PackedScene
-	if machete_scene == null:
-		push_error("The user's machete model is missing: " + MODEL_MACHETE)
-		return
-	var machete := machete_scene.instantiate() as Node3D
-	machete.name = "AntagonistMachete"
-	# The source mesh's grip is centred near (-0.40, 0.09, 0.0); +X points
-	# from the grip into the blade. Seat that grip point in the palm, accounting
-	# for both the machete's own scale and the antagonist model's 1.60 scale.
-	# The source model faces +Z; after the model's 180-degree correction, local -Z
-	# on this attachment points toward the player.
-	var machete_scale := 0.32
-	var grip_center := Vector3(-0.40, 0.092, 0.0)
-	# Keep the grip at the actual right-palm height. The prior offset lowered
-	# the whole weapon by roughly 14 cm, making it appear beside the legs.
-	var palm_position := Vector3(0.012, 0.085, 0.045)
-	# The blade must extend down from the fist, not upward through the fingers.
-	# Keep the grip in the palm while the blade extends forward and slightly down.
-	var weapon_axis := Vector3(0.16, -0.22, -0.96).normalized()
-	var weapon_rotation := Quaternion(Vector3.RIGHT, weapon_axis)
-	machete.scale = Vector3.ONE * machete_scale
-	machete.quaternion = weapon_rotation
-	machete.position = palm_position - weapon_rotation * (grip_center * machete_scale)
-	_apply_double_sided_surfaces(machete)
-	_disable_cast_shadows_recursive(machete)
-	attachment.add_child(machete)
-	stalker_machete = machete
 
 
 func _build_hud() -> void:
@@ -1970,7 +1931,7 @@ func _build_hud() -> void:
 	jumpscare_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(jumpscare_layer)
 	jumpscare_rect = ColorRect.new()
-	jumpscare_rect.name = "MacheteJumpscareFade"
+	jumpscare_rect.name = "StalkerJumpscareFade"
 	jumpscare_rect.color = Color(0.0, 0.0, 0.0, 0.0)
 	jumpscare_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	jumpscare_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2161,23 +2122,7 @@ func begin_jumpscare(caught_player: Node) -> void:
 			var attacker_yaw := atan2(-to_player.x, -to_player.z)
 			attacker_3d.global_rotation = Vector3(0.0, attacker_yaw, 0.0)
 
-	# Animate the actual held machete as a clear two-stage attack: raise, then strike.
-	# This supplements the imported arm clip so the weapon visibly crosses the frame.
-	if is_instance_valid(stalker_machete):
-		var raised_position := stalker_machete.position + Vector3(0.0, 0.18, -0.02)
-		var raised_rotation := stalker_machete.rotation + Vector3(0.0, 0.0, 0.95)
-		var windup := create_tween()
-		windup.set_trans(Tween.TRANS_CUBIC)
-		windup.set_ease(Tween.EASE_OUT)
-		windup.set_parallel(true)
-		windup.tween_property(stalker_machete, "position", raised_position, 0.24)
-		windup.tween_property(stalker_machete, "rotation", raised_rotation, 0.24)
-		windup.chain()
-		windup.set_parallel(true)
-		windup.set_trans(Tween.TRANS_QUINT)
-		windup.set_ease(Tween.EASE_IN)
-		windup.tween_property(stalker_machete, "position", raised_position + Vector3(0.0, -0.22, 0.30), 0.18)
-		windup.tween_property(stalker_machete, "rotation", raised_rotation + Vector3(0.0, 0.0, -1.85), 0.18)
+	# The unarmed Stalker uses the supplied attack animation; no held prop is animated.
 	# Keep the attacker visible through the wind-up and strike. The impact and
 	# player fall are triggered by the Stalker's matching strike timer.
 	if is_instance_valid(jumpscare_rect):
